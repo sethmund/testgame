@@ -29,7 +29,7 @@ export function title() {
     sv = localStorage.getItem(KEY);
   } catch (e) {}
   full(
-    `<h1>Hearth<br>& Humour</h1><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Begin"}</button>${sv ? `<button data-act="new" class="big">New canyon</button>` : ""}`,
+    `<h1>Foulground</h1><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Begin"}</button>${sv ? `<button data-act="new" class="big">New canyon</button>` : ""}`,
   );
   $("full").className = "bare";
 }

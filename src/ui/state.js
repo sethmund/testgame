@@ -40,6 +40,7 @@ export const ui = {
 
 export const $ = (id) => document.getElementById(id);
 
+// saves from before the game was renamed still load, so this keeps the old name
 export const KEY = "hearth-canyon-10";
 
 export const cv = $("view");

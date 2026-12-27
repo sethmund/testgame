@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>Hearth &amp; Humour</title>
+<title>Foulground</title>
 <style>
 :root {
   color-scheme: dark;
@@ -3032,6 +3032,7 @@ const ui = {
 
 const $ = (id) => document.getElementById(id);
 
+// saves from before the game was renamed still load, so this keeps the old name
 const KEY = "hearth-canyon-10";
 
 const cv = $("view");
@@ -8401,7 +8402,7 @@ function title() {
     sv = localStorage.getItem(KEY);
   } catch (e) {}
   full(
-    `<h1>Hearth<br>& Humour</h1><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Begin"}</button>${sv ? `<button data-act="new" class="big">New canyon</button>` : ""}`,
+    `<h1>Foulground</h1><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Begin"}</button>${sv ? `<button data-act="new" class="big">New canyon</button>` : ""}`,
   );
   $("full").className = "bare";
 }
