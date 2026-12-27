@@ -1,0 +1,243 @@
+// Every panel that slides up.
+import { B } from "../data/buildings.js";
+import { AMT, CUST, FL, PAIR } from "../data/deals.js";
+import { REQ } from "../data/forks.js";
+import { GOALS } from "../data/goals.js";
+import { NM, THE } from "../data/levels.js";
+import { BEL, SK } from "../data/sicknesses.js";
+import { artOf, portrait, url } from "../draw/looks.js";
+import { cant, drowns } from "../sim/building.js";
+import { now, wet, year } from "../sim/calendar.js";
+import { DO, can } from "../sim/choices.js";
+import { pop, ppl } from "../sim/people.js";
+import { pull } from "../sim/road.js";
+import { beds, heldBack, spare } from "../sim/stores.js";
+import { legal, pk } from "../sim/table.js";
+import { belief } from "../sim/trust.js";
+import { and, cap } from "../sim/util.js";
+import { goalDays, okYear } from "./hud.js";
+import { ui } from "./state.js";
+import { D2, awSay, cnt, price, rg, tags, tcol, tword } from "./words.js";
+
+export function buildH() {
+  const Q = GOALS[ui.S.ch],
+    want = Q
+      ? Q.g(ui.S)
+          .filter((a) => !a[1] && a[3])
+          .map((a) => a[3])
+      : [],
+    ks = Object.keys(B)
+      .filter((k) => !B[k].no && (B[k].z == null || B[k].z === ui.tab))
+      .sort((a, b) => (B[a].z == null) - (B[b].z == null)),
+    soon = ks.filter((k) => !okYear(k)).sort((a, b) => B[a].y - B[b].y)[0],
+    s = ui.S.st[ui.tab];
+  return `<div class="tabs t3">${NM.map((n, z) => `<button data-tab="${z}" aria-pressed="${ui.tab === z}">${n}</button>`).join("")}</div><p>Built from what ${THE[ui.tab]} have: <b>${s.t | 0} timber</b> and <b>${s.i | 0} iron</b>. ${ui.tab === 1 ? "Both come from deals." : ui.tab ? "Iron comes from the Highlands." : "Timber comes from the Lowlands."}</p><div class="picks">${ks
+    .filter(okYear)
+    .map((k) => {
+      const no = cant(ui.S, k, ui.tab);
+      return `<button data-put="${k}" class="${want.includes(k) ? "now" : ""}" ${no ? "disabled" : ""} style="display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center"><img alt="" src="${url(
+        artOf({
+          k,
+          id: 1,
+        }),
+      )}" style="max-width:44px;max-height:42px;margin:auto;image-rendering:pixelated"><span><b>${B[k].n}${B[k].no ? "" : ((n) => (n ? ` <span class="dim" style="display:inline">(${n})</span>` : ""))(ui.S.b.filter((b) => b.k === k && b.z === ui.tab).length)}</b><span class="dim">${B[k].d}${k === "dam" ? sinks() : ""}</span><small>${/first|walls/.test(no) ? no : price(k)}</small></span></button>`;
+    })
+    .join(
+      "",
+    )}</div>${soon ? `<p class="dim" style="margin-top:9px">Next here: ${B[soon].n.toLowerCase()}, in year ${Math.max(year(ui.S) + 1, Math.ceil(B[soon].y - (ui.S.ahead || 0)))}.</p>` : ""}`;
+}
+
+/* what goes under if the dam goes up again */
+const sinks = () => {
+  const l = drowns(ui.S).map((b) => B[b.k].n.toLowerCase());
+  return l.length ? ` <b style="display:inline;color:var(--bad)">It would put this under water: ${and(l)}.</b>` : "";
+};
+
+export function workH() {
+  const ill = ui.S.ppl.filter((p) => p.ill && p.ill.up).length,
+    row = (k, n, d, l = ["none", "some", "many"]) =>
+      `<div class="job"><div>${n}<small>${d}</small></div>${l.map((t, i) => `<button data-job="${k},${i}" aria-pressed="${ui.S.jobs[k] === i}">${t}</button>`).join("")}</div>`,
+    tl = (v) => (v > 0.8 ? "sharp" : v > 0.5 ? "wearing out" : "mostly handles");
+  return `<h2>Who does what</h2><p>Each level works its own trade. You decide how many are spared from it.</p>${row("care", "With the sick", ill ? `${ill} ill now` : "nobody ill")}${row("clean", "Clearing the streets", "every level")}${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("wood", "Lowland hands", "in the woods, not the fields", ["few", "some", "most"])}<h3>Tools</h3>${NM.map((n, z) => `<div class="rl"><span>${n}</span><b style="color:${ui.S.tool[z] > 0.5 ? "var(--ink)" : "var(--bad)"}">${cap(tl(ui.S.tool[z]))}</b></div>`).join("")}<h3>Just do it</h3><div class="picks">${Object.entries(
+    DO,
+  )
+    .map(
+      ([k, d]) =>
+        `<button data-do="${k}" ${d.can(ui.S) ? "" : "disabled"}><b>${d.n}</b><span class="dim">${d.d}</span></button>`,
+    )
+    .join(
+      "",
+    )}<button data-act="walk" ${ui.S.walked === ui.S.ci || ui.S.away[0] ? "disabled" : ""}><b>Bring a Highlander down to look</b><span class="dim">${ui.S.walked === ui.S.ci ? "One a season. They have been." : "The worse it is below, the more it changes minds up top. They might take something home."}</span></button></div>`;
+}
+
+export function dealsH() {
+  const l = Object.keys(ui.S.terms).filter((k) => legal(ui.S, k)),
+    away = ui.S.away.map((v, z) => (v ? z : -1)).filter((z) => z >= 0),
+    cu = Object.keys(ui.S.custom);
+  return `<h2>What was agreed</h2>${away.map((z) => (!pop(ui.S, z) ? `<div class="fore"><b style="color:var(--bad)">Nobody is left in ${THE[z]}.</b><p style="margin:3px 0 0">Newcomers could settle there. Until somebody does, one more empty chair and the table is finished.</p></div>` : `<div class="fore"><b style="color:var(--bad)">${cap(THE[z])} are not talking.</b><p style="margin:3px 0 7px">Customs still hold. Nothing else does. If two levels leave the table, so do you.</p><button data-plead="${z}" style="width:100%" ${ui.S.pled === ui.S.ci ? "disabled" : ""}>Go and sit on their floor</button><p class="dim" style="margin:6px 0 0;font-size:14px">They come back. The other two trust you less for it.</p></div>`)).join("")}${PAIR.map(
+    ([a, b]) => {
+      const m = l.filter((k) => FL[k].slice(0, 2).sort().join("") === pk(a, b));
+      return `<div class="set"><b>${NM[a]} and ${NM[b]}</b>${
+        m.length
+          ? m
+              .map(
+                (k) =>
+                  `<div class="rl" style="border:0;padding:2px 0"><span>${FL[k][3]} to ${THE[FL[k][1]]}</span><b style="color:${ui.S.fail[k] ? "var(--bad)" : ui.S.custom[k] ? "var(--good)" : "var(--dim)"}">${ui.S.fail[k] ? "not arriving" : ui.S.custom[k] ? "custom" : FL[k][5] ? "agreed" : AMT[ui.S.terms[k]]}</b></div>`,
+              )
+              .join("")
+              .replace(
+                /(Keep the reservoir low for the flood|Open the high hall when it floods|Keep their waste out of the river|Take in families they have no beds for|Walk back from the field to go) to the \w+/g,
+                "$1",
+              )
+          : `<p class="dim">Nothing agreed.</p>`
+      }<p class="dim">${cap(THE[a])} ${rg(ui.S.reg[a][b])} ${THE[b]}. ${cap(THE[b])} ${rg(ui.S.reg[b][a])} them.</p></div>`;
+    },
+  ).join(
+    "",
+  )}<button data-act="recall" style="width:100%;margin:4px 0" ${ui.S.recalled === ui.S.ci ? "disabled" : ""}>${ui.S.recalled === ui.S.ci ? "You already called them back this season" : "Call them back to the table"}</button><p class="dim" style="font-size:14px">Once a season. Every level trusts you a little less for it.</p><h3>What the Highlands believe</h3><p>${awSay()}</p><div class="res"><i style="width:${Math.round(ui.S.aware)}%;background:var(--f0)"></i></div><p class="dim">The less they know, the less they give, and the sooner they shut the sluice. Right now they would shut it with ${heldBack(ui.S) | 0} still behind it. It fades every season. Marriages, shared tables, visits and floods bring it back.</p>${cu.length ? `<h3>Customs</h3><p class="dim">Kept three years. They hold even when a level walks out.</p>${cu.map((k) => `<p>${k === "dump" ? "The river takes the Midlands' waste." : (CUST[k] || FL[k][3] + ", every year.").split(". ")[0].replace(/\.?$/, ".")}</p>`).join("")}` : `<p class="dim">Any deal kept for three years becomes custom, and holds even when they are not speaking.</p>`}<p class="dim">They sit down again when the ${wet(ui.S) ? "rain stops" : "rain comes"}, in ${Math.ceil(now(ui.S).left)} days.</p>`;
+}
+
+export function forkH() {
+  const R = ui.S.req;
+  if (!R) return `<p>They have gone.</p>`;
+  const q = REQ[R.k],
+    p = ui.S.ppl.find((p) => p.id === R.id);
+  return `<h1 style="font-size:25px">${q.big}</h1>${p ? `<div class="asker"><img alt="" src="${portrait(p)}"><div><b class="f${p.z}">${p.n}</b>, ${NM[p.z]}<p>“${q.q}”</p></div></div>` : `<p>${q.q}</p>`}<div class="picks">${q.o
+    .map((o, i) => {
+      const ok = can(ui.S, o);
+      return `<button data-ans="${i}" ${ok ? "" : "disabled"}><b>${o[0]}</b><span class="dim">${ok ? o[1] : "They do not have enough for that."}</span>${tags(o[2].t)}</button>`;
+    })
+    .join(
+      "",
+    )}</div><p class="dim" style="margin:9px 0 0;font-size:14px">This comes once. You can close it and think for ${Math.max(1, Math.ceil(R.t + 45 - ui.S.day))} days.</p>`;
+}
+
+export function roadH() {
+  const p = pull(ui.S),
+    need = 60 + ui.S.ppl.length * 3.4,
+    d = p.rate > 0 ? Math.ceil((100 - ui.S.draw) / ((p.rate * 100) / need)) : 0,
+    pt = ui.S.party,
+    ok = !pt && ui.S.st[2].f >= 8;
+  return `<h2>The road</h2><p>${ui.S.waiting ? "There are people at the gate now." : p.rate <= 0 ? (ui.S.day < 40 ? "Nobody out there knows about this place yet." : "Nobody is coming. What puts them off outweighs what brings them.") : `Somebody should reach the gate in about <b>${d} days</b>.`}</p><div class="tb" style="height:9px;margin:0 0 10px"><i style="width:${Math.round(ui.S.draw)}%;background:var(--gold)"></i></div><h3>What they hear about you</h3>${p.why
+    .filter((a) => a[0])
+    .map(
+      ([t, v]) =>
+        `<div class="rl"><span>${t}</span><b style="color:${v > 0 ? "var(--good)" : "var(--bad)"}">${v >= 1 ? "brings many" : v > 0 ? "brings some" : v < -0.6 ? "keeps many away" : "keeps some away"}</b></div>`,
+    )
+    .join(
+      "",
+    )}${!ui.S.b.some((b) => b.k === "fire") ? `<p class="dim" style="margin-top:8px">A signal fire in the Lowlands would be seen for thirty miles.</p>` : ""}<h3>Send three over the rim</h3><p class="dim">${pt ? `${and(ui.S.ppl.filter((q) => pt.ids.includes(q.id)).map((q) => q.n))} went looking for ${pt.k === "scrap" ? "iron" : "people"}. Back in about ${Math.max(1, Math.ceil(pt.t - ui.S.day))} days.` : "Eighteen days away, 6 food from the Lowlands. About one trip in nine, somebody does not come back."}</p>${pt ? "" : `<div class="deal"><button data-party="people" ${ok ? "" : "disabled"}>To find people</button><button data-party="scrap" ${ok ? "" : "disabled"}>To find iron</button></div>`}`;
+}
+
+export const ticks = (Q) =>
+  Q.g(ui.S)
+    .map(
+      ([t, ok, d]) =>
+        `<div class="tick ${ok ? "ok" : ""}"><i>${ok ? "✓" : ""}</i><div><b>${t}</b><small>${d}</small></div></div>`,
+    )
+    .join("");
+
+export function goalH() {
+  const Q = GOALS[ui.S.ch];
+  return Q
+    ? `<h2>${Q.n}</h2><p>${Q.why}</p>${ticks(Q)}<p class="dim" style="margin-top:9px">${goalDays(Q)} days. Do it and every level thinks better of you, and new buildings come half a year sooner. Miss it and they all think worse.</p>`
+    : "";
+}
+
+const facesOf = (l) =>
+  `<div class="faces">${l.map((p) => `<button data-who="${p.id}" class="${p.ill && p.ill.up ? "ill" : ""}" aria-label="${p.n}"><img alt="" src="${portrait(p, p.ill && p.ill.up)}"></button>`).join("")}</div>`;
+
+export function levelH(z) {
+  const l = ppl(ui.S, z),
+    ill = l.filter((p) => p.ill && p.ill.up).length,
+    s = ui.S.st[z],
+    bd = beds(ui.S, z),
+    m = ui.S.muck[z],
+    q = belief(ui.S, z),
+    oth = [0, 1, 2].filter((x) => x !== z);
+  return `<h2>${cap(THE[z])}</h2><p>They ${tword(ui.S.tr[z])}. ${z === 0 ? awSay() : ""}</p><div class="facts"><div><b>${l.length}</b>people, ${bd} beds</div><div><b style="color:${D2(z, "f") < 10 ? "var(--bad)" : "inherit"}">${D2(z, "f")}</b>days of food</div><div><b style="color:${D2(z, "w") < 8 ? "var(--bad)" : "inherit"}">${D2(z, "w")}</b>days of water</div><div><b>${s.t | 0}</b>timber</div><div><b>${s.i | 0}</b>iron</div><div><b>${ill}</b>in bed</div></div>${ui.S.hz[z] > 0.15 ? `<p style="color:var(--bad)">They are going hungry.</p>` : ""}${ui.S.th[z] > 0.15 ? `<p style="color:var(--bad)">There is nothing to drink.</p>` : ""}<p>${m > 0.6 ? "You can smell it from the bridge." : m > 0.35 ? "Muck in the street, and flies on it." : m > 0.15 ? "A bit of a mess outside." : "Clean enough."}${z === 2 ? (ui.S.foul[2] > 0.5 ? " The river is foul." : ui.S.foul[2] > 0.22 ? " The river is cloudy." : " The river runs clear.") : ""}${z === 2 && ui.S.pools > 0.3 ? " The flood left pools standing, and gnats on them." : ""}</p><p><b>Mostly ${BEL[q][2]}.</b> ${BEL[q][1]}</p><p class="dim">${oth.map((o) => `They ${rg(ui.S.reg[z][o])} ${THE[o]}.`).join(" ")}</p>${facesOf(l)}`;
+}
+
+export function peopleH() {
+  return `<h2>${ui.S.ppl.length} people</h2><p class="dim">${ui.S.born} born here, ${ui.S.came} came up the road, ${ui.S.dead.length} buried.</p><button data-act="story" class="slim">Read the story so far</button>${NM.map((n, z) => `<div class="fam"><header><b class="f${z}">${n}</b><span class="bar"><i style="width:${ui.S.tr[z]}%;background:${tcol(ui.S.tr[z])}"></i></span></header>${facesOf(ppl(ui.S, z).sort((a, b) => b.age - a.age))}</div>`).join("")}`;
+}
+
+export function whoH(id) {
+  const p = ui.S.ppl.find((q) => q.id === id),
+    dd = !p && ui.S.dead.find((q) => q.id === id),
+    q = p || dd;
+  if (!q) return `<p>They are not here any more.</p>`;
+  const all = ui.S.ppl,
+    kin = (l, t) => (l.length ? `<h3>${t}</h3>${facesOf(l)}` : "");
+  return `<h2 class="f${q.z}">${q.n}</h2><p>${p ? `${p.age < 1 ? "Newborn" : p.age}. Lives in ${THE[p.z]}.${p.from === 3 ? " Came up the road." : p.from !== p.z ? ` Grew up in ${THE[p.from]}.` : ""}${p.ill && p.ill.up ? ` <span style="color:var(--bad)">${p.sex === "f" ? "She" : "He"} ${SK[p.ill.k].sign}.</span>` : ""}${p.weak > 0 ? " Not strong again yet." : ""}` : `Died at ${dd.age}, in year ${dd.y}.`}</p>${
+    p
+      ? kin(
+          all.filter((k) => k.id === p.sp),
+          "Married to",
+        ) +
+        kin(
+          all.filter((k) => k.id === p.ma || k.id === p.pa),
+          "Parents",
+        ) +
+        kin(
+          all.filter((k) => k.ma === id || k.pa === id),
+          "Children",
+        )
+      : ""
+  }`;
+}
+
+export function bH(id) {
+  const b = ui.S.b.find((q) => q.id === id);
+  if (!b) return "";
+  const l = ui.S.ppl.filter((p) => p.home === id),
+    bd = B[b.k];
+  let t = bd.d;
+  if (b.work > 0) t = "Being built.";
+  else if (bd.beds)
+    t = `${l.length} of ${bd.beds} beds taken.${l.some((p) => p.ill && p.ill.up) ? " Somebody is in bed, and it is not morning." : ""}`;
+  else if (bd.water && !ui.S.turn) t = "The wheel has stopped. There is not enough water coming down.";
+  else if (b.k === "field") {
+    t = wet(ui.S)
+      ? `${Math.round(ui.S.crop)} food standing in the fields. It comes in when the rain stops, unless the river takes it.`
+      : ui.S.irr > 0.4
+        ? "Watered, and still giving a little."
+        : "Dust. It needs more water than they were given.";
+    if (!ui.S.terms.lm_p) t += " The nearest pit is back by the houses.";
+  } else if (b.k === "pit") {
+    const f = b.fill || 0;
+    t =
+      f >= 1
+        ? [
+            "Full. They go behind the rocks.",
+            "Full. They use the alley behind it.",
+            "Full. They use the ditch behind it.",
+          ][b.z]
+        : f > 0.7
+          ? "Nearly full. People hold their breath."
+          : f > 0.35
+            ? "About half full."
+            : "Not bad yet.";
+    t += ui.S.jobs.night ? "" : " Emptying it is nobody's job.";
+  } else if (b.k === "graves") t = ui.S.dead.length ? `${cap(cnt(ui.S.dead.length))} so far.` : "Nobody yet.";
+  else if (b.k === "gate" && ui.S.waiting) t = "There are people waiting.";
+  return `<h2>${bd.n}</h2><p>${t}</p>${l.length ? facesOf(l) : ""}${bd.no || l.length ? "" : `<button data-raze="${id}" style="width:100%">${ui.rip === id ? "Tap again to pull it down" : "Pull it down"}</button>`}`;
+}
+
+export function gateH() {
+  const w = ui.S.waiting;
+  if (!w) return `<h2>The gate</h2><p>Nobody there.</p>`;
+  const sp = spare(ui.S),
+    hood = w.sick ? w.sign > 0.4 : w.sign > 0.82;
+  return `<h2>${cap(cnt(w.n))} people at the gate</h2><div class="faces">${w.look
+    .slice(0, w.n)
+    .map(
+      (l) =>
+        `<img alt="" src="${portrait({
+          look: l,
+        })}" style="width:46px;height:46px">`,
+    )
+    .join(
+      "",
+    )}</div><p>${hood ? "One of them stands apart and keeps a hood up." : w.sign > 0.5 ? "They have walked a long way and they look it." : "They say they can work."} Whichever level takes them gets their hands, and their mouths.</p><div class="deal three">${[0, 1, 2].map((z) => `<button data-gate="${z}">${NM[z]}<small style="${sp[z] >= w.n ? "" : "color:var(--bad)"}">${sp[z]} bed${sp[z] === 1 ? "" : "s"} free</small></button>`).join("")}</div><button class="slim" data-gate="-1">Send them back into the sand</button>`;
+}

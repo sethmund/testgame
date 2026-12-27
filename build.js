@@ -1,0 +1,34 @@
+// Joins src/ into one playable file: index.html. No dependencies.
+// Works because every top-level name in src/ is unique. It stops and says so if one is not.
+import fs from "node:fs";
+import path from "node:path";
+
+const order = [];
+const seen = new Set();
+const names = new Map();
+
+function visit(file) {
+  if (seen.has(file)) return;
+  seen.add(file);
+  const code = fs.readFileSync(file, "utf8");
+  for (const m of code.matchAll(/^import [^;]*? from "([^"]+)";$/gm)) visit(path.join(path.dirname(file), m[1]));
+  for (const m of code.matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)) {
+    if (names.has(m[1])) throw new Error(`"${m[1]}" is in both ${names.get(m[1])} and ${file}. Rename one.`);
+    names.set(m[1], file);
+  }
+  const body = code
+    .replace(/^import [^;]*? from "[^"]+";\n/gm, "")
+    .replace(/^export (?=const|let|function)/gm, "");
+  order.push(`/* ${path.relative("src", file)} */\n${body.trim()}`);
+}
+
+process.chdir(import.meta.dirname);
+visit("src/ui/main.js");
+const js = order.join("\n\n");
+if (js.includes("</script")) throw new Error("a closing script tag inside the code would end the page early");
+const page = fs
+  .readFileSync("src/page.html", "utf8")
+  .replace("/*STYLE*/", () => fs.readFileSync("src/style.css", "utf8").trim())
+  .replace("/*GAME*/", () => `{\n${js}\n}`);
+fs.writeFileSync("index.html", page);
+console.log(`index.html: ${order.length} modules, ${Math.round(page.length / 1024)} KB`);

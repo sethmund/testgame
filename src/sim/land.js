@@ -1,0 +1,311 @@
+// The canyon: where the river, cliffs, levels, roads and reservoir are.
+import { rng } from "./util.js";
+
+export const W = 46;
+
+export const H = 86;
+
+export const GRASS = 0;
+
+const WOODS = 1;
+
+export const MARSH = 2;
+
+export const WATER = 3;
+
+const FORD = 4;
+
+export const BANK = 5;
+
+const SOIL = 6;
+
+export const ROAD = 7;
+
+const TRAIL = 8;
+
+export const BRIDGE = 9;
+
+export const CLIFF = 10;
+
+export const FALL = 11;
+
+export const ROCK = 12;
+
+export const SANDS = 13;
+
+export const riv = (y) => 37.5 - 0.33 * y + 1.6 * Math.sin(y * 0.16) + 0.6 * Math.sin(y * 0.41 + 1);
+
+export const half = (y) => (y < 30 ? 1.05 : y < 41 ? 1.4 : y < 72 ? 1.9 : 1.9 + (y - 72) * 0.3);
+
+/* the land falls from the north-east corner to the south-west: three floors cut into a dead plateau */
+const slope = (x, y) => y - 0.5 * (x - 23) + 1.2 * Math.sin(x * 0.3) + 0.4 * Math.sin(x * 0.8);
+
+export const zone = (x, y) => {
+  const u = slope(x, y);
+  return u < 27 ? 0 : u < 41 ? 1 : 2;
+};
+
+const smooth = (a, b, v) => {
+  v = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return v * v * (3 - 2 * v);
+};
+
+export const hash = (x, y) => {
+  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+};
+
+export const soft = (x, y) => {
+  const i = Math.floor(x),
+    j = Math.floor(y),
+    a = smooth(0, 1, x - i),
+    b = smooth(0, 1, y - j);
+  return (
+    (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b
+  );
+};
+
+/* bare rock standing up out of the floor: x, y, half width, half height */
+const CRAGS = [
+  [18.5, 13.6, 2.6, 1.5],
+  [25.6, 9.6, 2.1, 1.2],
+  [42.4, 15.5, 1.8, 1.3],
+  [42.6, 23.5, 1.7, 1.4],
+  [14.6, 21.6, 1.9, 1.5],
+  [30.4, 8.6, 1.3, 0.9],
+  [18.2, 26.4, 1.7, 1],
+  [41.8, 30, 1.6, 1.1],
+  [9.6, 28.4, 1.6, 1.1],
+  [30.6, 41.6, 1.5, 0.9],
+  [38.6, 47.6, 1.8, 1.1],
+  [5.4, 45.2, 1.6, 1],
+  [36.8, 55.4, 1.5, 1],
+];
+
+export const lev = (x, y) => {
+  const u = slope(x, y),
+    k = u < 27 ? 0 : u < 41 ? 1 : 2,
+    d = Math.abs(x - riv(y)),
+    rag = 1.5 * Math.sin(y * 0.28 + (x < riv(y) ? 0 : 2)) + 0.5 * Math.sin(y * 0.8 + x * 0.2),
+    w = (k === 0 ? 20 : k === 1 ? 21.5 : 22.5 + (u - 41) * 1.6) + rag;
+  if (d > w || (k === 0 && y < 6 + 0.9 * Math.sin(x * 0.4) + 0.3 * Math.sin(x * 1.1))) return 4;
+  for (const [a, b, p, q] of CRAGS)
+    if (((x - a) / p) ** 2 + ((y - b) / q) ** 2 + 0.35 * Math.sin(x * 2.7 + y * 2) < 1) return 3.4 - k;
+  return 3 - k;
+};
+
+const drop = (d) => (d < 0.6 ? 1.1 : d < 1.2 ? 2.8 : 3.4);
+
+/* how far down a rock face a spot is: 0 when it is open ground */
+export const face = (x, y) => {
+  const h = lev(x, y);
+  if (h >= 4) return 0;
+  for (let q = 0.125; q <= 3.4; q += 0.25) {
+    const t = lev(x, y - q);
+    if (t > h + 0.1 && q <= drop(t - h)) return q / drop(t - h);
+  }
+  return 0;
+};
+
+export const damp = (x, y) =>
+  smooth(69.5, 80, y + (soft(x * 0.45, y * 0.45) - 0.5) * 8) *
+  (1 - smooth(11, 21, Math.abs(x - riv(y)) + (soft(x * 0.5 + 3, y * 0.5) - 0.5) * 6));
+
+export const arid = (x, y) =>
+  zone(x, y) < 2
+    ? 0
+    : smooth(27, 46, Math.abs(x - riv(y)) - Math.max(0, 66 - y) * 0.25 + (soft(x * 0.4 + 9, y * 0.4) - 0.5) * 8);
+
+/* bare rock, where nothing can be dug in: most of the Highlands, some of the Midlands, none of the Lowlands */
+export const stone = (x, y) => {
+  const k = zone(x, y);
+  return k < 2 && soft(x * 0.3 + 11, y * 0.3 + 4) + (soft(x * 1.3, y * 1.3) - 0.5) * 0.2 > (k ? 0.6 : 0.46);
+};
+
+export const L = (() => {
+  const t = new Uint8Array(W * H),
+    h = new Uint8Array(W * H),
+    trees = [],
+    bushes = [],
+    junk = [],
+    q = rng(41),
+    I = (x, y) => y * W + x;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const X = x + 0.5,
+        Y = y + 0.5,
+        i = I(x, y),
+        d = Math.abs(X - riv(Y)),
+        k = zone(X, Y),
+        v = lev(X, Y),
+        f = face(X, Y);
+      if (f && d < half(Y)) {
+        t[i] = FALL;
+        h[i] = 9;
+      } else if (v >= 4) {
+        t[i] = ROCK;
+        h[i] = 9;
+      } else if (f) {
+        t[i] = CLIFF;
+        h[i] = 9;
+      } else if (v % 1) {
+        t[i] = CLIFF;
+        h[i] = 8;
+      } else {
+        t[i] =
+          d < half(Y)
+            ? WATER
+            : d < half(Y) + 0.9 && Y < 74
+              ? BANK
+              : damp(X, Y) > 0.5
+                ? MARSH
+                : arid(X, Y) > 0.6
+                  ? SANDS
+                  : GRASS;
+        h[i] = k === 0 ? 5 : k === 1 ? 3 : d < 5.5 ? 0 : 1;
+      }
+    }
+  const road = (x, y) => {
+    const i = I(x, y);
+    if (t[i] === WATER || t[i] === FALL) t[i] = BRIDGE;
+    else {
+      t[i] = ROAD;
+      if (h[i] === 9) h[i] = 2;
+    }
+  };
+  for (let y = 63; y < H; y++) {
+    road(33, y);
+    road(34, y);
+  }
+  const across = (y, a, b) => {
+      for (let x = a; x <= b; x++) road(x, y);
+    },
+    down = (x, a, b) => {
+      for (let y = a; y <= b; y++) road(x, y);
+    };
+  // the road in from the gate, over the river and up two ramps to the Highlands
+  across(63, 13, 34);
+  across(64, 13, 34);
+  down(13, 52, 63);
+  across(52, 13, 32);
+  down(17, 37, 52);
+  across(37, 17, 38);
+  down(38, 13, 37);
+  across(13, 27, 38);
+  for (let x = 0; x < W; x++) if (t[I(x, 71)] === WATER) t[I(x, 71)] = BRIDGE;
+  const nearRoad = (i) => [0, 1, -1, W, 2 * W].some((o) => t[i + o] === ROAD);
+  for (let y = 2; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = I(x, y),
+        X = x + 0.25 + q() * 0.5,
+        Y = y + 0.4 + q() * 0.5,
+        k = zone(X, Y),
+        a = q(),
+        v = q();
+      if (nearRoad(i)) continue;
+      if (t[i] === ROCK) {
+        if (a < 0.02 && y > 3)
+          junk.push({
+            k: v < 0.3 ? "bones" : v < 0.6 ? "tyre" : v < 0.8 ? "cactus" : "slab",
+            x: X,
+            y: Y,
+          });
+        continue;
+      }
+      if (h[i] === 8) {
+        if (a < (k === 1 ? 0.1 : 0.4) && k > 0)
+          trees.push({
+            id: trees.length,
+            x: X,
+            y: Y,
+            v: 2,
+          });
+        continue;
+      }
+      if (t[i] === SANDS) {
+        if (a < 0.035)
+          junk.push({
+            k: v < 0.4 ? "cactus" : v < 0.7 ? "scrub" : "tyre",
+            x: X,
+            y: Y,
+          });
+        continue;
+      }
+      if (t[i] !== GRASS) continue;
+      const dry = arid(X, Y),
+        wet = damp(X, Y),
+        // the woods are in the Lowlands, in stands away from the river. The Midlands cut theirs down long ago
+        wood = smooth(0.42, 0.66, soft(X * 0.17 + 5, Y * 0.17)) * smooth(5, 9, Math.abs(X - riv(Y)));
+      if (k === 1 ? a < 0.012 : k === 0 ? a < 0.045 : a < (0.03 + 0.5 * wood) * (1 - dry) * (1 - wet))
+        trees.push({
+          id: trees.length,
+          x: X,
+          y: Y,
+          v: k < 2 ? 2 : v < 0.35 ? 0 : 1,
+        });
+      else if (k === 0 && a < 0.13)
+        bushes.push({
+          x: X,
+          y: Y,
+          r: v < 0.5,
+        });
+      else if (k === 1 && a < 0.12)
+        junk.push({
+          k: "stump",
+          x: X,
+          y: Y,
+        });
+      else if (k < 2 && a > (k ? 0.93 : 0.86))
+        junk.push({
+          k: "rock" + ((v * 3) | 0),
+          x: X,
+          y: Y,
+        });
+      else if (k === 2 && wet > 0.12 && a < 0.12 + wet * 0.5)
+        junk.push({
+          k: "reeds",
+          x: X,
+          y: Y,
+        });
+    }
+  for (const [k, x, y] of [
+    ["truck", 37.6, 80],
+    ["car", 30.6, 82.4],
+    ["car2", 37.4, 73],
+    ["truck", 5.5, 20],
+    ["car", 10.5, 9.5],
+    ["sign", 35.6, 84],
+  ])
+    junk.push({
+      k,
+      x,
+      y,
+    });
+  return {
+    t,
+    h,
+    trees,
+    bushes,
+    junk,
+  };
+})();
+
+const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+
+export const at = (x, y) => (inside(x | 0, y | 0) ? L.t[(y | 0) * W + (x | 0)] : ROCK);
+
+export const hi = (x, y) => (inside(x | 0, y | 0) ? L.h[(y | 0) * W + (x | 0)] : 9);
+
+/* how far up the floor the water comes when the dam is this high and the reservoir is full */
+export const lakeV = (cap) => 0.38 + 0.62 * Math.min(1, (cap - 90) / 375);
+
+/* is this spot under water? v is how far up the water is: 0 empty, 1 the highest it can ever be */
+export const lake = (x, y, v) => {
+  const top = 26.6 - 12 * v;
+  if (y < top || y > 29.6 || lev(x, y) !== 3) return false;
+  const q = (y - top) / (29.6 - top),
+    d = x - riv(y),
+    wide = (1.2 + 8 * v) * Math.sin(Math.min(1, q * 1.15) * 1.9) + 0.35 * Math.sin(y * 2.3 + (d > 0 ? 2 : 0));
+  return d > 0 ? d < 0.8 + wide * 0.72 && x < 37.4 : -d < 0.8 + wide * 1.05;
+};

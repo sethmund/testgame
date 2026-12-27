@@ -1,0 +1,167 @@
+// Dragging, pinching and tapping the map.
+import { B } from "../data/buildings.js";
+import { wet } from "../sim/calendar.js";
+import { H, ROCK, W, WATER, at, lake, lakeV, riv } from "../sim/land.js";
+import { clamp } from "../sim/util.js";
+import { hud } from "./hud.js";
+import { $, cv, ui } from "./state.js";
+
+const ptr = new Map();
+
+export const mark = (s, x, y, bad) =>
+  ui.marks.push({
+    s,
+    x,
+    y,
+    bad,
+    t: performance.now(),
+  });
+
+cv.addEventListener("pointerdown", (e) => {
+  try {
+    cv.setPointerCapture(e.pointerId);
+  } catch (x) {}
+  ptr.set(e.pointerId, {
+    x: e.clientX,
+    y: e.clientY,
+  });
+  if (ptr.size === 1) ui.moved = 0;
+  else {
+    ui.moved = 99;
+    const [a, b] = [...ptr.values()];
+    ui.pinch = Math.hypot(a.x - b.x, a.y - b.y);
+  }
+});
+
+cv.addEventListener("pointermove", (e) => {
+  const p = ptr.get(e.pointerId);
+  if (!p) return;
+  const dx = e.clientX - p.x,
+    dy = e.clientY - p.y;
+  p.x = e.clientX;
+  p.y = e.clientY;
+  if (ptr.size === 1) {
+    ui.moved += Math.hypot(dx, dy);
+    if (ui.moved > 9) {
+      ui.cam.x -= dx / ui.cam.z;
+      ui.cam.y -= dy / ui.cam.z;
+    }
+  } else {
+    const [a, b] = [...ptr.values()],
+      d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (ui.pinch) zoom(d / ui.pinch, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    ui.pinch = d;
+  }
+  keep();
+});
+
+const lift = (e) => {
+  const one = ptr.size === 1;
+  ptr.delete(e.pointerId);
+  if (e.type === "pointerup" && one && ui.moved <= 9 && ui.S && $("full").hidden) {
+    tap(e.clientX, e.clientY);
+    hud();
+  }
+};
+
+cv.addEventListener("pointerup", lift);
+
+cv.addEventListener("pointercancel", lift);
+
+cv.addEventListener(
+  "wheel",
+  (e) => {
+    e.preventDefault();
+    zoom(e.deltaY < 0 ? 1.12 : 0.89, e.clientX, e.clientY);
+  },
+  {
+    passive: false,
+  },
+);
+
+function zoom(f, x, y) {
+  const wx = (x - ui.vw / 2) / ui.cam.z + ui.cam.x,
+    wy = (y - ui.vh / 2) / ui.cam.z + ui.cam.y;
+  ui.cam.z = clamp(ui.cam.z * f, Math.max(7, Math.min(ui.vw / W, 22)), 48);
+  ui.cam.x = wx - (x - ui.vw / 2) / ui.cam.z;
+  ui.cam.y = wy - (y - ui.vh / 2) / ui.cam.z;
+  keep();
+}
+
+function tap(px, py) {
+  const x = (px - ui.vw / 2) / ui.cam.z + ui.cam.x,
+    y = (py - ui.vh / 2) / ui.cam.z + ui.cam.y;
+  ui.rip = 0;
+  if (ui.placing) {
+    ui.spot = {
+      x: Math.round(x * 2) / 2,
+      y: Math.round(y * 2) / 2,
+    };
+    return;
+  }
+  if (ui.sheet) {
+    ui.sheet = null;
+    return;
+  }
+  if (ui.S.waiting && Math.abs(x - 33.8) < 2.6 && Math.abs(y - 76) < 3.4) {
+    ui.sheet = "gate";
+    return;
+  }
+  const r = Math.max(0.7, 15 / ui.cam.z),
+    p = ui.S.ppl
+      .filter((p) => ui.act[p.id] && !ui.act[p.id].in)
+      .map((p) => [Math.hypot(ui.act[p.id].x - x, ui.act[p.id].y - 0.6 - y), p])
+      .filter((a) => a[0] < r)
+      .sort((a, b) => a[0] - b[0])[0],
+    b = ui.S.b
+      .filter(
+        (b) => Math.abs(b.x - x) < B[b.k].s + 0.2 && y > b.y - B[b.k].s * 1.1 - 0.2 && y < b.y + B[b.k].s * 0.7 + 0.3,
+      )
+      .sort((a, c) => Math.hypot(a.x - x, a.y - y) - Math.hypot(c.x - x, c.y - y))[0];
+  if (p && (!b || p[0] < 0.5))
+    ui.sheet = {
+      who: p[1].id,
+    };
+  else if (b)
+    ui.sheet = {
+      b: b.id,
+    };
+  else if (lake(x, y, lakeV(ui.S.cap))) mark(`Reservoir: ${ui.S.R | 0} of ${ui.S.cap}`, x, y);
+  else if (at(x, y) === ROCK)
+    mark(["Sand", "Nothing up there", "Hot wind", "You can see a very long way"][(Math.random() * 4) | 0], x, y);
+  else if (at(x, y) === WATER) {
+    const f = y < 30 ? 0 : ui.S.foul[y < 41 ? 1 : 2];
+    mark(
+      !wet(ui.S) && y > 30 && !(ui.S.moved && (ui.S.moved.hm_w || ui.S.moved.hl_w))
+        ? "A trickle"
+        : f > 0.5
+          ? "It stinks"
+          : f > 0.3
+            ? "Brown, with things in it"
+            : f > 0.12
+              ? "A bit cloudy"
+              : "Clear",
+      x,
+      y,
+    );
+  }
+}
+
+export const keep = () => {
+  const a = ui.vw / 2 / ui.cam.z,
+    b = (ui.vh / 2 - 84) / ui.cam.z;
+  ui.cam.y = b * 2 > H ? H / 2 : clamp(ui.cam.y, b, H - b);
+  const c = riv(clamp(ui.cam.y, 8, 76)),
+    lo = Math.max(a, c - 14 + Math.max(0, a - 10)),
+    hi1 = Math.min(W - a, c + 16 - Math.max(0, a - 10));
+  ui.cam.x = a * 2 > W ? W / 2 : lo > hi1 ? clamp((lo + hi1) / 2, a, W - a) : clamp(ui.cam.x, lo, hi1);
+};
+
+export const look = (z) => {
+  [ui.cam.x, ui.cam.y] = [
+    [28, 19],
+    [26, 34],
+    [20, 56],
+  ][z];
+  keep();
+};

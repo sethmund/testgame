@@ -1,0 +1,53 @@
+// Food, water, beds, and how fast they go.
+import { B } from "../data/buildings.js";
+import { FL } from "../data/deals.js";
+import { pop } from "./people.js";
+import { belief } from "./trust.js";
+import { at3, clamp } from "./util.js";
+
+export const live = (S, k, z) => S.b.filter((b) => b.k === k && !(b.work > 0) && (z == null || b.z === z));
+
+export const needF = (S, z) => {
+  let n = 0;
+  for (const p of S.ppl) if (p.z === z) n += p.age < 12 ? 0.032 : 0.046;
+  return n;
+};
+
+export const pops = (S) => at3((z) => pop(S, z));
+
+export const needW = (S, z) => pop(S, z) * 0.05 * (belief(S, z) === 0 ? 1.15 : 1) + live(S, "wash", z).length * 0.3;
+
+export const days = (S, z, g) =>
+  g === "f"
+    ? S.st[z].f / Math.max(0.05, needF(S, z))
+    : g === "w"
+      ? (z ? S.st[z].w : S.R) / Math.max(0.05, needW(S, z))
+      : S.st[z][g];
+
+export const capW = (S, z) => 8 + pop(S, z) * 0.5 + live(S, "cist", z).length * 14;
+
+export const capF = (S, z) => [18, 22, 50][z] + live(S, "gran", z).length * 45;
+
+export const beds = (S, z) => S.b.reduce((a, b) => a + ((b.z === z && !(b.work > 0) && B[b.k].beds) || 0), 0);
+
+/* what the Highlands keep behind the wall whatever was agreed. The less they know, the more they keep */
+export const heldBack = (S) =>
+  S.cap * clamp(0.47 - S.aware / 190, 0.04, 0.47) * (S.custom.hl_w || S.custom.hm_w ? 0.7 : 1);
+
+export const step = (S, k, u) => {
+  const [a, b, g] = FL[k];
+  return (
+    u *
+    (g === "f"
+      ? Math.max(0.12, needF(S, b) * 0.5)
+      : g === "w"
+        ? needW(S, b) * 0.5
+        : g === "i"
+          ? 0.06 + pop(S, b) * 0.0022
+          : g === "t"
+            ? 0.2 + pop(S, b) * 0.005
+            : 0)
+  );
+};
+
+export const spare = (S) => at3((z) => Math.max(0, beds(S, z) - pop(S, z)));
