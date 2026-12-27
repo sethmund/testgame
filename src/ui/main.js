@@ -1,0 +1,347 @@
+// Buttons, saving, and the loop that runs it all.
+import { B } from "../data/buildings.js";
+import { badHere, frame } from "../draw/frame.js";
+import { paint, scorch } from "../draw/ground.js";
+import { build, raze } from "../sim/building.js";
+import { DO, answer, walk } from "../sim/choices.js";
+import { newGame, tick } from "../sim/day.js";
+import { CAN } from "../sim/index.js";
+import { admit, party } from "../sim/road.js";
+import { goOn, plead, recall, shake, skip } from "../sim/table.js";
+import { clamp } from "../sim/util.js";
+import { hud } from "./hud.js";
+import { keep, look, mark } from "./input.js";
+import { ending, full, seasonH, title, turnH } from "./screens.js";
+import { $, KEY, cv, ui } from "./state.js";
+import { openTable, tableH } from "./table.js";
+import { walkers } from "./walkers.js";
+
+function begin(s) {
+  ui.S = s;
+  ui.S.on = 1;
+  ui.act = {};
+  ui.sheet = null;
+  ui.placing = null;
+  ui.pairAt = null;
+  ui.peek = 0;
+  ui.speed = 1;
+  ui.pondK = "";
+  full("");
+  look(1);
+  hud();
+  save();
+  if (ui.S.sit) seasonH();
+  ui.S.shown = ui.S.ci;
+}
+
+document.addEventListener("click", (e) => {
+  const d = e.target.closest("button")?.dataset;
+  if (!d) return;
+  const a = d.act;
+  if (a !== "restart" && !d.raze) ui.rip = 0;
+  if (a === "new") return begin(newGame((Math.random() * 1e9) | 0));
+  if (a === "resume") {
+    try {
+      return begin(JSON.parse(localStorage.getItem(KEY)));
+    } catch (x) {
+      return begin(newGame((Math.random() * 1e9) | 0));
+    }
+  }
+  if (!ui.S) return;
+  if (a === "on") {
+    goOn(ui.S);
+    ui.S.told = 0;
+    return begin(ui.S);
+  }
+  if (a === "recall") {
+    if (recall(ui.S)) {
+      ui.S.shown = ui.S.ci;
+      ui.pairAt = null;
+      return openTable();
+    }
+    return;
+  }
+  if (a === "sit") return openTable();
+  if (a === "peek") {
+    ui.peek = 1;
+    full("");
+    hud();
+    return;
+  }
+  if (d.pair) {
+    ui.pairAt = d.pair.split(",").map(Number);
+    $("full").firstElementChild.scrollTop = 0;
+    return full(tableH(), 1);
+  }
+  if (d.term) {
+    const [k, v] = d.term.split(",");
+    ui.S.sit.terms[k] = +v;
+    return full(tableH(), 1);
+  }
+  if (a === "shake" || a === "leave") {
+    const [x, y] = ui.pairAt;
+    if (a === "shake") {
+      if (!shake(ui.S, x, y)) return;
+    } else skip(ui.S, x, y);
+    if ($("full").firstElementChild) $("full").firstElementChild.scrollTop = 0;
+    openTable();
+    hud();
+    save();
+    return;
+  }
+  if (a === "pause") ui.speed = ui.speed ? 0 : 1;
+  else if (a === "fast") ui.speed = ui.speed === 1 ? 2 : ui.speed === 2 ? 4 : 1;
+  else if (a === "turned") {
+    ui.S.turnc = null;
+    full("");
+  } else if (["build", "work", "deals", "road", "people", "goal", "gate", "fork", "story"].includes(a)) {
+    ui.sheet = ui.sheet === a ? null : a;
+    if (a === "build" && ui.sheet) look(ui.tab);
+  } else if (d.tab) {
+    ui.tab = +d.tab;
+    look(ui.tab);
+  } else if (a === "walk") {
+    walk(ui.S);
+    ui.sheet = null;
+  } else if (d.plead) {
+    if (plead(ui.S, +d.plead)) {
+      ui.sheet = null;
+      ui.pairAt = null;
+      return openTable();
+    }
+  } else if (d.party) {
+    party(ui.S, d.party);
+    ui.sheet = null;
+  } else if (d.ans) {
+    answer(ui.S, +d.ans);
+    ui.sheet = null;
+  } else if (d.lv) {
+    look(+d.lv);
+    ui.tab = +d.lv;
+    ui.sheet =
+      ui.sheet && ui.sheet.lv === +d.lv
+        ? null
+        : {
+            lv: +d.lv,
+          };
+  } else if (a === "restart") {
+    if (ui.rip) {
+      ui.rip = 0;
+      ui.sheet = null;
+      return begin(newGame((Math.random() * 1e9) | 0));
+    }
+    ui.rip = -1;
+  } else if (d.put) {
+    if (d.put === "dam") {
+      if (build(ui.S, "dam", 0, 0)) {
+        ui.sheet = null;
+        ui.pondK = "";
+        ui.cam.x = 27;
+        ui.cam.y = 26;
+        keep();
+      }
+    } else {
+      ui.placing = {
+        k: d.put,
+        z: B[d.put].z != null ? B[d.put].z : ui.tab,
+      };
+      ui.spot = null;
+      ui.sheet = null;
+      look(ui.placing.z);
+    }
+  } else if (a === "noplace") ui.placing = null;
+  else if (a === "place" && ui.spot) {
+    if (!badHere() && build(ui.S, ui.placing.k, ui.spot.x, ui.spot.y)) {
+      mark(B[ui.placing.k].n, ui.spot.x, ui.spot.y);
+      ui.placing = null;
+    }
+  } else if (d.job) {
+    const [k, v] = d.job.split(",");
+    ui.S.jobs[k] = +v;
+  } else if (d.do) {
+    DO[d.do].go(ui.S);
+    ui.sheet = null;
+  } else if (d.who) {
+    ui.sheet = {
+      who: +d.who,
+    };
+    const A = ui.act[+d.who];
+    if (A) {
+      ui.cam.x = A.x;
+      ui.cam.y = A.y + (ui.vh * 0.18) / ui.cam.z;
+      keep();
+    }
+  } else if (d.raze) {
+    if (ui.rip === +d.raze) {
+      raze(ui.S, +d.raze);
+      ui.rip = 0;
+      ui.sheet = null;
+    } else ui.rip = +d.raze;
+  } else if (d.gate) {
+    admit(ui.S, +d.gate);
+    ui.sheet = null;
+  }
+  hud();
+  if (a || d.tab || d.who) $("sheet").scrollTop = 0;
+});
+
+document.addEventListener("keydown", (e) => {
+  const m = {
+    ArrowLeft: [-2, 0],
+    ArrowRight: [2, 0],
+    ArrowUp: [0, -2],
+    ArrowDown: [0, 2],
+  }[e.key];
+  if (m) {
+    ui.cam.x += m[0];
+    ui.cam.y += m[1];
+    keep();
+  } else if (e.key === "Escape") {
+    ui.sheet = null;
+    ui.placing = null;
+    if (ui.S) hud();
+  }
+});
+
+function size() {
+  ui.dpr = Math.min(3, devicePixelRatio || 1);
+  ui.vw = innerWidth;
+  ui.vh = innerHeight;
+  cv.width = ui.vw * ui.dpr;
+  cv.height = ui.vh * ui.dpr;
+  ui.cam.z = clamp(ui.vw / 21, 15, 30);
+  keep();
+}
+
+addEventListener("resize", size);
+
+const save = () => {
+  if (ui.S && ui.S.on && !ui.S.over)
+    try {
+      localStorage.setItem(KEY, JSON.stringify(ui.S));
+    } catch (e) {}
+};
+
+addEventListener("pagehide", save);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) save();
+});
+
+function loop(t) {
+  requestAnimationFrame(loop);
+  try {
+    turn(t);
+    ui.fails = 0;
+  } catch (e) {
+    console.error(e);
+    if (++ui.fails === 3) {
+      ui.sheet = null;
+      ui.placing = null;
+      if (ui.S && !ui.S.over) {
+        ui.S.turnc = null;
+        full("");
+      }
+    }
+  }
+}
+
+function turn(t) {
+  const dt = Math.min(0.1, (t - ui.last) / 1000 || 0);
+  ui.last = t;
+  if (!ui.S) return;
+  const shut = $("full").hidden,
+    stop =
+      !shut ||
+      ui.S.sit ||
+      ui.placing ||
+      (ui.sheet &&
+        !ui.sheet.lv &&
+        ui.sheet.lv !== 0 &&
+        !ui.sheet.who &&
+        !ui.sheet.b &&
+        ui.sheet !== "work" &&
+        ui.sheet !== "people");
+  if (ui.S.on && !ui.S.over && shut) {
+    if (ui.S.turnc) {
+      ui.sheet = null;
+      ui.placing = null;
+      turnH(ui.S.turnc);
+    } else if (ui.S.sit && ui.S.shown !== ui.S.ci) {
+      ui.S.shown = ui.S.ci;
+      ui.sheet = null;
+      ui.placing = null;
+      ui.pairAt = null;
+      ui.peek = 0;
+      hud();
+      seasonH();
+      save();
+    }
+  }
+  if (!stop && ui.speed && !ui.S.over && ui.S.on) {
+    tick(ui.S, dt * ui.speed * 0.5);
+    const now = (ui.S.req ? ui.S.req.k : "") + (ui.S.waiting ? "g" : "");
+    if (now.length > ui.held.length && ui.speed > 1) ui.speed = 1;
+    ui.held = now;
+  }
+  if (ui.S.on && shut && !(ui.sheet && stop)) walkers(dt * (ui.speed ? Math.min(2.2, 0.55 + ui.speed * 0.35) : 0));
+  if (ui.S.over && ui.S.on && !ui.S.told) {
+    ui.S.told = 1;
+    ui.sheet = null;
+    ui.placing = null;
+    hud();
+    ending();
+  }
+  frame();
+  if ((ui.hudT += dt) > 0.25) {
+    ui.hudT = 0;
+    if (!ui.S.over) hud();
+  }
+  if ((ui.saveT += dt) > 5) {
+    ui.saveT = 0;
+    save();
+  }
+}
+
+paint();
+
+scorch();
+
+size();
+
+ui.S = newGame(7);
+
+ui.S.sit = null;
+
+hud();
+
+title();
+
+window.__c = {
+  get S() {
+    return ui.S;
+  },
+  set sheet(v) {
+    ui.sheet = v;
+    hud();
+  },
+  get sheet() {
+    return ui.sheet;
+  },
+  set speed(v) {
+    ui.speed = v;
+  },
+  set tab(v) {
+    ui.tab = v;
+  },
+  set cam(v) {
+    Object.assign(ui.cam, v);
+    keep();
+  },
+  CAN,
+  begin,
+  hud,
+  full,
+};
+
+requestAnimationFrame(loop);

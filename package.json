@@ -1,0 +1,9 @@
+{
+  "name": "hearth-and-humour",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "bots": "node test/bots.js"
+  }
+}

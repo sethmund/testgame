@@ -1,0 +1,42 @@
+// Wet and dry seasons, and how long each one lasts.
+
+export const YEARS = 12;
+
+export const CAL = [];
+
+{
+  let d = 0;
+  for (let y = 1; y <= 400; y++) {
+    const w = Math.max(24, Math.round(46 - 1.6 * (y - 1))),
+      k = Math.min(100, 26 + 5 * (y - 1)) + (y === 11 ? 14 : 0);
+    CAL.push({
+      y,
+      wet: 1,
+      s: d,
+      n: w,
+    });
+    d += w;
+    CAL.push({
+      y,
+      wet: 0,
+      s: d,
+      n: k,
+    });
+    d += k;
+  }
+}
+
+export const now = (S) => {
+  const c = CAL[S.ci || 0];
+  return {
+    ...c,
+    d: S.day - c.s,
+    left: c.s + c.n - S.day,
+  };
+};
+
+export const wet = (S) => CAL[S.ci || 0].wet;
+
+export const year = (S) => CAL[S.ci || 0].y;
+
+export const END = CAL[YEARS * 2 - 1].s + CAL[YEARS * 2 - 1].n;
