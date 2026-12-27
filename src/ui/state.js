@@ -1,6 +1,7 @@
 // What the interface is holding: the game, the camera, what is open.
 
 export const ui = {
+  tour: null,
   S: null,
   speed: 1,
   held: "",
@@ -35,7 +36,7 @@ export const ui = {
 
 export const $ = (id) => document.getElementById(id);
 
-export const KEY = "hearth-canyon-7";
+export const KEY = "hearth-canyon-8";
 
 export const cv = $("view");
 

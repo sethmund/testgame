@@ -9,11 +9,11 @@ import { ui } from "./state.js";
 
 const side = (x, y) => (x < riv(y) ? -1 : 1);
 
-const BRX = [[13.5], [37.5], [52.5, 64, 71.5]];
+const BRX = [[13.5], [34.5], [52.5, 64, 71.5]];
 
 const RAMP = [
-  [38.5, 34.5, 38.2],
-  [17.5, 38, 43],
+  [38.5, 30, 34.5],
+  [17.5, 36.5, 41.5],
 ];
 
 function route(a, b) {
@@ -111,7 +111,9 @@ function goal(p) {
       }
       if (p.z === 1) {
         return (
-          out(near(ui.S.b.filter((b) => ["saw", "kiln", "forge", "engine"].includes(b.k) && !(b.work > 0)))) || {
+          out(
+            near(ui.S.b.filter((b) => ["saw", "kiln", "clay", "forge", "engine"].includes(b.k) && !(b.work > 0))),
+          ) || {
             x: h.x,
             y: h.y + 1.2,
           }

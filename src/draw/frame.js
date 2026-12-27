@@ -8,7 +8,27 @@ import { LOOKS, artOf, homeArt } from "./looks.js";
 import { ART, INK, person } from "./pixels.js";
 import { bad } from "../sim/building.js";
 import { now } from "../sim/calendar.js";
-import { BRIDGE, H, L, W, WATER, at, face, half, hash, hi, lake, lakeV, riv, soft, zone } from "../sim/land.js";
+import {
+  BRIDGE,
+  DAM,
+  FALLS,
+  H,
+  L,
+  SPRING,
+  W,
+  WATER,
+  at,
+  clay,
+  face,
+  half,
+  hash,
+  hi,
+  lake,
+  lakeV,
+  riv,
+  soft,
+  zone,
+} from "../sim/land.js";
 import { live } from "../sim/stores.js";
 import { clamp } from "../sim/util.js";
 import { g, ui } from "../ui/state.js";
@@ -34,6 +54,9 @@ export function frame() {
   g.imageSmoothingEnabled = false;
   g.fillStyle = SAND[0];
   g.fillRect(0, 0, ui.vw, ui.vh);
+  // above the map there is only more mountain
+  g.fillStyle = "#6b6874";
+  g.fillRect(0, 0, ui.vw, Math.max(0, sy(0) + 1));
   g.drawImage(ui.land, sx(0), sy(0), W * z, H * z);
   if (dr > 0.02) {
     g.globalAlpha = dr * 0.85;
@@ -49,8 +72,8 @@ export function frame() {
     ? 1
     : clamp(0.22 + 0.2 * ((ui.S.terms.hm_w || 0) + (ui.S.terms.hl_w || 0)) * (ui.S.R > 1 ? 1 : 0), 0.22, 0.85);
   for (let y = Math.floor(y0); y < Math.min(y1, 78); y++) {
-    const f = y < 30 ? 0 : y < 41 ? ui.S.foul[1] * 0.5 + ui.S.muck[1] * 0.2 * w : Math.min(1, ui.S.foul[2]),
-      low = y < 30 ? (w ? 1 : 0.4) : 1 - (1 - run) * dr;
+    const f = y < DAM ? 0 : y < FALLS ? ui.S.foul[1] * 0.5 + ui.S.muck[1] * 0.2 * w : Math.min(1, ui.S.foul[2]),
+      low = y < DAM ? (w ? 1 : 0.4) : 1 - (1 - run) * dr;
     for (let q = 0; q < 4; q++) {
       const Y = y + q / 4 + 0.125,
         X = riv(Y),
@@ -84,34 +107,64 @@ export function frame() {
         g.fillRect(sx(riv(y + F) + q * half(y) * 0.8 * low), sy(y + F), z * 0.3, Math.max(2, z * 0.07));
       }
   }
-  if (y0 < 32) {
+  // the spring
+  if (y0 < SPRING + 2) {
+    const X = riv(SPRING + 0.4),
+      Y = SPRING + 0.35,
+      strong = w ? 1 : 0.6;
+    g.fillStyle = "#17151f";
+    g.beginPath();
+    g.ellipse(sx(X), sy(Y - 0.75), 0.95 * z, 0.75 * z, 0, 0, 7);
+    g.fill();
+    g.fillStyle = "#2f6880";
+    g.beginPath();
+    g.ellipse(sx(X), sy(Y + 0.25), 1.35 * z, 0.62 * z, 0, 0, 7);
+    g.fill();
+    g.fillStyle = "#5fb0c4";
+    g.beginPath();
+    g.ellipse(sx(X), sy(Y + 0.2), 1.05 * z, 0.42 * z, 0, 0, 7);
+    g.fill();
+    for (let n = 0; n < 7; n++) {
+      const t = (ms / 620 + n * 0.29) % 1;
+      g.fillStyle = n % 2 ? "#eefbff" : "#a9dbe4";
+      g.globalAlpha = 1 - t * 0.7;
+      g.fillRect(sx(X + (n - 3) * 0.2 * strong), sy(Y - 0.75 + t * 1.0), z * 0.15, z * 0.24);
+    }
+    g.globalAlpha = 1;
+  }
+  if (y0 < DAM + 3) {
     basin();
-    g.drawImage(ui.pond, sx(10), sy(9), 36 * z, 22 * z);
-    const q = riv(29.2),
+    g.drawImage(ui.pond, sx(10), sy(6), 36 * z, 22 * z);
+    const q = riv(DAM + 0.5),
       hh = 1.1 + ui.S.dams * 0.22,
       hw = 3.1;
     g.fillStyle = INK;
-    g.fillRect(sx(q - hw - 0.1), sy(29.9 - hh) - 2, z * (hw * 2 + 0.2), z * hh + 4);
+    g.fillRect(sx(q - hw - 0.1), sy(DAM + 1.25 - hh) - 2, z * (hw * 2 + 0.2), z * hh + 4);
     g.fillStyle = "#8d8893";
-    g.fillRect(sx(q - hw), sy(29.9 - hh), z * hw * 2, z * hh);
+    g.fillRect(sx(q - hw), sy(DAM + 1.25 - hh), z * hw * 2, z * hh);
     g.fillStyle = "#b5b1ba";
-    g.fillRect(sx(q - hw), sy(29.9 - hh), z * hw * 2, z * 0.28);
+    g.fillRect(sx(q - hw), sy(DAM + 1.25 - hh), z * hw * 2, z * 0.28);
     g.fillStyle = "#6f6a76";
     for (let n = 0; n < 8; n++)
-      g.fillRect(sx(q - hw + 0.4 + n * 0.75), sy(29.9 - hh + 0.4), Math.max(1, z * 0.07), z * (hh - 0.5));
+      g.fillRect(sx(q - hw + 0.4 + n * 0.75), sy(DAM + 1.25 - hh + 0.4), Math.max(1, z * 0.07), z * (hh - 0.5));
     if (ui.S.crack) {
       g.fillStyle = INK;
       for (let n = 0; n < 6; n++)
-        g.fillRect(sx(q + 1.2 + (n % 2) * 0.16), sy(29.9 - hh + (n * hh) / 6), Math.max(2, z * 0.09), (z * hh) / 6);
+        g.fillRect(
+          sx(q + 1.2 + (n % 2) * 0.16),
+          sy(DAM + 1.25 - hh + (n * hh) / 6),
+          Math.max(2, z * 0.09),
+          (z * hh) / 6,
+        );
     }
     if (run > 0.25 && ui.S.R > 1) {
       g.fillStyle = "#cfeef4";
-      g.fillRect(sx(q - run * 0.8), sy(29.9 - hh + 0.35), z * run * 1.6, z * (hh - 0.3));
+      g.fillRect(sx(q - run * 0.8), sy(DAM + 1.25 - hh + 0.35), z * run * 1.6, z * (hh - 0.3));
       g.fillStyle = "#5fa9bd";
       for (let n = 0; n < 3; n++)
         g.fillRect(
           sx(q - run * 0.7 + n * run * 0.5),
-          sy(29.9 - hh + 0.35 + ((ms / 260 + n * 0.3) % 1) * (hh - 0.7)),
+          sy(DAM + 1.25 - hh + 0.35 + ((ms / 260 + n * 0.3) % 1) * (hh - 0.7)),
           z * 0.16,
           z * 0.35,
         );
@@ -325,6 +378,11 @@ export function frame() {
     g.fillStyle = G;
     g.fillRect(sx(b.x) - q, Y - q, q * 2, q * 2);
   }
+  if (ui.placing && B[ui.placing.k].clay) {
+    g.fillStyle = `rgba(255,214,120,${0.25 + 0.15 * Math.sin(ms / 260)})`;
+    for (let y = 26; y < 40; y += 0.5)
+      for (let x = 6; x < 40; x += 0.5) if (clay(x, y)) g.fillRect(sx(x), sy(y), z * 0.5 + 1, z * 0.5 + 1);
+  }
   if (ui.placing && ui.spot) {
     const no = badHere(),
       s = B[ui.placing.k].s;
@@ -342,6 +400,13 @@ export function frame() {
     );
     g.globalAlpha = 1;
   }
+  if (ui.tour != null)
+    for (const [t, y] of [
+      ["Highlands", 16],
+      ["Midlands", 33],
+      ["Lowlands", 56],
+    ])
+      label(t, riv(y), y, "#f2b84b");
   for (const m of ui.marks) {
     const a = (ms - m.t) / 1500;
     if (a < 1) label(m.s, m.x, m.y - 1 - a, m.bad ? "#ff8a5c" : "#f4ecd8");

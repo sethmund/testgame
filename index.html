@@ -966,6 +966,54 @@ h1 {
 .ask img {
   flex: none;
 }
+
+[hidden] {
+  display: none !important;
+}
+#acts {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+#full.bare {
+  background: none;
+  place-items: end center;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+}
+#full.bare .box {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+#full.bare h1 {
+  font-size: 52px;
+  line-height: 0.95;
+  color: #fff;
+  text-align: center;
+  margin-bottom: 26px;
+  text-shadow:
+    0 4px 0 var(--line),
+    0 0 26px #1d1a24;
+}
+.voice {
+  display: grid;
+  grid-template-columns: 50px 1fr;
+  gap: 4px 11px;
+  align-items: center;
+  padding: 10px 12px;
+}
+.voice img {
+  width: 50px;
+  height: 50px;
+  image-rendering: pixelated;
+}
+.voice p {
+  margin: 2px 0 4px;
+  font-size: 15.5px;
+}
+.voice button {
+  grid-column: 1 / -1;
+}
 </style>
 </head>
 <body>
@@ -1063,6 +1111,15 @@ const B = {
     water: 1,
     d: "Every load of Lowland timber goes half again as far, while there is water to turn it.",
   },
+  clay: {
+    n: "Clay pit",
+    s: 1.3,
+    t: 6,
+    z: 1,
+    y: 1,
+    clay: 1,
+    d: "Dug into one of the red banks. The kilns have nothing to fire without it.",
+  },
   kiln: {
     n: "Kiln",
     s: 1.2,
@@ -1070,17 +1127,29 @@ const B = {
     i: 2,
     z: 1,
     y: 1,
-    d: "Brick and pipe. Cisterns, drains, ponds and outfalls all need one.",
+    need: "clay",
+    d: "Clay goes in, brick and pipe come out. It eats a little timber every day.",
   },
   row: {
-    n: "Row house",
+    n: "Brick row",
     s: 1.4,
-    t: 13,
-    i: 1,
+    t: 8,
     z: 1,
-    y: 2,
+    y: 1,
+    need: "kiln",
     beds: 14,
-    d: "Fourteen beds in one roof. One cough reaches all of them.",
+    d: "Fourteen beds wall to wall. One cough reaches all of them.",
+  },
+  tall: {
+    n: "Tenement",
+    s: 1.4,
+    t: 16,
+    i: 3,
+    z: 1,
+    y: 3,
+    need: "kiln",
+    beds: 28,
+    d: "Four floors, one stair, one door. Twenty-eight beds on the ground a row takes for fourteen.",
   },
   forge: {
     n: "Forge",
@@ -1202,7 +1271,7 @@ const B = {
     d: "You can hear it from every level.",
   },
   pump: {
-    n: "The spring",
+    n: "The sweet well",
     s: 1.1,
     no: 1,
     d: "Sweet water from under the marsh. It belongs to the Lowlands.",
@@ -1221,19 +1290,254 @@ const B = {
   },
 };
 
-/* data/levels.js */
-// Names of the three levels and the goods they trade.
+/* sim/calendar.js */
+// Wet and dry seasons, and how long each one lasts.
 
-const NM = ["Highlands", "Midlands", "Lowlands"];
+const YEARS = 12;
 
-const THE = NM.map((n) => "the " + n);
+const CAL = [];
 
-const G = {
-  f: "food",
-  w: "water",
-  t: "timber",
-  i: "iron",
+{
+  let d = 0;
+  for (let y = 1; y <= 400; y++) {
+    const w = Math.max(24, Math.round(46 - 1.6 * (y - 1))),
+      k = Math.min(100, 26 + 5 * (y - 1)) + (y === 11 ? 14 : 0);
+    CAL.push({
+      y,
+      wet: 1,
+      s: d,
+      n: w,
+    });
+    d += w;
+    CAL.push({
+      y,
+      wet: 0,
+      s: d,
+      n: k,
+    });
+    d += k;
+  }
+}
+
+const now = (S) => {
+  const c = CAL[S.ci || 0];
+  return {
+    ...c,
+    d: S.day - c.s,
+    left: c.s + c.n - S.day,
+  };
 };
+
+const wet = (S) => CAL[S.ci || 0].wet;
+
+const year = (S) => CAL[S.ci || 0].y;
+
+const END = CAL[YEARS * 2 - 1].s + CAL[YEARS * 2 - 1].n;
+
+/* data/names.js */
+// First names.
+
+const FIRST = {
+  m: "Odo Ansel Bram Corin Edric Fenn Garrick Hob Ivo Joss Kell Lorn Merek Nial Osric Piers Ralf Seth Tobin Ulf Wat Wilf Aldo Benet Cole Dunstan Emmet Giles Harl Jory Alder Birch Cass Dorn Eamon Flint Gage Holt Ives Kip Lief Moss Noll Oren Pike Quill Rook Stig Tarn Vance".split(
+    " ",
+  ),
+  f: "Hilda Agnes Bette Cecily Dagny Edith Freda Greta Isolde Joan Kitta Linnet Maud Nell Odette Petra Rosa Sabin Thea Una Vera Wynn Ysolt Ada Brida Clem Dora Elspeth Hesper Marta Alma Bryn Coral Dell Esme Fern Gwen Hazel Ines Juna Kesta Lark Mina Nora Opal Pearl Ruth Senna Tamsin Willa".split(
+    " ",
+  ),
+};
+
+/* data/deals.js */
+// What levels can offer each other, and what a deal turns into once it is custom.
+
+const FL = {
+  hm_w: [0, 1, "w", "Water down the sluice", "d"],
+  hm_i: [0, 1, "i", "Iron"],
+  mh_m: [1, 0, "m", "Tools, and mending them"],
+  hl_w: [0, 2, "w", "Water down the sluice", "d"],
+  hl_i: [0, 2, "i", "Iron"],
+  hl_k: [0, 2, "k", "Keep the reservoir low for the flood", "w", 1],
+  hl_r: [0, 2, "r", "Open the high hall when it floods", "w", 1],
+  lh_f: [2, 0, "f", "Food"],
+  lh_t: [2, 0, "t", "Timber"],
+  ml_m: [1, 2, "m", "Tools, and mending them"],
+  ml_c: [1, 2, "c", "Keep their waste out of the river", "", 1],
+  lm_f: [2, 1, "f", "Food"],
+  lm_t: [2, 1, "t", "Timber"],
+  lm_h: [2, 1, "h", "Take in families they have no beds for", "", 1],
+  lm_p: [2, 1, "p", "Walk back from the field to go", "", 1],
+};
+
+const PAIR = [
+  [0, 1],
+  [0, 2],
+  [1, 2],
+];
+
+const AMT = ["none", "some", "enough", "plenty"];
+
+const up = [0, 1, 1.75, 2.2];
+
+const cst = [0, 1, 2.1, 3.4];
+
+const CUST = {
+  hm_i: "Iron goes down to the Midlands. It is custom.",
+  hl_i: "Iron goes down to the Lowlands. It is custom.",
+  mh_m: "The Midlands mend for the Highlands. It is custom.",
+  ml_m: "The Midlands mend for the Lowlands. It is custom.",
+  lh_t: "Timber goes up the hill. It is custom.",
+  lm_t: "Timber goes up to the wheels. It is custom.",
+  lm_p: "Nobody goes in the field. It is custom, and nobody can say why.",
+  hl_w: "The sluice opens for the Lowlands by the calendar. The Highlands no longer think of it as a favor.",
+  hm_w: "Water runs to the Midlands in the dry. It is custom.",
+  lh_f: "The first cart always goes up the hill. It is custom.",
+  lm_f: "The Midlands are fed. It is custom.",
+  hl_r: "When the river comes up, the high hall is open. It is custom.",
+  hl_k: "The reservoir is left low for the rains. It is custom.",
+  ml_c: "Nothing goes in the river. It is custom, and children say it to each other.",
+  lm_h: "Midland families settle below when there is no room. It is custom.",
+};
+
+/* data/sicknesses.js */
+// Every sickness, and the three things people believe about it.
+
+const SK = {
+  glass: {
+    n: "Glasswater",
+    s: "w",
+    inf: 1,
+    cfr: 0.24,
+    days: 7,
+    sign: "drank and drank, and went tight as a drum",
+    how: "A dry season's filth, washed into the water by the first rain.",
+    bel: 2,
+  },
+  quick: {
+    n: "Quickhand",
+    s: "w",
+    inf: 1,
+    cfr: 0.13,
+    days: 6,
+    weak: 1,
+    sign: "was up all night, then too weak to stand",
+    how: "Flies, from the mud to the plate.",
+    bel: 2,
+  },
+  rye: {
+    n: "Crow Rye",
+    s: "w",
+    inf: 1,
+    cfr: 0.16,
+    days: 8,
+    sign: "said the walls were breathing",
+    how: "It was the grain, gone damp in the rains.",
+    bel: 1,
+  },
+  kneel: {
+    n: "The Kneeling",
+    s: "w",
+    inf: 1,
+    cfr: 0.32,
+    days: 7,
+    sign: "had a black sore that did not hurt",
+    how: "The flood dug up old cattle ground.",
+    bel: 0,
+  },
+  bell: {
+    n: "Bellringer",
+    s: "w",
+    inf: 1,
+    cfr: 0.09,
+    days: 7,
+    air: 1,
+    sign: "took to bed the same day as the neighbors",
+    how: "Everyone shut in from the rain, breathing each other.",
+    bel: 1,
+  },
+  dregs: {
+    n: "Dregs",
+    s: "d",
+    inf: 1,
+    cfr: 0.2,
+    days: 8,
+    sign: "could keep nothing down",
+    how: "The last few inches of the barrel.",
+    bel: 2,
+  },
+  thorn: {
+    n: "Thornface",
+    s: "d",
+    inf: 1,
+    cfr: 0.22,
+    days: 12,
+    touch: 1,
+    sign: "had marks all over the face",
+    how: "Skin and bedding, once there was no water to wash with.",
+    bel: 0,
+  },
+  gold: {
+    n: "Ditch Gold",
+    s: "d",
+    inf: 1,
+    cfr: 0.24,
+    days: 10,
+    weak: 1,
+    sign: "had amber eyes by morning",
+    how: "Rats came to the barrels when the river stopped.",
+    bel: 2,
+  },
+  third: {
+    n: "Thirdnight",
+    s: "d",
+    inf: 1,
+    cfr: 0.1,
+    days: 18,
+    weak: 1,
+    sign: "shook every third night",
+    how: "Gnats, off whatever water the flood left standing.",
+    bel: 2,
+  },
+  lodger: {
+    n: "The Lodger",
+    s: "",
+    inf: 1,
+    cfr: 0.38,
+    days: 70,
+    air: 1,
+    sign: "got thinner every week",
+    how: "It slept in people for years, and woke when they went hungry or were packed too close.",
+    bel: 1,
+  },
+  ember: {
+    n: "Slow Ember",
+    s: "",
+    inf: 1,
+    cfr: 0.17,
+    days: 18,
+    carry: 1,
+    sign: "talked all night to nobody",
+    how: "Food and water, by way of people who felt perfectly well.",
+    bel: 0,
+  },
+  moth: {
+    n: "Pale Moth",
+    s: "",
+    inf: 1.4,
+    cfr: 0.13,
+    days: 10,
+    air: 1,
+    once: 1,
+    road: 1,
+    sign: "came out in pale marks",
+    how: "On the breath, to anyone who had never had it. It left when it ran out of them, and came back when there were more.",
+    bel: 1,
+  },
+};
+
+const BEL = [
+  ["Wash", "They say it is dirt on the hands.", "Washers"],
+  ["Gate", "They say somebody brings it in.", "Gatekeepers"],
+  ["Drain", "They say it is the filth and the smell.", "Drainers"],
+];
 
 /* sim/util.js */
 // Small helpers, and the seeded dice every rule uses.
@@ -1264,10 +1568,611 @@ const pick = (S, a) => a[(rnd(S) * a.length) | 0];
 
 const at3 = (f) => [f(0), f(1), f(2)];
 
+/* sim/trust.js */
+// Trust, grudges, beliefs and the story log.
+
+const belief = (S, z) => {
+  const b = S.bel[z];
+  return b[0] >= b[1] && b[0] >= b[2] ? 0 : b[1] >= b[2] ? 1 : 2;
+};
+
+function say(S, text, kind = "") {
+  S.log.unshift({
+    d: S.day | 0,
+    ci: S.ci,
+    text,
+    kind,
+  });
+  if (S.log.length > 160) S.log.pop();
+  if (kind !== "quiet") {
+    S.news.push({
+      text,
+      kind,
+      t: S.day,
+    });
+    if (S.news.length > 4) S.news.shift();
+  }
+}
+
+const T = (S, z, v) => {
+  S.tr[z] = clamp(S.tr[z] + v, 0, 100);
+};
+
+const reg = (S, a, b, v) => {
+  S.reg[a][b] = clamp(S.reg[a][b] + v, -5, 5);
+};
+
+const see = (S, v) => {
+  S.aware = Math.min(100, S.aware + v * (1.15 - S.aware / 100));
+};
+
+/* people decide what it was from whatever they saw. They are wrong about half the time */
+function witness(S, p, d, v) {
+  const right = SK[d.k].bel,
+    b = rnd(S) < 0.55 ? right : S.lastCame > S.day - 50 && rnd(S) < 0.6 ? 1 : (rnd(S) * 3) | 0,
+    B0 = S.bel[p.z];
+  B0[b] += 0.035 * v;
+  const s = B0[0] + B0[1] + B0[2];
+  for (let i = 0; i < 3; i++) B0[i] /= s;
+}
+
+function moods(S, P, sickn) {
+  for (let z = 0; z < 3; z++) {
+    let g = (51 - S.tr[z]) * 0.0045;
+    if (S.hz[z] > 0.1) g -= 0.5 * S.hz[z];
+    if (S.th[z] > 0.1) g -= 0.65 * S.th[z];
+    g -= Math.min(0.2, (sickn[z] / Math.max(6, P[z])) * 0.8);
+    if (beds(S, z) < P[z]) g -= Math.min(0.12, (P[z] - beds(S, z)) * 0.018);
+    if (z && S.th[z] > 0.12 && S.shutAt === S.ci) {
+      g -= 0.55;
+      reg(S, z, 0, -0.07);
+      reg(S, 0, z, -0.03);
+    }
+    if (z && S.muck[z] > 0.4) g -= (S.muck[z] - 0.4) * 0.2;
+    if (z === 2 && S.foul[2] > 0.3) g -= (S.foul[2] - 0.3) * 0.18;
+    if (S.tool[z] < 0.4) g -= 0.03;
+    if (z === 0) {
+      if (S.R < S.cap * 0.2 && !wet(S)) g -= 0.12;
+      if (S.moved && (S.moved.hl_w || S.moved.hm_w) && !S.custom.hl_w) g -= 0.012;
+    }
+    if (z && !wet(S) && days(S, z, "w") < 8) g -= 0.06;
+    T(S, z, g < 0 ? g * [0.4, 0.6, 0.8][(year(S) - 1) | 0] || g : g);
+  }
+}
+
+/* sim/stores.js */
+// Food, water, beds, and how fast they go.
+
+const live = (S, k, z) => S.b.filter((b) => b.k === k && !(b.work > 0) && (z == null || b.z === z));
+
+const needF = (S, z) => {
+  let n = 0;
+  for (const p of S.ppl) if (p.z === z) n += p.age < 12 ? 0.032 : 0.046;
+  return n;
+};
+
+const pops = (S) => at3((z) => pop(S, z));
+
+const needW = (S, z) => pop(S, z) * 0.05 * (belief(S, z) === 0 ? 1.15 : 1) + live(S, "wash", z).length * 0.3;
+
+const days = (S, z, g) =>
+  g === "f"
+    ? S.st[z].f / Math.max(0.05, needF(S, z))
+    : g === "w"
+      ? (z ? S.st[z].w : S.R) / Math.max(0.05, needW(S, z))
+      : S.st[z][g];
+
+const capW = (S, z) => 8 + pop(S, z) * 0.5 + live(S, "cist", z).length * 14;
+
+const capF = (S, z) => [18, 22, 50][z] + live(S, "gran", z).length * 45;
+
+const beds = (S, z) => S.b.reduce((a, b) => a + ((b.z === z && !(b.work > 0) && B[b.k].beds) || 0), 0);
+
+/* what the Highlands keep behind the wall whatever was agreed. The less they know, the more they keep */
+const heldBack = (S) =>
+  S.cap * clamp(0.47 - S.aware / 190, 0.04, 0.47) * (S.custom.hl_w || S.custom.hm_w ? 0.7 : 1);
+
+const step = (S, k, u) => {
+  const [a, b, g] = FL[k];
+  return (
+    u *
+    (g === "f"
+      ? Math.max(0.12, needF(S, b) * 0.5)
+      : g === "w"
+        ? needW(S, b) * 0.5
+        : g === "i"
+          ? 0.06 + pop(S, b) * 0.0022
+          : g === "t"
+            ? 0.2 + pop(S, b) * 0.005
+            : 0)
+  );
+};
+
+const spare = (S) => at3((z) => Math.max(0, beds(S, z) - pop(S, z)));
+
+/* sim/people.js */
+// People: births, weddings, homes, deaths.
+
+const ppl = (S, z) => S.ppl.filter((p) => p.z === z);
+
+const grown = (p) => p.age >= 12;
+
+const name = (p) => p.n;
+
+const pop = (S, z) => {
+  let n = 0;
+  for (const p of S.ppl) if (p.z === z) n++;
+  return n;
+};
+
+function soul(S, z, age, o = {}) {
+  const sex = o.sex || (rnd(S) < 0.5 ? "f" : "m"),
+    used = new Set(S.ppl.map((p) => p.n)),
+    l = FIRST[sex].filter((n) => !used.has(n)),
+    n = l.length
+      ? pick(S, l)
+      : `${pick(S, FIRST[sex])} ${pick(S, ["the younger", "of the hill", "from below", "the tall", "the quiet"])}`,
+    p = {
+      id: S.id++,
+      n,
+      sex,
+      age,
+      z,
+      from: o.from != null ? o.from : z,
+      ma: o.ma || 0,
+      pa: o.pa || 0,
+      sp: 0,
+      home: 0,
+      look: (rnd(S) * 12) | 0,
+      ill: null,
+      im: {},
+      weak: 0,
+      born: o.born || 0,
+    };
+  S.ppl.push(p);
+  return p;
+}
+
+function settleHomes(S) {
+  for (let z = 0; z < 3; z++) {
+    const hs = S.b.filter((b) => b.z === z && !(b.work > 0) && B[b.k].beds),
+      n = {};
+    for (const h of hs) n[h.id] = 0;
+    const l = ppl(S, z);
+    for (const p of l)
+      if (n[p.home] != null && n[p.home] < B[hs.find((h) => h.id === p.home).k].beds) n[p.home]++;
+      else p.home = 0;
+    for (const p of l)
+      if (!p.home) {
+        const kin = l.find(
+            (q) =>
+              q.home &&
+              (q.id === p.sp || q.id === p.ma || q.id === p.pa) &&
+              n[q.home] < B[hs.find((h) => h.id === q.home).k].beds,
+          ),
+          h = kin
+            ? hs.find((h) => h.id === kin.home)
+            : hs.slice().sort((a, b) => n[a.id] / B[a.k].beds - n[b.id] / B[b.k].beds)[0];
+        if (h) {
+          p.home = h.id;
+          n[h.id]++;
+        }
+      }
+  }
+}
+
+function gone(S, p) {
+  S.ppl.splice(S.ppl.indexOf(p), 1);
+  const s = S.ppl.find((q) => q.id === p.sp);
+  if (s) s.sp = 0;
+}
+
+function die(S, p, d, why) {
+  gone(S, p);
+  S.dead.push({
+    id: p.id,
+    n: p.n,
+    age: p.age,
+    z: p.z,
+    k: d ? d.k : why,
+    y: year(S),
+    look: p.look,
+  });
+  if (d) {
+    d.took++;
+    witness(S, p, d, 2);
+    S.said.push({
+      n: p.n,
+      z: p.z,
+      b: belief(S, p.z),
+      k: d.k,
+    });
+  }
+  if (why !== "age") T(S, p.z, -26 / Math.max(8, pop(S, p.z) + 1));
+  if (why !== "flood")
+    say(
+      S,
+      `${p.n}, ${p.age}, ${d ? "died" : why === "hunger" ? "died hungry" : why === "thirst" ? "died of thirst" : why === "sand" ? "did not come back" : "died in the night"}.`,
+      "bad",
+    );
+}
+
+function folk(S) {
+  if (S.day - (S.yr0 || 0) >= 84) {
+    S.yr0 = S.day;
+    for (const p of [...S.ppl]) {
+      p.age++;
+      if (p.age > 58 && rnd(S) < (p.age - 56) * 0.02) die(S, p, null, "age");
+    }
+  }
+  for (const p of [...S.ppl])
+    if (
+      p.sex === "f" &&
+      p.sp &&
+      p.age >= 17 &&
+      p.age < 42 &&
+      !p.ill &&
+      S.hz[p.z] < 0.2 &&
+      rnd(S) < (pop(S, p.z) < beds(S, p.z) + 2 ? 0.0046 : 0.0012)
+    ) {
+      const c = soul(S, p.z, 0, {
+        ma: p.id,
+        pa: p.sp,
+        born: S.day,
+        from: p.z,
+      });
+      const h = S.b.find((b) => b.id === p.home) || {
+        x: 20,
+        y: 60,
+      };
+      c.x = h.x;
+      c.y = h.y + 1;
+      c.home = p.home;
+      S.born++;
+      settleHomes(S);
+      if (rnd(S) < 0.5) say(S, `${p.n} has a ${c.sex === "f" ? "daughter" : "son"}, ${c.n}.`, "good");
+      else say(S, `${p.n} has a ${c.sex === "f" ? "daughter" : "son"}, ${c.n}.`, "quiet");
+    }
+  if (rnd(S) < 0.06) {
+    const a = pick(
+      S,
+      S.ppl.filter((p) => !p.sp && p.age >= 16 && p.age < 45),
+    );
+    if (a) {
+      const l = S.ppl.filter(
+          (q) =>
+            q !== a &&
+            q.sex !== a.sex &&
+            !q.sp &&
+            q.age >= 16 &&
+            q.age < 45 &&
+            Math.abs(q.age - a.age) < 14 &&
+            !(q.ma && q.ma === a.ma) &&
+            q.id !== a.ma &&
+            q.id !== a.pa &&
+            a.id !== q.ma &&
+            a.id !== q.pa,
+        ),
+        n = l.filter((q) => q.z === a.z),
+        b = n.length && rnd(S) < 0.7 ? pick(S, n) : l.length ? pick(S, l) : null;
+      if (b && !(S.stair && a.z !== b.z && (!a.z || !b.z))) {
+        a.sp = b.id;
+        b.sp = a.id;
+        if (a.z !== b.z) {
+          const za = a.z,
+            zb = b.z,
+            to = beds(S, za) - pop(S, za) > beds(S, zb) - pop(S, zb) ? za : zb;
+          reg(S, za, zb, 0.5);
+          reg(S, zb, za, 0.5);
+          if (!za || !zb) see(S, 5);
+          a.z = b.z = to;
+          S.cross = (S.cross || 0) + 1;
+          settleHomes(S);
+          say(S, `${a.n} and ${b.n} married, across the levels.`, "good");
+        }
+      }
+    }
+  }
+  if (S.terms.lm_h && (S.day | 0) % 6 === 0 && pop(S, 1) > beds(S, 1) && beds(S, 2) > pop(S, 2)) {
+    const p = pick(
+      S,
+      ppl(S, 1).filter((p) => !p.ill),
+    );
+    if (p) {
+      const g = S.ppl
+        .filter((q) => q === p || q.id === p.sp || (q.age < 12 && (q.ma === p.id || q.pa === p.id)))
+        .slice(0, 4);
+      for (const q of g) q.z = 2;
+      settleHomes(S);
+    }
+  }
+  for (let z = 0; z < 3; z++) {
+    if (S.hz[z] > 0.6)
+      for (const p of ppl(S, z))
+        if (rnd(S) < 0.007 * S.hz[z] * (p.age < 6 || p.age > 54 ? 1.7 : 0.8)) die(S, p, null, "hunger");
+    if (S.th[z] > 0.4)
+      for (const p of ppl(S, z))
+        if (rnd(S) < 0.02 * S.th[z] * (p.age < 6 || p.age > 54 ? 1.7 : 0.8)) die(S, p, null, "thirst");
+  }
+}
+
+const someone = (S, z) => ppl(S, z).filter((p) => grown(p) && !p.ill);
+
+/* data/levels.js */
+// Names of the three levels and the goods they trade.
+
+const NM = ["Highlands", "Midlands", "Lowlands"];
+
+const THE = NM.map((n) => "the " + n);
+
+const G = {
+  f: "food",
+  w: "water",
+  t: "timber",
+  i: "iron",
+};
+
+/* sim/road.js */
+// Newcomers, the gate, and parties sent over the rim.
+
+function pull(S) {
+  const why = [],
+    add = (t, v) => {
+      if (Math.abs(v) > 0.03) why.push([t, v]);
+      return v;
+    },
+    f = spare(S).reduce((a, b) => a + b),
+    g = S.bel.filter((_, z) => belief(S, z) === 1).length;
+  let v = add("There is water in this canyon", 0.5);
+  if (live(S, "fire").length) v += add("A fire they can see from the road", 1.7);
+  v += add(f > 1 ? `${f} empty beds` : "No empty beds", f > 1 ? Math.min(0.6, f * 0.09) : -1.5);
+  const fd = Math.min(days(S, 0, "f"), days(S, 1, "f"), days(S, 2, "f"));
+  v += add(
+    fd > 25 ? "Nobody here is hungry" : fd < 7 ? "They hear you are hungry" : "",
+    fd > 25 ? 0.35 : fd < 7 ? -0.9 : 0,
+  );
+  if (!wet(S)) v += add("It is dry out there, and you have a reservoir", 0.5);
+  const dead = S.dead.filter((x) => x.k !== "age" && x.y >= year(S)).length;
+  if (dead) v += add("They hear people die here", -Math.min(1.3, dead * 0.12));
+  if (g) v += add(`Gatekeepers in ${g} of the three levels`, -0.35 * g);
+  if (S.jobs.night === 1) v += add("They hear what newcomers are put to doing here", -1);
+  if (S.fame) v += add("They heard what you did", S.fame * 0.5);
+  return {
+    rate: S.day < 40 ? 0 : clamp(v, 0, 5),
+    why: why.sort((a, b) => b[1] - a[1]),
+  };
+}
+
+function come(S, n, sick) {
+  const d = S.sk.find((d) => SK[d.k].road);
+  S.waiting = {
+    n,
+    sick: sick != null ? sick : !!d && year(S) >= d.wake && rnd(S) < 0.35,
+    t: S.day | 0,
+    look: Array.from(
+      {
+        length: n,
+      },
+      () => (rnd(S) * 12) | 0,
+    ),
+    sign: rnd(S),
+  };
+  say(
+    S,
+    `${["", "One person", "Two people", "Three people", "Four people", "Five people", "Six people"][n]} at the gate.`,
+  );
+}
+
+function road(S) {
+  if (S.party && S.day >= S.party.t) back(S);
+  const p = pull(S);
+  S.draw = clamp(S.draw + (p.rate * 100) / (60 + S.ppl.length * 3.4), 0, 100);
+  if (S.draw >= 100 && !S.waiting) {
+    S.draw = 0;
+    come(S, 2 + Math.min(3, (spare(S).reduce((a, b) => a + b) / 4) | 0));
+  }
+  if (S.waiting && S.day > S.waiting.t + 24) {
+    say(S, "The people at the gate walked back into the sand.");
+    S.waiting = null;
+  }
+}
+
+function admit(S, z) {
+  const w = S.waiting;
+  if (!w) return;
+  S.waiting = null;
+  if (z < 0) {
+    S.turned = (S.turned || 0) + w.n;
+    for (let i = 0; i < 3; i++) T(S, i, belief(S, i) === 1 ? 2 : -1.2);
+    say(S, "You sent them back into the sand.", "quiet");
+    return;
+  }
+  let a = null;
+  for (let i = 0; i < w.n; i++) {
+    const p = soul(S, z, i > 1 ? (3 + rnd(S) * 11) | 0 : (19 + rnd(S) * 18) | 0, {
+      sex: i < 2 ? (i ? "f" : "m") : null,
+      from: 3,
+    });
+    p.look = w.look[i];
+    p.x = 33.8;
+    p.y = 84;
+    if (!i) a = p;
+    if (i === 1) {
+      p.sp = a.id;
+      a.sp = p.id;
+    }
+    if (i > 1) p.pa = a.id;
+  }
+  S.came += w.n;
+  S.lastCame = S.day;
+  if (belief(S, z) === 1) T(S, z, -4);
+  if (w.sick) {
+    const d = S.sk.find((d) => SK[d.k].road);
+    if (d) {
+      d.in = 1;
+      S.ppl[S.ppl.length - 1].ill = {
+        k: d.k,
+        t: -3,
+        up: 0,
+      };
+    }
+  }
+  settleHomes(S);
+  say(S, `${w.n} newcomers have settled in ${THE[z]}.`, "good");
+}
+
+function party(S, k) {
+  if (S.party || S.st[2].f < 8) return false;
+  const l = S.ppl
+    .filter(
+      (p) =>
+        p.z &&
+        grown(p) &&
+        !p.ill &&
+        p.age > 15 &&
+        p.age < 46 &&
+        !S.ppl.some((q) => q.age < 5 && (q.ma === p.id || q.pa === p.id)),
+    )
+    .sort(() => rnd(S) - 0.5)
+    .slice(0, 3);
+  if (l.length < 3) return false;
+  for (const p of l) p.held = 1;
+  S.st[2].f -= 6;
+  S.party = {
+    k,
+    t: (S.day | 0) + 18,
+    ids: l.map((p) => p.id),
+  };
+  say(S, `${and(l.map((p) => p.n))} went up over the rim.`);
+  return true;
+}
+
+function back(S) {
+  const P = S.party,
+    l = S.ppl.filter((p) => P.ids.includes(p.id));
+  S.party = null;
+  S.lastParty = S.day;
+  for (const p of l) p.held = 0;
+  if (!l.length) return;
+  if (rnd(S) < 0.11) die(S, pick(S, l), null, "sand");
+  if (P.k === "scrap") {
+    const n = 8 + ((rnd(S) * 7) | 0);
+    S.st[2].i += n;
+    say(S, `The party is back, dragging ${n} iron behind them. The Lowlands are keeping it.`, "good");
+  } else {
+    if (!S.waiting) come(S, 2 + ((rnd(S) * 2) | 0));
+    say(S, "The party is back, and they are not alone.", "good");
+  }
+}
+
+/* data/opening.js */
+// The first year, a piece at a time. Nothing is explained. Somebody needs something, and that is when you get it.
+
+const many = (n) =>
+  [
+    "No",
+    "One",
+    "Two",
+    "Three",
+    "Four",
+    "Five",
+    "Six",
+    "Seven",
+    "Eight",
+    "Nine",
+    "Ten",
+    "Eleven",
+    "Twelve",
+    "Thirteen",
+    "Fourteen",
+    "Fifteen",
+    "Sixteen",
+    "Seventeen",
+    "Eighteen",
+  ][n] || String(n);
+
+/* when: is it time. z: who speaks. opens: what appears on screen. builds: what they now know to ask for. go: the button */
+const BEATS = [
+  {
+    id: "roof",
+    when: (S) => S.day > 0.4,
+    z: 1,
+    say: (S) => `${many(pop(S, 1))} of us and ${many(beds(S, 1)).toLowerCase()} beds, and it is raining in.`,
+    opens: ["build"],
+    builds: ["home", "row"],
+    go: ["build", 1, "Find them room"],
+  },
+  {
+    id: "store",
+    when: (S) => S.day > 12 || (S.day > 5 && beds(S, 1) >= pop(S, 1)),
+    z: 1,
+    say: () => "Food comes up the ramp and goes soft before we can eat it. We have nowhere dry to put it.",
+    builds: ["gran"],
+    go: ["build", 1, "Build them somewhere"],
+  },
+  {
+    id: "pit",
+    when: (S) => live(S, "pit", 1).some((b) => b.fill > 0.92) || S.day > 27,
+    z: 1,
+    say: () => "The pit is full. I am only saying so. Nobody has ever said whose job it is.",
+    opens: ["work"],
+    builds: ["pit"],
+    go: ["work", 1, "Decide whose job it is"],
+  },
+  {
+    id: "wall",
+    when: (S) => S.day > 31,
+    z: 0,
+    say: (S) =>
+      `It stops raining in ${Math.max(1, Math.ceil(now(S).left))} days. What is behind the wall by then is all there is.`,
+    opens: ["levels", "people"],
+    builds: ["mine", "terr", "hall", "saw", "clay", "kiln", "field", "well", "forge"],
+    go: ["goal", 0, "What is left to do"],
+  },
+  {
+    id: "gate",
+    when: (S) => !wet(S) && (S.waiting || now(S).d > 9),
+    z: 2,
+    run: (S) => {
+      if (!S.waiting) come(S, 3, false);
+    },
+    say: () => "There are people at the gate. They followed the road until they saw something green.",
+    opens: ["road"],
+    builds: ["fire"],
+    go: ["gate", 2, "Go and look"],
+  },
+];
+
+const isOpen = (S, what) => !S.open || S.ci > 1 || !!S.open[what];
+
+const knows = (S, k) => !S.open || S.ci > 0 || !!(S.know && S.know.includes(k));
+
+/* the first tables are small. Whatever is not on them carries on the way it always has */
+const onTable = (S, a, b) => !S.open || (S.ci === 1 ? a === 0 && b === 2 : S.ci === 2 ? a === 0 : true);
+
+const inPlay = (S, k, g) => {
+  if (!S.open || S.ci > 3) return true;
+  if (S.ci === 1) return k === "hl_w" || k === "lh_f";
+  return "fwitm".includes(g) || (S.ci === 3 && g === "c");
+};
+
+function beat(S) {
+  if (!S.open || S.ci > 1 || S.over) return false;
+  const b = BEATS.find((b) => !S.heard.includes(b.id) && b.when(S));
+  if (!b) return false;
+  S.heard.push(b.id);
+  if (b.run) b.run(S);
+  for (const o of b.opens || []) S.open[o] = 1;
+  S.know = [...(S.know || []), ...(b.builds || [])];
+  S.voice = { z: b.z, text: b.say(S), go: b.go, t: S.day };
+  return true;
+}
+
 /* ui/state.js */
 // What the interface is holding: the game, the camera, what is open.
 
 const ui = {
+  tour: null,
   S: null,
   speed: 1,
   held: "",
@@ -1302,7 +2207,7 @@ const ui = {
 
 const $ = (id) => document.getElementById(id);
 
-const KEY = "hearth-canyon-7";
+const KEY = "hearth-canyon-8";
 
 const cv = $("view");
 
@@ -1921,735 +2826,416 @@ const wellA = (K, n) =>
     r(n ? "#c8553d" : "#c9a25a", 0, 1, c * 2, 5);
   });
 
-/* sim/calendar.js */
-// Wet and dry seasons, and how long each one lasts.
+/* sim/land.js */
+// The canyon: where the river, cliffs, levels, roads and reservoir are.
 
-const YEARS = 12;
+const W = 46;
 
-const CAL = [];
+const H = 86;
 
-{
-  let d = 0;
-  for (let y = 1; y <= 400; y++) {
-    const w = Math.max(24, Math.round(46 - 1.6 * (y - 1))),
-      k = Math.min(100, 26 + 5 * (y - 1)) + (y === 11 ? 14 : 0);
-    CAL.push({
-      y,
-      wet: 1,
-      s: d,
-      n: w,
-    });
-    d += w;
-    CAL.push({
-      y,
-      wet: 0,
-      s: d,
-      n: k,
-    });
-    d += k;
-  }
-}
+const GRASS = 0;
 
-const now = (S) => {
-  const c = CAL[S.ci || 0];
-  return {
-    ...c,
-    d: S.day - c.s,
-    left: c.s + c.n - S.day,
-  };
+const WOODS = 1;
+
+const MARSH = 2;
+
+const WATER = 3;
+
+const FORD = 4;
+
+const BANK = 5;
+
+const SOIL = 6;
+
+const ROAD = 7;
+
+const TRAIL = 8;
+
+const BRIDGE = 9;
+
+const CLIFF = 10;
+
+const FALL = 11;
+
+const ROCK = 12;
+
+const SANDS = 13;
+
+const smooth = (a, b, v) => {
+  v = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return v * v * (3 - 2 * v);
 };
 
-const wet = (S) => CAL[S.ci || 0].wet;
-
-const year = (S) => CAL[S.ci || 0].y;
-
-const END = CAL[YEARS * 2 - 1].s + CAL[YEARS * 2 - 1].n;
-
-/* data/deals.js */
-// What levels can offer each other, and what a deal turns into once it is custom.
-
-const FL = {
-  hm_w: [0, 1, "w", "Water down the sluice", "d"],
-  hm_i: [0, 1, "i", "Iron"],
-  mh_m: [1, 0, "m", "Tools, and mending them"],
-  hl_w: [0, 2, "w", "Water down the sluice", "d"],
-  hl_i: [0, 2, "i", "Iron"],
-  hl_k: [0, 2, "k", "Keep the reservoir low for the flood", "w", 1],
-  hl_r: [0, 2, "r", "Open the high hall when it floods", "w", 1],
-  lh_f: [2, 0, "f", "Food"],
-  lh_t: [2, 0, "t", "Timber"],
-  ml_m: [1, 2, "m", "Tools, and mending them"],
-  ml_c: [1, 2, "c", "Keep their waste out of the river", "", 1],
-  lm_f: [2, 1, "f", "Food"],
-  lm_t: [2, 1, "t", "Timber"],
-  lm_h: [2, 1, "h", "Take in families they have no beds for", "", 1],
-  lm_p: [2, 1, "p", "Walk back from the field to go", "", 1],
+const hash = (x, y) => {
+  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 };
 
-const PAIR = [
-  [0, 1],
-  [0, 2],
-  [1, 2],
-];
-
-const AMT = ["none", "some", "enough", "plenty"];
-
-const up = [0, 1, 1.75, 2.2];
-
-const cst = [0, 1, 2.1, 3.4];
-
-const CUST = {
-  hm_i: "Iron goes down to the Midlands. It is custom.",
-  hl_i: "Iron goes down to the Lowlands. It is custom.",
-  mh_m: "The Midlands mend for the Highlands. It is custom.",
-  ml_m: "The Midlands mend for the Lowlands. It is custom.",
-  lh_t: "Timber goes up the hill. It is custom.",
-  lm_t: "Timber goes up to the wheels. It is custom.",
-  lm_p: "Nobody goes in the field. It is custom, and nobody can say why.",
-  hl_w: "The sluice opens for the Lowlands by the calendar. The Highlands no longer think of it as a favor.",
-  hm_w: "Water runs to the Midlands in the dry. It is custom.",
-  lh_f: "The first cart always goes up the hill. It is custom.",
-  lm_f: "The Midlands are fed. It is custom.",
-  hl_r: "When the river comes up, the high hall is open. It is custom.",
-  hl_k: "The reservoir is left low for the rains. It is custom.",
-  ml_c: "Nothing goes in the river. It is custom, and children say it to each other.",
-  lm_h: "Midland families settle below when there is no room. It is custom.",
-};
-
-/* data/names.js */
-// First names.
-
-const FIRST = {
-  m: "Odo Ansel Bram Corin Edric Fenn Garrick Hob Ivo Joss Kell Lorn Merek Nial Osric Piers Ralf Seth Tobin Ulf Wat Wilf Aldo Benet Cole Dunstan Emmet Giles Harl Jory Alder Birch Cass Dorn Eamon Flint Gage Holt Ives Kip Lief Moss Noll Oren Pike Quill Rook Stig Tarn Vance".split(
-    " ",
-  ),
-  f: "Hilda Agnes Bette Cecily Dagny Edith Freda Greta Isolde Joan Kitta Linnet Maud Nell Odette Petra Rosa Sabin Thea Una Vera Wynn Ysolt Ada Brida Clem Dora Elspeth Hesper Marta Alma Bryn Coral Dell Esme Fern Gwen Hazel Ines Juna Kesta Lark Mina Nora Opal Pearl Ruth Senna Tamsin Willa".split(
-    " ",
-  ),
-};
-
-/* data/sicknesses.js */
-// Every sickness, and the three things people believe about it.
-
-const SK = {
-  glass: {
-    n: "Glasswater",
-    s: "w",
-    inf: 1,
-    cfr: 0.24,
-    days: 7,
-    sign: "drank and drank, and went tight as a drum",
-    how: "A dry season's filth, washed into the water by the first rain.",
-    bel: 2,
-  },
-  quick: {
-    n: "Quickhand",
-    s: "w",
-    inf: 1,
-    cfr: 0.13,
-    days: 6,
-    weak: 1,
-    sign: "was up all night, then too weak to stand",
-    how: "Flies, from the mud to the plate.",
-    bel: 2,
-  },
-  rye: {
-    n: "Crow Rye",
-    s: "w",
-    inf: 1,
-    cfr: 0.16,
-    days: 8,
-    sign: "said the walls were breathing",
-    how: "It was the grain, gone damp in the rains.",
-    bel: 1,
-  },
-  kneel: {
-    n: "The Kneeling",
-    s: "w",
-    inf: 1,
-    cfr: 0.32,
-    days: 7,
-    sign: "had a black sore that did not hurt",
-    how: "The flood dug up old cattle ground.",
-    bel: 0,
-  },
-  bell: {
-    n: "Bellringer",
-    s: "w",
-    inf: 1,
-    cfr: 0.09,
-    days: 7,
-    air: 1,
-    sign: "took to bed the same day as the neighbors",
-    how: "Everyone shut in from the rain, breathing each other.",
-    bel: 1,
-  },
-  dregs: {
-    n: "Dregs",
-    s: "d",
-    inf: 1,
-    cfr: 0.2,
-    days: 8,
-    sign: "could keep nothing down",
-    how: "The last few inches of the barrel.",
-    bel: 2,
-  },
-  thorn: {
-    n: "Thornface",
-    s: "d",
-    inf: 1,
-    cfr: 0.22,
-    days: 12,
-    touch: 1,
-    sign: "had marks all over the face",
-    how: "Skin and bedding, once there was no water to wash with.",
-    bel: 0,
-  },
-  gold: {
-    n: "Ditch Gold",
-    s: "d",
-    inf: 1,
-    cfr: 0.24,
-    days: 10,
-    weak: 1,
-    sign: "had amber eyes by morning",
-    how: "Rats came to the barrels when the river stopped.",
-    bel: 2,
-  },
-  third: {
-    n: "Thirdnight",
-    s: "d",
-    inf: 1,
-    cfr: 0.1,
-    days: 18,
-    weak: 1,
-    sign: "shook every third night",
-    how: "Gnats, off whatever water the flood left standing.",
-    bel: 2,
-  },
-  lodger: {
-    n: "The Lodger",
-    s: "",
-    inf: 1,
-    cfr: 0.38,
-    days: 70,
-    air: 1,
-    sign: "got thinner every week",
-    how: "It slept in people for years, and woke when they went hungry or were packed too close.",
-    bel: 1,
-  },
-  ember: {
-    n: "Slow Ember",
-    s: "",
-    inf: 1,
-    cfr: 0.17,
-    days: 18,
-    carry: 1,
-    sign: "talked all night to nobody",
-    how: "Food and water, by way of people who felt perfectly well.",
-    bel: 0,
-  },
-  moth: {
-    n: "Pale Moth",
-    s: "",
-    inf: 1.4,
-    cfr: 0.13,
-    days: 10,
-    air: 1,
-    once: 1,
-    road: 1,
-    sign: "came out in pale marks",
-    how: "On the breath, to anyone who had never had it. It left when it ran out of them, and came back when there were more.",
-    bel: 1,
-  },
-};
-
-const BEL = [
-  ["Wash", "They say it is dirt on the hands.", "Washers"],
-  ["Gate", "They say somebody brings it in.", "Gatekeepers"],
-  ["Drain", "They say it is the filth and the smell.", "Drainers"],
-];
-
-/* sim/trust.js */
-// Trust, grudges, beliefs and the story log.
-
-const belief = (S, z) => {
-  const b = S.bel[z];
-  return b[0] >= b[1] && b[0] >= b[2] ? 0 : b[1] >= b[2] ? 1 : 2;
-};
-
-function say(S, text, kind = "") {
-  S.log.unshift({
-    d: S.day | 0,
-    ci: S.ci,
-    text,
-    kind,
-  });
-  if (S.log.length > 160) S.log.pop();
-  if (kind !== "quiet") {
-    S.news.push({
-      text,
-      kind,
-      t: S.day,
-    });
-    if (S.news.length > 4) S.news.shift();
-  }
-}
-
-const T = (S, z, v) => {
-  S.tr[z] = clamp(S.tr[z] + v, 0, 100);
-};
-
-const reg = (S, a, b, v) => {
-  S.reg[a][b] = clamp(S.reg[a][b] + v, -5, 5);
-};
-
-const see = (S, v) => {
-  S.aware = Math.min(100, S.aware + v * (1.15 - S.aware / 100));
-};
-
-/* people decide what it was from whatever they saw. They are wrong about half the time */
-function witness(S, p, d, v) {
-  const right = SK[d.k].bel,
-    b = rnd(S) < 0.55 ? right : S.lastCame > S.day - 50 && rnd(S) < 0.6 ? 1 : (rnd(S) * 3) | 0,
-    B0 = S.bel[p.z];
-  B0[b] += 0.035 * v;
-  const s = B0[0] + B0[1] + B0[2];
-  for (let i = 0; i < 3; i++) B0[i] /= s;
-}
-
-function moods(S, P, sickn) {
-  for (let z = 0; z < 3; z++) {
-    let g = (51 - S.tr[z]) * 0.0045;
-    if (S.hz[z] > 0.1) g -= 0.5 * S.hz[z];
-    if (S.th[z] > 0.1) g -= 0.65 * S.th[z];
-    g -= Math.min(0.2, (sickn[z] / Math.max(6, P[z])) * 0.8);
-    if (beds(S, z) < P[z]) g -= Math.min(0.12, (P[z] - beds(S, z)) * 0.018);
-    if (z && S.th[z] > 0.12 && S.shutAt === S.ci) {
-      g -= 0.55;
-      reg(S, z, 0, -0.07);
-      reg(S, 0, z, -0.03);
-    }
-    if (z && S.muck[z] > 0.4) g -= (S.muck[z] - 0.4) * 0.2;
-    if (z === 2 && S.foul[2] > 0.3) g -= (S.foul[2] - 0.3) * 0.18;
-    if (S.tool[z] < 0.4) g -= 0.03;
-    if (z === 0) {
-      if (S.R < S.cap * 0.2 && !wet(S)) g -= 0.12;
-      if (S.moved && (S.moved.hl_w || S.moved.hm_w) && !S.custom.hl_w) g -= 0.012;
-    }
-    if (z && !wet(S) && days(S, z, "w") < 8) g -= 0.06;
-    T(S, z, g < 0 ? g * [0.4, 0.6, 0.8][(year(S) - 1) | 0] || g : g);
-  }
-}
-
-/* sim/stores.js */
-// Food, water, beds, and how fast they go.
-
-const live = (S, k, z) => S.b.filter((b) => b.k === k && !(b.work > 0) && (z == null || b.z === z));
-
-const needF = (S, z) => {
-  let n = 0;
-  for (const p of S.ppl) if (p.z === z) n += p.age < 12 ? 0.032 : 0.046;
-  return n;
-};
-
-const pops = (S) => at3((z) => pop(S, z));
-
-const needW = (S, z) => pop(S, z) * 0.05 * (belief(S, z) === 0 ? 1.15 : 1) + live(S, "wash", z).length * 0.3;
-
-const days = (S, z, g) =>
-  g === "f"
-    ? S.st[z].f / Math.max(0.05, needF(S, z))
-    : g === "w"
-      ? (z ? S.st[z].w : S.R) / Math.max(0.05, needW(S, z))
-      : S.st[z][g];
-
-const capW = (S, z) => 8 + pop(S, z) * 0.5 + live(S, "cist", z).length * 14;
-
-const capF = (S, z) => [18, 22, 50][z] + live(S, "gran", z).length * 45;
-
-const beds = (S, z) => S.b.reduce((a, b) => a + ((b.z === z && !(b.work > 0) && B[b.k].beds) || 0), 0);
-
-/* what the Highlands keep behind the wall whatever was agreed. The less they know, the more they keep */
-const heldBack = (S) =>
-  S.cap * clamp(0.47 - S.aware / 190, 0.04, 0.47) * (S.custom.hl_w || S.custom.hm_w ? 0.7 : 1);
-
-const step = (S, k, u) => {
-  const [a, b, g] = FL[k];
+const soft = (x, y) => {
+  const i = Math.floor(x),
+    j = Math.floor(y),
+    a = smooth(0, 1, x - i),
+    b = smooth(0, 1, y - j);
   return (
-    u *
-    (g === "f"
-      ? Math.max(0.12, needF(S, b) * 0.5)
-      : g === "w"
-        ? needW(S, b) * 0.5
-        : g === "i"
-          ? 0.06 + pop(S, b) * 0.0022
-          : g === "t"
-            ? 0.2 + pop(S, b) * 0.005
-            : 0)
+    (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b
   );
 };
 
-const spare = (S) => at3((z) => Math.max(0, beds(S, z) - pop(S, z)));
+const riv = (y) => 37.5 - 0.33 * y + 1.6 * Math.sin(y * 0.16) + 0.6 * Math.sin(y * 0.41 + 1);
 
-/* sim/people.js */
-// People: births, weddings, homes, deaths.
+/* the river comes out of the foot of the mountains here. Above it there is no river */
+const SPRING = 10.8;
 
-const ppl = (S, z) => S.ppl.filter((p) => p.z === z);
+/* where one level drops to the next, measured down the slope */
+const SHELF = 22;
+const VALLEY = 40;
 
-const grown = (p) => p.age >= 12;
+const half = (y) =>
+  y < SPRING
+    ? 0
+    : y < 15
+      ? 0.55 + (y - SPRING) * 0.12
+      : y < 26
+        ? 1.05
+        : y < 41
+          ? 1.4
+          : y < 72
+            ? 1.9
+            : 1.9 + (y - 72) * 0.3;
 
-const name = (p) => p.n;
+/* the land falls from the north-east corner to the south-west: three floors cut into a dead plateau */
+const slope = (x, y) => y - 0.5 * (x - 23) + 1.2 * Math.sin(x * 0.3) + 0.4 * Math.sin(x * 0.8);
 
-const pop = (S, z) => {
-  let n = 0;
-  for (const p of S.ppl) if (p.z === z) n++;
-  return n;
+const zone = (x, y) => {
+  const u = slope(x, y);
+  return u < SHELF ? 0 : u < VALLEY ? 1 : 2;
 };
 
-function soul(S, z, age, o = {}) {
-  const sex = o.sex || (rnd(S) < 0.5 ? "f" : "m"),
-    used = new Set(S.ppl.map((p) => p.n)),
-    l = FIRST[sex].filter((n) => !used.has(n)),
-    n = l.length
-      ? pick(S, l)
-      : `${pick(S, FIRST[sex])} ${pick(S, ["the younger", "of the hill", "from below", "the tall", "the quiet"])}`,
-    p = {
-      id: S.id++,
-      n,
-      sex,
-      age,
-      z,
-      from: o.from != null ? o.from : z,
-      ma: o.ma || 0,
-      pa: o.pa || 0,
-      sp: 0,
-      home: 0,
-      look: (rnd(S) * 12) | 0,
-      ill: null,
-      im: {},
-      weak: 0,
-      born: o.born || 0,
-    };
-  S.ppl.push(p);
-  return p;
-}
+/* the river row where each level begins: the dam stands on the first, the falls are at the second */
+const starts = (k) => {
+  let y = SPRING;
+  while (zone(riv(y), y) < k) y += 0.1;
+  return y;
+};
+const DAM = starts(1);
+const FALLS = starts(2);
 
-function settleHomes(S) {
-  for (let z = 0; z < 3; z++) {
-    const hs = S.b.filter((b) => b.z === z && !(b.work > 0) && B[b.k].beds),
-      n = {};
-    for (const h of hs) n[h.id] = 0;
-    const l = ppl(S, z);
-    for (const p of l)
-      if (n[p.home] != null && n[p.home] < B[hs.find((h) => h.id === p.home).k].beds) n[p.home]++;
-      else p.home = 0;
-    for (const p of l)
-      if (!p.home) {
-        const kin = l.find(
-            (q) =>
-              q.home &&
-              (q.id === p.sp || q.id === p.ma || q.id === p.pa) &&
-              n[q.home] < B[hs.find((h) => h.id === q.home).k].beds,
-          ),
-          h = kin
-            ? hs.find((h) => h.id === kin.home)
-            : hs.slice().sort((a, b) => n[a.id] / B[a.k].beds - n[b.id] / B[b.k].beds)[0];
-        if (h) {
-          p.home = h.id;
-          n[h.id]++;
-        }
-      }
+/* 1 up in the high mountains, 0 where the rock above the canyon has turned to desert */
+const alpine = (x, y) => 1 - smooth(21, 35, slope(x, y) + (soft(x * 0.35, y * 0.35) - 0.5) * 6);
+
+/* bare rock standing up out of the floor: x, y, half width, half height */
+const CRAGS = [
+  [21.4, 15.8, 1.8, 1.2],
+  [27.4, 12.6, 1.4, 0.9],
+  [41.4, 19.6, 1.5, 1.1],
+  [8.6, 33.6, 1.5, 1],
+  [42.4, 36.4, 1.6, 1.1],
+  [38.6, 49.6, 1.8, 1.1],
+  [5.4, 45.2, 1.6, 1],
+  [36.8, 57.4, 1.5, 1],
+];
+
+const lev = (x, y) => {
+  const u = slope(x, y),
+    k = u < SHELF ? 0 : u < VALLEY ? 1 : 2,
+    d = Math.abs(x - riv(y)),
+    rag = 1.5 * Math.sin(y * 0.28 + (x < riv(y) ? 0 : 2)) + 0.5 * Math.sin(y * 0.8 + x * 0.2),
+    w = (k === 0 ? (x < riv(y) ? 15 : 9) : k === 1 ? 21.5 : 22.5 + (u - VALLEY) * 1.6) + rag;
+  if (d > w || (k === 0 && y < 7.4 + 0.9 * Math.sin(x * 0.4) + 0.3 * Math.sin(x * 1.1))) return 4;
+  for (const [a, b, p, q] of CRAGS)
+    if (((x - a) / p) ** 2 + ((y - b) / q) ** 2 + 0.35 * Math.sin(x * 2.7 + y * 2) < 1) return 3.4 - k;
+  return 3 - k;
+};
+
+const drop = (d) => (d < 0.6 ? 1.1 : d < 1.2 ? 2.8 : 3.4);
+
+/* how far down a rock face a spot is: 0 when it is open ground */
+const face = (x, y) => {
+  const h = lev(x, y);
+  if (h >= 4) return 0;
+  for (let q = 0.125; q <= 3.4; q += 0.25) {
+    const t = lev(x, y - q);
+    if (t > h + 0.1 && q <= drop(t - h)) return q / drop(t - h);
   }
-}
+  return 0;
+};
 
-function gone(S, p) {
-  S.ppl.splice(S.ppl.indexOf(p), 1);
-  const s = S.ppl.find((q) => q.id === p.sp);
-  if (s) s.sp = 0;
-}
+const damp = (x, y) =>
+  smooth(69.5, 80, y + (soft(x * 0.45, y * 0.45) - 0.5) * 8) *
+  (1 - smooth(11, 21, Math.abs(x - riv(y)) + (soft(x * 0.5 + 3, y * 0.5) - 0.5) * 6));
 
-function die(S, p, d, why) {
-  gone(S, p);
-  S.dead.push({
-    id: p.id,
-    n: p.n,
-    age: p.age,
-    z: p.z,
-    k: d ? d.k : why,
-    y: year(S),
-    look: p.look,
-  });
-  if (d) {
-    d.took++;
-    witness(S, p, d, 2);
-    S.said.push({
-      n: p.n,
-      z: p.z,
-      b: belief(S, p.z),
-      k: d.k,
-    });
-  }
-  if (why !== "age") T(S, p.z, -26 / Math.max(8, pop(S, p.z) + 1));
-  if (why !== "flood")
-    say(
-      S,
-      `${p.n}, ${p.age}, ${d ? "died" : why === "hunger" ? "died hungry" : why === "thirst" ? "died of thirst" : why === "sand" ? "did not come back" : "died in the night"}.`,
-      "bad",
-    );
-}
+const arid = (x, y) =>
+  zone(x, y) < 2
+    ? 0
+    : smooth(27, 46, Math.abs(x - riv(y)) - Math.max(0, 66 - y) * 0.25 + (soft(x * 0.4 + 9, y * 0.4) - 0.5) * 8);
 
-function folk(S) {
-  if (S.day - (S.yr0 || 0) >= 84) {
-    S.yr0 = S.day;
-    for (const p of [...S.ppl]) {
-      p.age++;
-      if (p.age > 58 && rnd(S) < (p.age - 56) * 0.02) die(S, p, null, "age");
-    }
-  }
-  for (const p of [...S.ppl])
-    if (
-      p.sex === "f" &&
-      p.sp &&
-      p.age >= 17 &&
-      p.age < 42 &&
-      !p.ill &&
-      S.hz[p.z] < 0.2 &&
-      rnd(S) < (pop(S, p.z) < beds(S, p.z) + 2 ? 0.0046 : 0.0012)
-    ) {
-      const c = soul(S, p.z, 0, {
-        ma: p.id,
-        pa: p.sp,
-        born: S.day,
-        from: p.z,
-      });
-      const h = S.b.find((b) => b.id === p.home) || {
-        x: 20,
-        y: 60,
-      };
-      c.x = h.x;
-      c.y = h.y + 1;
-      c.home = p.home;
-      S.born++;
-      settleHomes(S);
-      if (rnd(S) < 0.5) say(S, `${p.n} has a ${c.sex === "f" ? "daughter" : "son"}, ${c.n}.`, "good");
-      else say(S, `${p.n} has a ${c.sex === "f" ? "daughter" : "son"}, ${c.n}.`, "quiet");
-    }
-  if (rnd(S) < 0.06) {
-    const a = pick(
-      S,
-      S.ppl.filter((p) => !p.sp && p.age >= 16 && p.age < 45),
-    );
-    if (a) {
-      const l = S.ppl.filter(
-          (q) =>
-            q !== a &&
-            q.sex !== a.sex &&
-            !q.sp &&
-            q.age >= 16 &&
-            q.age < 45 &&
-            Math.abs(q.age - a.age) < 14 &&
-            !(q.ma && q.ma === a.ma) &&
-            q.id !== a.ma &&
-            q.id !== a.pa &&
-            a.id !== q.ma &&
-            a.id !== q.pa,
-        ),
-        n = l.filter((q) => q.z === a.z),
-        b = n.length && rnd(S) < 0.7 ? pick(S, n) : l.length ? pick(S, l) : null;
-      if (b && !(S.stair && a.z !== b.z && (!a.z || !b.z))) {
-        a.sp = b.id;
-        b.sp = a.id;
-        if (a.z !== b.z) {
-          const za = a.z,
-            zb = b.z,
-            to = beds(S, za) - pop(S, za) > beds(S, zb) - pop(S, zb) ? za : zb;
-          reg(S, za, zb, 0.5);
-          reg(S, zb, za, 0.5);
-          if (!za || !zb) see(S, 5);
-          a.z = b.z = to;
-          S.cross = (S.cross || 0) + 1;
-          settleHomes(S);
-          say(S, `${a.n} and ${b.n} married, across the levels.`, "good");
-        }
+/* bare rock, where nothing can be dug in. Only the Highlands have it */
+const stone = (x, y) =>
+  zone(x, y) === 0 && soft(x * 0.3 + 11, y * 0.3 + 4) + (soft(x * 1.3, y * 1.3) - 0.5) * 0.2 > 0.56;
+
+/* red clay in the Midland banks: x, y, half width, half height */
+const CLAYS = [
+  [19.4, 31.6, 2.9, 1.7],
+  [32.4, 35.6, 2.7, 1.6],
+  [11.6, 31.4, 2.3, 1.4],
+];
+const clay = (x, y) =>
+  zone(x, y) === 1 &&
+  CLAYS.some(([a, b, p, q]) => ((x - a) / p) ** 2 + ((y - b) / q) ** 2 + (soft(x * 1.7, y * 1.7) - 0.5) * 0.7 < 1);
+
+const L = (() => {
+  const t = new Uint8Array(W * H),
+    h = new Uint8Array(W * H),
+    trees = [],
+    bushes = [],
+    junk = [],
+    q = rng(41),
+    I = (x, y) => y * W + x;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const X = x + 0.5,
+        Y = y + 0.5,
+        i = I(x, y),
+        d = Math.abs(X - riv(Y)),
+        k = zone(X, Y),
+        v = lev(X, Y),
+        f = face(X, Y);
+      if (f && d < half(Y)) {
+        t[i] = FALL;
+        h[i] = 9;
+      } else if (v >= 4) {
+        t[i] = ROCK;
+        h[i] = 9;
+      } else if (f) {
+        t[i] = CLIFF;
+        h[i] = 9;
+      } else if (v % 1) {
+        t[i] = CLIFF;
+        h[i] = 8;
+      } else {
+        t[i] =
+          d < half(Y)
+            ? WATER
+            : d < half(Y) + 0.9 && Y < 74
+              ? BANK
+              : damp(X, Y) > 0.5
+                ? MARSH
+                : arid(X, Y) > 0.6
+                  ? SANDS
+                  : GRASS;
+        h[i] = k === 0 ? 5 : k === 1 ? 3 : d < 5.5 ? 0 : 1;
       }
     }
-  }
-  if (S.terms.lm_h && (S.day | 0) % 6 === 0 && pop(S, 1) > beds(S, 1) && beds(S, 2) > pop(S, 2)) {
-    const p = pick(
-      S,
-      ppl(S, 1).filter((p) => !p.ill),
-    );
-    if (p) {
-      const g = S.ppl
-        .filter((q) => q === p || q.id === p.sp || (q.age < 12 && (q.ma === p.id || q.pa === p.id)))
-        .slice(0, 4);
-      for (const q of g) q.z = 2;
-      settleHomes(S);
+  const road = (x, y) => {
+    const i = I(x, y);
+    if (t[i] === WATER || t[i] === FALL) t[i] = BRIDGE;
+    else {
+      t[i] = ROAD;
+      if (h[i] === 9) h[i] = 2;
     }
+  };
+  for (let y = 63; y < H; y++) {
+    road(33, y);
+    road(34, y);
   }
-  for (let z = 0; z < 3; z++) {
-    if (S.hz[z] > 0.6)
-      for (const p of ppl(S, z))
-        if (rnd(S) < 0.007 * S.hz[z] * (p.age < 6 || p.age > 54 ? 1.7 : 0.8)) die(S, p, null, "hunger");
-    if (S.th[z] > 0.4)
-      for (const p of ppl(S, z))
-        if (rnd(S) < 0.02 * S.th[z] * (p.age < 6 || p.age > 54 ? 1.7 : 0.8)) die(S, p, null, "thirst");
-  }
-}
-
-const someone = (S, z) => ppl(S, z).filter((p) => grown(p) && !p.ill);
-
-/* sim/road.js */
-// Newcomers, the gate, and parties sent over the rim.
-
-function pull(S) {
-  const why = [],
-    add = (t, v) => {
-      if (Math.abs(v) > 0.03) why.push([t, v]);
-      return v;
+  const across = (y, a, b) => {
+      for (let x = a; x <= b; x++) road(x, y);
     },
-    f = spare(S).reduce((a, b) => a + b),
-    g = S.bel.filter((_, z) => belief(S, z) === 1).length;
-  let v = add("There is water in this canyon", 0.5);
-  if (live(S, "fire").length) v += add("A fire they can see from the road", 1.7);
-  v += add(f > 1 ? `${f} empty beds` : "No empty beds", f > 1 ? Math.min(0.6, f * 0.09) : -1.5);
-  const fd = Math.min(days(S, 0, "f"), days(S, 1, "f"), days(S, 2, "f"));
-  v += add(
-    fd > 25 ? "Nobody here is hungry" : fd < 7 ? "They hear you are hungry" : "",
-    fd > 25 ? 0.35 : fd < 7 ? -0.9 : 0,
-  );
-  if (!wet(S)) v += add("It is dry out there, and you have a reservoir", 0.5);
-  const dead = S.dead.filter((x) => x.k !== "age" && x.y >= year(S)).length;
-  if (dead) v += add("They hear people die here", -Math.min(1.3, dead * 0.12));
-  if (g) v += add(`Gatekeepers in ${g} of the three levels`, -0.35 * g);
-  if (S.jobs.night === 1) v += add("They hear what newcomers are put to doing here", -1);
-  if (S.fame) v += add("They heard what you did", S.fame * 0.5);
-  return {
-    rate: S.day < 40 ? 0 : clamp(v, 0, 5),
-    why: why.sort((a, b) => b[1] - a[1]),
-  };
-}
-
-function come(S, n, sick) {
-  const d = S.sk.find((d) => SK[d.k].road);
-  S.waiting = {
-    n,
-    sick: sick != null ? sick : !!d && year(S) >= d.wake && rnd(S) < 0.35,
-    t: S.day | 0,
-    look: Array.from(
-      {
-        length: n,
-      },
-      () => (rnd(S) * 12) | 0,
-    ),
-    sign: rnd(S),
-  };
-  say(
-    S,
-    `${["", "One person", "Two people", "Three people", "Four people", "Five people", "Six people"][n]} at the gate.`,
-  );
-}
-
-function road(S) {
-  if (S.party && S.day >= S.party.t) back(S);
-  const p = pull(S);
-  S.draw = clamp(S.draw + (p.rate * 100) / (60 + S.ppl.length * 3.4), 0, 100);
-  if (S.draw >= 100 && !S.waiting) {
-    S.draw = 0;
-    come(S, 2 + Math.min(3, (spare(S).reduce((a, b) => a + b) / 4) | 0));
-  }
-  if (S.waiting && S.day > S.waiting.t + 24) {
-    say(S, "The people at the gate walked back into the sand.");
-    S.waiting = null;
-  }
-}
-
-function admit(S, z) {
-  const w = S.waiting;
-  if (!w) return;
-  S.waiting = null;
-  if (z < 0) {
-    S.turned = (S.turned || 0) + w.n;
-    for (let i = 0; i < 3; i++) T(S, i, belief(S, i) === 1 ? 2 : -1.2);
-    say(S, "You sent them back into the sand.", "quiet");
-    return;
-  }
-  let a = null;
-  for (let i = 0; i < w.n; i++) {
-    const p = soul(S, z, i > 1 ? (3 + rnd(S) * 11) | 0 : (19 + rnd(S) * 18) | 0, {
-      sex: i < 2 ? (i ? "f" : "m") : null,
-      from: 3,
+    down = (x, a, b) => {
+      for (let y = a; y <= b; y++) road(x, y);
+    };
+  // the road in from the gate, over the river and up two ramps to the Highlands
+  across(63, 13, 34);
+  across(64, 13, 34);
+  down(13, 52, 63);
+  across(52, 13, 32);
+  down(17, 34, 52);
+  across(34, 17, 38);
+  down(38, 13, 34);
+  across(13, 30, 38);
+  for (let x = 0; x < W; x++) if (t[I(x, 71)] === WATER) t[I(x, 71)] = BRIDGE;
+  const nearRoad = (i) => [0, 1, -1, W, 2 * W].some((o) => t[i + o] === ROAD);
+  for (let y = 2; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = I(x, y),
+        X = x + 0.25 + q() * 0.5,
+        Y = y + 0.4 + q() * 0.5,
+        k = zone(X, Y),
+        a = q(),
+        v = q();
+      if (nearRoad(i)) continue;
+      if (t[i] === ROCK) {
+        if (alpine(X, Y) < 0.2 && a < 0.02 && y > 3)
+          junk.push({
+            k: v < 0.3 ? "bones" : v < 0.6 ? "tyre" : v < 0.8 ? "cactus" : "slab",
+            x: X,
+            y: Y,
+          });
+        continue;
+      }
+      if (h[i] === 8) {
+        if (a < (k === 1 ? 0.1 : 0.4) && k > 0)
+          trees.push({
+            id: trees.length,
+            x: X,
+            y: Y,
+            v: 2,
+          });
+        continue;
+      }
+      if (t[i] === SANDS) {
+        if (a < 0.035)
+          junk.push({
+            k: v < 0.4 ? "cactus" : v < 0.7 ? "scrub" : "tyre",
+            x: X,
+            y: Y,
+          });
+        continue;
+      }
+      if (t[i] !== GRASS) continue;
+      const dry = arid(X, Y),
+        wet = damp(X, Y),
+        // the woods are in the Lowlands, in stands away from the river. The Midlands cut theirs down long ago
+        wood = smooth(0.42, 0.66, soft(X * 0.17 + 5, Y * 0.17)) * smooth(5, 9, Math.abs(X - riv(Y)));
+      if (k === 1 ? a < 0.01 : k === 0 ? a < 0.045 : a < (0.03 + 0.5 * wood) * (1 - dry) * (1 - wet))
+        trees.push({
+          id: trees.length,
+          x: X,
+          y: Y,
+          v: k < 2 ? 2 : v < 0.35 ? 0 : 1,
+        });
+      else if (k === 0 && a < 0.13)
+        bushes.push({
+          x: X,
+          y: Y,
+          r: v < 0.5,
+        });
+      else if (k === 1 && a < 0.05)
+        junk.push({
+          k: "stump",
+          x: X,
+          y: Y,
+        });
+      else if (k < 2 && a > (k ? 0.97 : 0.86))
+        junk.push({
+          k: "rock" + ((v * 3) | 0),
+          x: X,
+          y: Y,
+        });
+      else if (k === 2 && wet > 0.12 && a < 0.12 + wet * 0.5)
+        junk.push({
+          k: "reeds",
+          x: X,
+          y: Y,
+        });
+    }
+  for (const [k, x, y] of [
+    ["truck", 37.6, 80],
+    ["car", 30.6, 82.4],
+    ["car2", 37.4, 73],
+    ["truck", 2.6, 41],
+    ["sign", 35.6, 84],
+  ])
+    junk.push({
+      k,
+      x,
+      y,
     });
-    p.look = w.look[i];
-    p.x = 33.8;
-    p.y = 84;
-    if (!i) a = p;
-    if (i === 1) {
-      p.sp = a.id;
-      a.sp = p.id;
-    }
-    if (i > 1) p.pa = a.id;
-  }
-  S.came += w.n;
-  S.lastCame = S.day;
-  if (belief(S, z) === 1) T(S, z, -4);
-  if (w.sick) {
-    const d = S.sk.find((d) => SK[d.k].road);
-    if (d) {
-      d.in = 1;
-      S.ppl[S.ppl.length - 1].ill = {
-        k: d.k,
-        t: -3,
-        up: 0,
-      };
-    }
-  }
-  settleHomes(S);
-  say(S, `${w.n} newcomers have settled in ${THE[z]}.`, "good");
-}
-
-function party(S, k) {
-  if (S.party || S.st[2].f < 8) return false;
-  const l = S.ppl
-    .filter(
-      (p) =>
-        p.z &&
-        grown(p) &&
-        !p.ill &&
-        p.age > 15 &&
-        p.age < 46 &&
-        !S.ppl.some((q) => q.age < 5 && (q.ma === p.id || q.pa === p.id)),
-    )
-    .sort(() => rnd(S) - 0.5)
-    .slice(0, 3);
-  if (l.length < 3) return false;
-  for (const p of l) p.held = 1;
-  S.st[2].f -= 6;
-  S.party = {
-    k,
-    t: (S.day | 0) + 18,
-    ids: l.map((p) => p.id),
+  return {
+    t,
+    h,
+    trees,
+    bushes,
+    junk,
   };
-  say(S, `${and(l.map((p) => p.n))} went up over the rim.`);
-  return true;
-}
+})();
 
-function back(S) {
-  const P = S.party,
-    l = S.ppl.filter((p) => P.ids.includes(p.id));
-  S.party = null;
-  S.lastParty = S.day;
-  for (const p of l) p.held = 0;
-  if (!l.length) return;
-  if (rnd(S) < 0.11) die(S, pick(S, l), null, "sand");
-  if (P.k === "scrap") {
-    const n = 8 + ((rnd(S) * 7) | 0);
-    S.st[2].i += n;
-    say(S, `The party is back, dragging ${n} iron behind them. The Lowlands are keeping it.`, "good");
-  } else {
-    if (!S.waiting) come(S, 2 + ((rnd(S) * 2) | 0));
-    say(S, "The party is back, and they are not alone.", "good");
+const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+
+const at = (x, y) => (inside(x | 0, y | 0) ? L.t[(y | 0) * W + (x | 0)] : ROCK);
+
+const hi = (x, y) => (inside(x | 0, y | 0) ? L.h[(y | 0) * W + (x | 0)] : 9);
+
+/* how far up the floor the water comes when the dam is this high and the reservoir is full */
+const lakeV = (cap) => 0.38 + 0.62 * Math.min(1, (cap - 90) / 375);
+
+/* is this spot under water? v is how far up the water is: 0 empty, 1 the highest it can ever be */
+const lake = (x, y, v) => {
+  const foot = DAM + 1,
+    top = foot - 3 - 8.4 * v;
+  if (y < top || y > foot || lev(x, y) !== 3) return false;
+  const q = (y - top) / (foot - top),
+    d = x - riv(y),
+    wide = (1.2 + 8 * v) * Math.sin(Math.min(1, q * 1.15) * 1.9) + 0.35 * Math.sin(y * 2.3 + (d > 0 ? 2 : 0));
+  return d > 0 ? d < 0.8 + wide * 0.72 && x < 37.4 : -d < 0.8 + wide * 1.05;
+};
+
+/* draw/peaks.js */
+// The high mountains the river comes out of.
+
+/* one mountain: foot x and y, height, half width. Back ones first */
+const PEAKS = (() => {
+  const l = [];
+  for (let row = 0; row < 13; row++)
+    for (let col = -1; col < 10; col++) {
+      const h = (n) => hash(row * 31 + n, col * 17 + n * 7),
+        x = col * 5.6 + (row % 2) * 2.8 + (h(1) - 0.5) * 2.6,
+        y = 3.4 + row * 2.7 + (h(2) - 0.5) * 1.4,
+        a = alpine(x, y);
+      if (y > H || lev(Math.max(0, Math.min(W - 0.1, x)), y) < 4 || a < 0.25 + h(3) * 0.3) continue;
+      const tall = (5.4 + h(4) * 3.8) * (0.45 + 0.55 * a);
+      l.push({ x, y, h: tall, w: tall * (0.52 + h(5) * 0.16), id: row * 40 + col });
+    }
+  return l.sort((a, b) => a.y - b.y);
+})();
+
+const LIT = ["#a3a2b0", "#9695a5", "#8b8a9b"];
+const DIM = ["#6d6b7d", "#605e70", "#555366"];
+
+function peaks(x) {
+  const N = 4,
+    C = P / N,
+    open = new Uint8Array(W * N * H * N);
+  for (let j = 0; j < 46 * N; j++)
+    for (let i = 0; i < W * N; i++) open[j * W * N + i] = lev((i + 0.5) / N, (j + 0.5) / N) >= 4 ? 1 : 0;
+  const px = (c, i, j) => {
+    if (i < 0 || j < 0 || i >= W * N || j >= H * N || !open[j * W * N + i]) return;
+    x.fillStyle = c;
+    x.fillRect(i * C, j * C, C, C);
+  };
+  for (const p of PEAKS) {
+    const top = Math.round((p.y - p.h) * N),
+      foot = Math.round(p.y * N);
+    for (let j = top; j <= foot; j++) {
+      const t = (j - top) / (foot - top),
+        rough = (n) => (soft(j * 0.55 + n * 9, p.id * 3.7) - 0.5) * 2,
+        half = p.w * N * Math.pow(t, 0.86) + 0.5,
+        a = Math.round(p.x * N - half + rough(1) * t * 2.4),
+        b = Math.round(p.x * N + half + rough(2) * t * 2.4),
+        ridge = p.x * N + rough(3) * 2.2 * t + Math.sin(t * 9 + p.id) * t * 1.6;
+      for (let i = a; i <= b; i++) {
+        const lit = i < ridge,
+          n = hash(i, j),
+          snow = t < 0.36 + 0.1 * Math.sin(i * 1.3 + p.id) + (lit ? 0.07 : -0.03) && p.h > 3.6,
+          s = n < 0.16 ? 1 : n < 0.3 ? 2 : 0;
+        px(
+          i === a || i === b
+            ? INK
+            : snow
+              ? lit
+                ? n < 0.12
+                  ? "#dfe7ef"
+                  : "#f3f6fa"
+                : n < 0.2
+                  ? "#a9b7cc"
+                  : "#bccadb"
+              : (lit ? LIT : DIM)[(i + j * 2 + p.id) % 9 === 0 ? 2 : s],
+          i,
+          j,
+        );
+      }
+    }
   }
 }
 
@@ -2868,7 +3454,7 @@ const REQ = {
           m: {
             i: 2,
           },
-          at: ["engine", 24, 19],
+          at: ["engine", 27, 17],
         },
       ],
       [
@@ -2879,7 +3465,7 @@ const REQ = {
           m: {
             k: 1.5,
           },
-          at: ["engine", 27, 36],
+          at: ["engine", 33, 32],
         },
       ],
       [
@@ -3108,7 +3694,12 @@ const GOALS = [
     ci: 4,
     why: "The river came up to the third step last year. The old marks on the rock are over your head.",
     g: (S) => [
-      ["A kiln", !!live(S, "kiln").length, "In the Midlands", "kiln"],
+      [
+        "Brick houses in the Midlands",
+        !!(live(S, "row").length || live(S, "tall").length),
+        "They are running out of ground for cabins",
+        "row",
+      ],
       [
         "A raised granary in the Midlands",
         !!live(S, "gran", 1).length,
@@ -3172,318 +3763,6 @@ const GOALS = [
   },
 ];
 
-/* sim/land.js */
-// The canyon: where the river, cliffs, levels, roads and reservoir are.
-
-const W = 46;
-
-const H = 86;
-
-const GRASS = 0;
-
-const WOODS = 1;
-
-const MARSH = 2;
-
-const WATER = 3;
-
-const FORD = 4;
-
-const BANK = 5;
-
-const SOIL = 6;
-
-const ROAD = 7;
-
-const TRAIL = 8;
-
-const BRIDGE = 9;
-
-const CLIFF = 10;
-
-const FALL = 11;
-
-const ROCK = 12;
-
-const SANDS = 13;
-
-const riv = (y) => 37.5 - 0.33 * y + 1.6 * Math.sin(y * 0.16) + 0.6 * Math.sin(y * 0.41 + 1);
-
-const half = (y) => (y < 30 ? 1.05 : y < 41 ? 1.4 : y < 72 ? 1.9 : 1.9 + (y - 72) * 0.3);
-
-/* the land falls from the north-east corner to the south-west: three floors cut into a dead plateau */
-const slope = (x, y) => y - 0.5 * (x - 23) + 1.2 * Math.sin(x * 0.3) + 0.4 * Math.sin(x * 0.8);
-
-const zone = (x, y) => {
-  const u = slope(x, y);
-  return u < 27 ? 0 : u < 41 ? 1 : 2;
-};
-
-const smooth = (a, b, v) => {
-  v = Math.max(0, Math.min(1, (v - a) / (b - a)));
-  return v * v * (3 - 2 * v);
-};
-
-const hash = (x, y) => {
-  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-};
-
-const soft = (x, y) => {
-  const i = Math.floor(x),
-    j = Math.floor(y),
-    a = smooth(0, 1, x - i),
-    b = smooth(0, 1, y - j);
-  return (
-    (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b
-  );
-};
-
-/* bare rock standing up out of the floor: x, y, half width, half height */
-const CRAGS = [
-  [18.5, 13.6, 2.6, 1.5],
-  [25.6, 9.6, 2.1, 1.2],
-  [42.4, 15.5, 1.8, 1.3],
-  [42.6, 23.5, 1.7, 1.4],
-  [14.6, 21.6, 1.9, 1.5],
-  [30.4, 8.6, 1.3, 0.9],
-  [18.2, 26.4, 1.7, 1],
-  [41.8, 30, 1.6, 1.1],
-  [9.6, 28.4, 1.6, 1.1],
-  [30.6, 41.6, 1.5, 0.9],
-  [38.6, 47.6, 1.8, 1.1],
-  [5.4, 45.2, 1.6, 1],
-  [36.8, 55.4, 1.5, 1],
-];
-
-const lev = (x, y) => {
-  const u = slope(x, y),
-    k = u < 27 ? 0 : u < 41 ? 1 : 2,
-    d = Math.abs(x - riv(y)),
-    rag = 1.5 * Math.sin(y * 0.28 + (x < riv(y) ? 0 : 2)) + 0.5 * Math.sin(y * 0.8 + x * 0.2),
-    w = (k === 0 ? 20 : k === 1 ? 21.5 : 22.5 + (u - 41) * 1.6) + rag;
-  if (d > w || (k === 0 && y < 6 + 0.9 * Math.sin(x * 0.4) + 0.3 * Math.sin(x * 1.1))) return 4;
-  for (const [a, b, p, q] of CRAGS)
-    if (((x - a) / p) ** 2 + ((y - b) / q) ** 2 + 0.35 * Math.sin(x * 2.7 + y * 2) < 1) return 3.4 - k;
-  return 3 - k;
-};
-
-const drop = (d) => (d < 0.6 ? 1.1 : d < 1.2 ? 2.8 : 3.4);
-
-/* how far down a rock face a spot is: 0 when it is open ground */
-const face = (x, y) => {
-  const h = lev(x, y);
-  if (h >= 4) return 0;
-  for (let q = 0.125; q <= 3.4; q += 0.25) {
-    const t = lev(x, y - q);
-    if (t > h + 0.1 && q <= drop(t - h)) return q / drop(t - h);
-  }
-  return 0;
-};
-
-const damp = (x, y) =>
-  smooth(69.5, 80, y + (soft(x * 0.45, y * 0.45) - 0.5) * 8) *
-  (1 - smooth(11, 21, Math.abs(x - riv(y)) + (soft(x * 0.5 + 3, y * 0.5) - 0.5) * 6));
-
-const arid = (x, y) =>
-  zone(x, y) < 2
-    ? 0
-    : smooth(27, 46, Math.abs(x - riv(y)) - Math.max(0, 66 - y) * 0.25 + (soft(x * 0.4 + 9, y * 0.4) - 0.5) * 8);
-
-/* bare rock, where nothing can be dug in: most of the Highlands, some of the Midlands, none of the Lowlands */
-const stone = (x, y) => {
-  const k = zone(x, y);
-  return k < 2 && soft(x * 0.3 + 11, y * 0.3 + 4) + (soft(x * 1.3, y * 1.3) - 0.5) * 0.2 > (k ? 0.6 : 0.46);
-};
-
-const L = (() => {
-  const t = new Uint8Array(W * H),
-    h = new Uint8Array(W * H),
-    trees = [],
-    bushes = [],
-    junk = [],
-    q = rng(41),
-    I = (x, y) => y * W + x;
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const X = x + 0.5,
-        Y = y + 0.5,
-        i = I(x, y),
-        d = Math.abs(X - riv(Y)),
-        k = zone(X, Y),
-        v = lev(X, Y),
-        f = face(X, Y);
-      if (f && d < half(Y)) {
-        t[i] = FALL;
-        h[i] = 9;
-      } else if (v >= 4) {
-        t[i] = ROCK;
-        h[i] = 9;
-      } else if (f) {
-        t[i] = CLIFF;
-        h[i] = 9;
-      } else if (v % 1) {
-        t[i] = CLIFF;
-        h[i] = 8;
-      } else {
-        t[i] =
-          d < half(Y)
-            ? WATER
-            : d < half(Y) + 0.9 && Y < 74
-              ? BANK
-              : damp(X, Y) > 0.5
-                ? MARSH
-                : arid(X, Y) > 0.6
-                  ? SANDS
-                  : GRASS;
-        h[i] = k === 0 ? 5 : k === 1 ? 3 : d < 5.5 ? 0 : 1;
-      }
-    }
-  const road = (x, y) => {
-    const i = I(x, y);
-    if (t[i] === WATER || t[i] === FALL) t[i] = BRIDGE;
-    else {
-      t[i] = ROAD;
-      if (h[i] === 9) h[i] = 2;
-    }
-  };
-  for (let y = 63; y < H; y++) {
-    road(33, y);
-    road(34, y);
-  }
-  const across = (y, a, b) => {
-      for (let x = a; x <= b; x++) road(x, y);
-    },
-    down = (x, a, b) => {
-      for (let y = a; y <= b; y++) road(x, y);
-    };
-  // the road in from the gate, over the river and up two ramps to the Highlands
-  across(63, 13, 34);
-  across(64, 13, 34);
-  down(13, 52, 63);
-  across(52, 13, 32);
-  down(17, 37, 52);
-  across(37, 17, 38);
-  down(38, 13, 37);
-  across(13, 27, 38);
-  for (let x = 0; x < W; x++) if (t[I(x, 71)] === WATER) t[I(x, 71)] = BRIDGE;
-  const nearRoad = (i) => [0, 1, -1, W, 2 * W].some((o) => t[i + o] === ROAD);
-  for (let y = 2; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const i = I(x, y),
-        X = x + 0.25 + q() * 0.5,
-        Y = y + 0.4 + q() * 0.5,
-        k = zone(X, Y),
-        a = q(),
-        v = q();
-      if (nearRoad(i)) continue;
-      if (t[i] === ROCK) {
-        if (a < 0.02 && y > 3)
-          junk.push({
-            k: v < 0.3 ? "bones" : v < 0.6 ? "tyre" : v < 0.8 ? "cactus" : "slab",
-            x: X,
-            y: Y,
-          });
-        continue;
-      }
-      if (h[i] === 8) {
-        if (a < (k === 1 ? 0.1 : 0.4) && k > 0)
-          trees.push({
-            id: trees.length,
-            x: X,
-            y: Y,
-            v: 2,
-          });
-        continue;
-      }
-      if (t[i] === SANDS) {
-        if (a < 0.035)
-          junk.push({
-            k: v < 0.4 ? "cactus" : v < 0.7 ? "scrub" : "tyre",
-            x: X,
-            y: Y,
-          });
-        continue;
-      }
-      if (t[i] !== GRASS) continue;
-      const dry = arid(X, Y),
-        wet = damp(X, Y),
-        // the woods are in the Lowlands, in stands away from the river. The Midlands cut theirs down long ago
-        wood = smooth(0.42, 0.66, soft(X * 0.17 + 5, Y * 0.17)) * smooth(5, 9, Math.abs(X - riv(Y)));
-      if (k === 1 ? a < 0.012 : k === 0 ? a < 0.045 : a < (0.03 + 0.5 * wood) * (1 - dry) * (1 - wet))
-        trees.push({
-          id: trees.length,
-          x: X,
-          y: Y,
-          v: k < 2 ? 2 : v < 0.35 ? 0 : 1,
-        });
-      else if (k === 0 && a < 0.13)
-        bushes.push({
-          x: X,
-          y: Y,
-          r: v < 0.5,
-        });
-      else if (k === 1 && a < 0.12)
-        junk.push({
-          k: "stump",
-          x: X,
-          y: Y,
-        });
-      else if (k < 2 && a > (k ? 0.93 : 0.86))
-        junk.push({
-          k: "rock" + ((v * 3) | 0),
-          x: X,
-          y: Y,
-        });
-      else if (k === 2 && wet > 0.12 && a < 0.12 + wet * 0.5)
-        junk.push({
-          k: "reeds",
-          x: X,
-          y: Y,
-        });
-    }
-  for (const [k, x, y] of [
-    ["truck", 37.6, 80],
-    ["car", 30.6, 82.4],
-    ["car2", 37.4, 73],
-    ["truck", 5.5, 20],
-    ["car", 10.5, 9.5],
-    ["sign", 35.6, 84],
-  ])
-    junk.push({
-      k,
-      x,
-      y,
-    });
-  return {
-    t,
-    h,
-    trees,
-    bushes,
-    junk,
-  };
-})();
-
-const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
-
-const at = (x, y) => (inside(x | 0, y | 0) ? L.t[(y | 0) * W + (x | 0)] : ROCK);
-
-const hi = (x, y) => (inside(x | 0, y | 0) ? L.h[(y | 0) * W + (x | 0)] : 9);
-
-/* how far up the floor the water comes when the dam is this high and the reservoir is full */
-const lakeV = (cap) => 0.38 + 0.62 * Math.min(1, (cap - 90) / 375);
-
-/* is this spot under water? v is how far up the water is: 0 empty, 1 the highest it can ever be */
-const lake = (x, y, v) => {
-  const top = 26.6 - 12 * v;
-  if (y < top || y > 29.6 || lev(x, y) !== 3) return false;
-  const q = (y - top) / (29.6 - top),
-    d = x - riv(y),
-    wide = (1.2 + 8 * v) * Math.sin(Math.min(1, q * 1.15) * 1.9) + 0.35 * Math.sin(y * 2.3 + (d > 0 ? 2 : 0));
-  return d > 0 ? d < 0.8 + wide * 0.72 && x < 37.4 : -d < 0.8 + wide * 1.05;
-};
-
 /* sim/building.js */
 // Where things can go, what they cost, putting them up and pulling them down.
 
@@ -3511,6 +3790,7 @@ function bad(S, k, x, y) {
     if (t === ROCK) return "That is the desert, up top";
     if (hi(X, Y) >= 8 || (stone(X, Y) && k !== "terr" && k !== "mine")) return "That is bare rock";
   }
+  if (d.clay && !clay(x, y)) return "There is no clay here. It is in the red banks";
   if (d.water) {
     let ok = 0;
     for (let i = -3; i <= 3; i++) if (at(x + i, y) === WATER) ok = 1;
@@ -3753,6 +4033,8 @@ function view(S, z, o, t) {
     if (b === z) {
       const w = want(S, z, g);
       get += up[u] * w;
+      // nobody shakes hands on going thirsty
+      if (g === "w" && !u && w && S.R > S.cap * 0.25 && days(S, z, "w") < now(S).left) v -= 2.6;
       if (w > 0.7 && u < (FL[k][5] || 3) && (!best || w * (up[u + 1] - up[u] || 1) > best[0]))
         best = [w * (up[u + 1] - up[u] || 1), k];
     } else {
@@ -3862,6 +4144,15 @@ function shake(S, a, b) {
 function skip(S, a, b) {
   if (!S.sit) return;
   S.sit.done[pk(a, b)] = 2;
+  if (pairs(S).every(([a, b]) => S.sit.done[pk(a, b)])) rise(S);
+}
+
+/* nobody sat down over this one. Last time's terms run on */
+function carryOn(S, a, b) {
+  if (!S.sit) return;
+  for (const k in FL)
+    if (pk(...FL[k].slice(0, 2).sort()) === pk(a, b) && S.sit.terms[k] && legal(S, k)) S.terms[k] = S.sit.terms[k];
+  S.sit.done[pk(a, b)] = 1;
   if (pairs(S).every(([a, b]) => S.sit.done[pk(a, b)])) rise(S);
 }
 
@@ -4384,7 +4675,7 @@ function illness(S, care, sickn, P) {
       d: now(S).d,
       n: P,
       crowd: at3((z) => {
-        const row = live(S, "row", z).length * 14,
+        const row = live(S, "row", z).length * 14 + live(S, "tall", z).length * 36,
           b = beds(S, z);
         return (
           clamp(P[z] / Math.max(1, b) - 0.55, 0, 1.6) + (b ? (row / b) * 0.5 : 0) + (S.ref > S.day && z === 0 ? 1.2 : 0)
@@ -4511,6 +4802,9 @@ function work(S) {
     if (st[z].t > room) st[z].t -= (st[z].t - room) * 0.05;
   }
   if (st[0].i > 40) st[0].i -= (st[0].i - 40) * 0.03;
+
+  // the kilns
+  st[1].t = Math.max(0, st[1].t - live(S, "kiln").length * 0.05);
 
   const can = mending(S),
     saved = live(S, "forge").length ? 0.6 : 1;
@@ -4690,13 +4984,15 @@ function start(seed) {
   };
   P("gate", 33.9, 74.4);
   P("graves", 24, 53.6);
-  P("home", 34, 20);
-  P("mine", 22, 21);
-  P("terr", 41, 26);
-  P("home", 20, 34);
-  P("home", 30, 37);
-  P("pit", 28, 39);
-  P("saw", 27, 33);
+  P("home", 34, 18);
+  P("mine", 24, 16);
+  P("terr", 41, 23);
+  P("clay", 19.4, 31.6);
+  P("kiln", 22.6, 32);
+  P("saw", 30, 31);
+  P("home", 21, 37);
+  P("home", 29.4, 37);
+  P("pit", 26.6, 38.4);
   P("home", 9, 56);
   P("home", 25, 57);
   P("home", 27, 47);
@@ -4785,7 +5081,7 @@ function daily(S) {
       if (b.work <= 0 && B[b.k].beds) settleHomes(S);
     }
   // the reservoir
-  const inW = w ? 4.6 * S.rain : 0,
+  const inW = w ? 4.6 * S.rain : 0.2,
     own = needW(S, 0);
   S.R += inW - own - (w ? 0 : 0.1 * S.m.evap);
   const roof = S.cap * (w && S.terms.hl_k ? 0.6 : 1);
@@ -5038,21 +5334,11 @@ const CAN = {
 // Painting the land and the reservoir.
 
 const LAND = [
-  {
-    g: ["#9b9a80", "#a7a58c", "#8d8c73"],
-    b: ["#b0aa9b", "#bdb7a8", "#a19b8c"],
-    t: "#76805a",
-  },
-  {
-    g: ["#567a48", "#608550", "#4c6d40"],
-    b: ["#93845e", "#a0916a", "#857651"],
-    t: "#3a5c33",
-  },
-  {
-    g: ["#93b153", "#9eba5d", "#87a54a"],
-    b: ["#d6bd80", "#dec78d", "#cab072"],
-    t: "#6c8c38",
-  },
+  // thin alpine grass
+  { g: ["#8c9983", "#98a58e", "#7f8c77"], b: ["#a9aaa6", "#b8b9b5", "#989a97"], t: "#66745f" },
+  // earth trodden flat by carts
+  { g: ["#94846a", "#9f8f74", "#877860"], b: ["#a09a8c", "#ada799", "#918b7e"], t: "#6f6a4a" },
+  { g: ["#93b153", "#9eba5d", "#87a54a"], b: ["#d6bd80", "#dec78d", "#cab072"], t: "#6c8c38" },
 ];
 
 const SAND = ["#cf9c63", "#d8a86f", "#c28e57"];
@@ -5093,15 +5379,18 @@ function paint() {
         const w = Math.sin(X * 0.9 + Y * 2.1 + soft(X * 0.3, Y * 0.3) * 9);
         let col = SAND[w > 0.72 ? 1 : w < -0.8 ? 2 : n < 0.12 ? 2 : 0];
         if (m > 0.8) col = "#b98452";
+        const up = alpine(X, Y),
+          grey = up > 0.3 + soft(X * 0.9, Y * 0.9) * 0.4;
+        if (grey) col = ["#77747f", "#83808b", "#6b6874"][pick];
         px(col, i, j);
         const s = lv(i, j + 1) < 4,
           e = lv(i + 1, j) < 4,
           l = lv(i - 1, j) < 4,
           u = lv(i, j - 1) < 4;
-        if (s) px("#f4d6a2", i, j);
-        else if (e || l) px("#ebc48c", i, j);
-        else if (u) px("#8a5836", i, j);
-        else if (lv(i, j + 2) < 4) px("#dcae76", i, j);
+        if (s) px(grey ? "#d5d8e0" : "#f4d6a2", i, j);
+        else if (e || l) px(grey ? "#bfc2cc" : "#ebc48c", i, j);
+        else if (u) px(grey ? "#4d4b59" : "#8a5836", i, j);
+        else if (lv(i, j + 2) < 4) px(grey ? "#a5a5b0" : "#dcae76", i, j);
         continue;
       }
       if (f) {
@@ -5117,7 +5406,9 @@ function paint() {
           }
         const R =
             top >= 4
-              ? ["#b9683f", "#a65a36", "#93502f", "#7f4329"]
+              ? alpine(X, Y) > 0.45
+                ? ["#8f8d9b", "#7d7b8a", "#6b6979", "#595768"]
+                : ["#b9683f", "#a65a36", "#93502f", "#7f4329"]
               : top >= 2.9
                 ? ["#8d8893", "#7e7985", "#6f6a76", "#5f5a67"]
                 : ["#a0694a", "#8f5c40", "#7e5038", "#6b432f"],
@@ -5149,7 +5440,10 @@ function paint() {
         col = dry < 0.55 && n < 0.4 ? "#b9ab66" : SAND[pick];
       else if (dry > 0.02 && dn < dry * 1.6) col = ["#aeb05e", "#b7b866", "#a3a556"][pick];
       else if (wet > 0.04 && dn < wet * 3) col = ["#7f9f54", "#88a85c", "#76954d"][pick];
-      else if (k === 1 && stone(X, Y)) col = ["#6f6a52", "#7b765c", "#625e49"][pick];
+      else if (k === 0 && Y < 17 && soft(X * 0.8 + 3, Y * 0.8) + n * 0.12 > 0.62 + (Y - 11) * 0.05)
+        col = ["#e6ecf1", "#f3f6fa", "#cfd9e3"][pick];
+      else if (clay(X, Y)) col = ["#b4623f", "#c2714b", "#a05435"][pick];
+      else if (k === 1 && m > 0.7) col = ["#7c8556", "#87905f", "#717a4d"][pick];
       else if (k === 0 && stone(X, Y)) col = ["#87838a", "#938f95", "#7a767d"][pick];
       else col = LAND[k].g[pick];
       px(col, i, j);
@@ -5158,6 +5452,7 @@ function paint() {
         x.fillRect(i * C, j * C, C, C);
       }
     }
+  peaks(x);
   for (let j = 0; j < H; j++)
     for (let i = 0; i < W; i++) {
       const t = tt(i, j),
@@ -5166,7 +5461,7 @@ function paint() {
         a = hash(i + 7, j + 3),
         b = hash(i + 31, j + 17),
         k = zone(i + 0.5, j + 0.5);
-      if (t === GRASS && a < [0.2, 0.5, 0.4][k] * (1 - arid(i + 0.5, j + 0.5))) {
+      if (t === GRASS && a < [0.2, 0.12, 0.4][k] * (1 - arid(i + 0.5, j + 0.5))) {
         const u = X + 2 + ((b * 10) | 0),
           v = Y + 4 + ((hash(i, j + 90) * 8) | 0);
         x.fillStyle = LAND[k].t;
@@ -5243,7 +5538,8 @@ function scorch() {
     const R = a[i],
       G = a[i + 1],
       B = a[i + 2];
-    if (G > B + 12 && G >= R - 14) {
+    // the clay and the trodden ground stay as they are
+    if (G > B + 12 && G >= R - 9) {
       const l = (R + G) / 2;
       a[i] = l * 1.16 + 14;
       a[i + 1] = l * 0.98 + 4;
@@ -5255,7 +5551,7 @@ function scorch() {
 
 const dryness = () => {
   const c = now(ui.S);
-  return c.wet ? Math.max(0, 1 - c.d / 7) : Math.min(1, c.d / 14);
+  return ui.S.ci === 0 ? 0 : c.wet ? Math.max(0, 1 - c.d / 7) : Math.min(1, c.d / 14);
 };
 
 /* the reservoir, redrawn only when it has moved */
@@ -5272,10 +5568,10 @@ function basin() {
   for (let j = 0; j < 88; j++)
     for (let i = 0; i < 144; i++) {
       const X = 10 + (i + 0.5) / 4,
-        Y = 9 + (j + 0.5) / 4;
-      const ch = Math.abs(X - riv(Y)) < half(Y) && Y < 29.6 && Y > 17;
+        Y = 6 + (j + 0.5) / 4;
+      const ch = Math.abs(X - riv(Y)) < half(Y) && Y < DAM + 1 && Y > SPRING;
       if (!ch && !lake(X, Y, full)) continue;
-      const w = (ch && (Y > 26 ? v > 0.02 : v > 0)) || (v > 0.02 && lake(X, Y, v)),
+      const w = (ch && (Y > DAM - 2.6 ? v > 0.02 : v > 0)) || (v > 0.02 && lake(X, Y, v)),
         h = hash(i, j),
         e = w && !(lake(X - 0.3, Y, v) && lake(X + 0.3, Y, v) && lake(X, Y - 0.3, v)) && !ch;
       x.fillStyle = w
@@ -5761,12 +6057,42 @@ Object.assign(LOOKS, {
       r("#c98a5a", 25, 35, 8, 4);
       r("#a75c39", 27, 27, 5, 4);
     }),
+  clay: () =>
+    spr("clay", 42, 28, (r, o) => {
+      o("#7d3f28", 21, 15, 20, 12);
+      o("#a05435", 21, 14, 17, 9.5);
+      o("#b4623f", 21, 15, 12.5, 6.5);
+      o("#8a4a30", 21, 16, 8, 4);
+      r("#6b4732", 6, 2, 2, 16);
+      r("#6b4732", 18, 5, 2, 15);
+      r("#8a5e3f", 5, 2, 16, 2);
+      r("#8a5e3f", 28, 11, 10, 5);
+      r("#c2714b", 29, 8, 8, 4);
+      o("#5d3b28", 33, 18, 3, 3);
+    }),
+  tall: () =>
+    spr("tall", 44, 62, (r) => {
+      r("#a8593e", 2, 6, 40, 56);
+      r("#8d4730", 34, 6, 8, 56);
+      r("#4a4152", 0, 3, 44, 5);
+      r("#6f6b7a", 6, 0, 4, 4);
+      r("#6f6b7a", 30, 0, 4, 4);
+      for (let j = 0; j < 4; j++) {
+        r("#7a3d29", 2, 18 + j * 12, 40, 1);
+        for (let i = 0; i < 4; i++) {
+          r("#3a2f3d", 5 + i * 9, 10 + j * 12, 5, 6);
+          r((i * 3 + j * 5) % 4 ? "#f2c14e" : "#54505f", 6 + i * 9, 11 + j * 12, 3, 4);
+        }
+        if (j < 3) r("#d8d2c4", 12 + j * 9, 17 + j * 12, 7, 4);
+      }
+      r("#241d2a", 18, 53, 7, 9);
+    }),
   row: () =>
     spr("row", 58, 38, (r) => {
       for (let q = 0; q < 3; q++) {
         const X = q * 19;
-        r(["#a7774c", "#96694a", "#b98a5c"][q], X + 1, 17, 19, 21);
-        for (let i = 0; i < 12; i++) r(i % 4 === 3 ? "#7d3f35" : "#a5534a", X + 9 - i * 0.8, 5 + i, i * 1.6 + 3, 1);
+        r(["#a8593e", "#9a4f36", "#b5654a"][q], X + 1, 17, 19, 21);
+        for (let i = 0; i < 12; i++) r(i % 4 === 3 ? "#4a4152" : "#5d5468", X + 9 - i * 0.8, 5 + i, i * 1.6 + 3, 1);
         r("#3a2f3d", X + 4, 26, 6, 12);
         r("#f2c14e", X + 12, 23, 4, 4);
         r("#6f6b7a", X + 14, 0, 3, 9);
@@ -5834,19 +6160,22 @@ Object.assign(LOOKS, {
 
 const FCL = ["#9a6cc0", "#cf4f3c", "#e6a631", "#3f9c92"];
 
-const homeArt = (b, f, ill) =>
-  pitched(
-    `home${b.id % 3}${f}${ill ? 1 : 0}`,
-    32,
-    30,
-    ["#c9a25a", "#b98f56", "#d3b06a"][b.id % 3],
-    ["#a7774c", "#b98a5c", "#96694a"][b.id % 3],
-    {
-      chim: 1,
-      cloth: ill,
-      dark: ill,
-    },
-  );
+/* a cabin is made of whatever its level has: stone, brick, or wood and reeds */
+const WALLS = [
+  { roof: ["#5f6472", "#6b7080", "#565b68"], wall: ["#a3a1a8", "#b0aeb4", "#96949c"] },
+  { roof: ["#6d5a50", "#7a6558", "#604f46"], wall: ["#a8593e", "#b5654a", "#9a4f36"] },
+  { roof: ["#c9a25a", "#b98f56", "#d3b06a"], wall: ["#a7774c", "#b98a5c", "#96694a"] },
+];
+
+const homeArt = (b, f, ill) => {
+  const z = b.z == null ? 2 : b.z,
+    n = b.id % 3;
+  return pitched(`home${z}${n}${f}${ill ? 1 : 0}`, 32, 30, WALLS[z].roof[n], WALLS[z].wall[n], {
+    chim: 1,
+    cloth: ill,
+    dark: ill,
+  });
+};
 
 const artOf = (b) => (b.k === "home" ? homeArt(b, 0, 0) : LOOKS[b.k]());
 
@@ -5908,6 +6237,9 @@ function frame() {
   g.imageSmoothingEnabled = false;
   g.fillStyle = SAND[0];
   g.fillRect(0, 0, ui.vw, ui.vh);
+  // above the map there is only more mountain
+  g.fillStyle = "#6b6874";
+  g.fillRect(0, 0, ui.vw, Math.max(0, sy(0) + 1));
   g.drawImage(ui.land, sx(0), sy(0), W * z, H * z);
   if (dr > 0.02) {
     g.globalAlpha = dr * 0.85;
@@ -5923,8 +6255,8 @@ function frame() {
     ? 1
     : clamp(0.22 + 0.2 * ((ui.S.terms.hm_w || 0) + (ui.S.terms.hl_w || 0)) * (ui.S.R > 1 ? 1 : 0), 0.22, 0.85);
   for (let y = Math.floor(y0); y < Math.min(y1, 78); y++) {
-    const f = y < 30 ? 0 : y < 41 ? ui.S.foul[1] * 0.5 + ui.S.muck[1] * 0.2 * w : Math.min(1, ui.S.foul[2]),
-      low = y < 30 ? (w ? 1 : 0.4) : 1 - (1 - run) * dr;
+    const f = y < DAM ? 0 : y < FALLS ? ui.S.foul[1] * 0.5 + ui.S.muck[1] * 0.2 * w : Math.min(1, ui.S.foul[2]),
+      low = y < DAM ? (w ? 1 : 0.4) : 1 - (1 - run) * dr;
     for (let q = 0; q < 4; q++) {
       const Y = y + q / 4 + 0.125,
         X = riv(Y),
@@ -5958,34 +6290,64 @@ function frame() {
         g.fillRect(sx(riv(y + F) + q * half(y) * 0.8 * low), sy(y + F), z * 0.3, Math.max(2, z * 0.07));
       }
   }
-  if (y0 < 32) {
+  // the spring
+  if (y0 < SPRING + 2) {
+    const X = riv(SPRING + 0.4),
+      Y = SPRING + 0.35,
+      strong = w ? 1 : 0.6;
+    g.fillStyle = "#17151f";
+    g.beginPath();
+    g.ellipse(sx(X), sy(Y - 0.75), 0.95 * z, 0.75 * z, 0, 0, 7);
+    g.fill();
+    g.fillStyle = "#2f6880";
+    g.beginPath();
+    g.ellipse(sx(X), sy(Y + 0.25), 1.35 * z, 0.62 * z, 0, 0, 7);
+    g.fill();
+    g.fillStyle = "#5fb0c4";
+    g.beginPath();
+    g.ellipse(sx(X), sy(Y + 0.2), 1.05 * z, 0.42 * z, 0, 0, 7);
+    g.fill();
+    for (let n = 0; n < 7; n++) {
+      const t = (ms / 620 + n * 0.29) % 1;
+      g.fillStyle = n % 2 ? "#eefbff" : "#a9dbe4";
+      g.globalAlpha = 1 - t * 0.7;
+      g.fillRect(sx(X + (n - 3) * 0.2 * strong), sy(Y - 0.75 + t * 1.0), z * 0.15, z * 0.24);
+    }
+    g.globalAlpha = 1;
+  }
+  if (y0 < DAM + 3) {
     basin();
-    g.drawImage(ui.pond, sx(10), sy(9), 36 * z, 22 * z);
-    const q = riv(29.2),
+    g.drawImage(ui.pond, sx(10), sy(6), 36 * z, 22 * z);
+    const q = riv(DAM + 0.5),
       hh = 1.1 + ui.S.dams * 0.22,
       hw = 3.1;
     g.fillStyle = INK;
-    g.fillRect(sx(q - hw - 0.1), sy(29.9 - hh) - 2, z * (hw * 2 + 0.2), z * hh + 4);
+    g.fillRect(sx(q - hw - 0.1), sy(DAM + 1.25 - hh) - 2, z * (hw * 2 + 0.2), z * hh + 4);
     g.fillStyle = "#8d8893";
-    g.fillRect(sx(q - hw), sy(29.9 - hh), z * hw * 2, z * hh);
+    g.fillRect(sx(q - hw), sy(DAM + 1.25 - hh), z * hw * 2, z * hh);
     g.fillStyle = "#b5b1ba";
-    g.fillRect(sx(q - hw), sy(29.9 - hh), z * hw * 2, z * 0.28);
+    g.fillRect(sx(q - hw), sy(DAM + 1.25 - hh), z * hw * 2, z * 0.28);
     g.fillStyle = "#6f6a76";
     for (let n = 0; n < 8; n++)
-      g.fillRect(sx(q - hw + 0.4 + n * 0.75), sy(29.9 - hh + 0.4), Math.max(1, z * 0.07), z * (hh - 0.5));
+      g.fillRect(sx(q - hw + 0.4 + n * 0.75), sy(DAM + 1.25 - hh + 0.4), Math.max(1, z * 0.07), z * (hh - 0.5));
     if (ui.S.crack) {
       g.fillStyle = INK;
       for (let n = 0; n < 6; n++)
-        g.fillRect(sx(q + 1.2 + (n % 2) * 0.16), sy(29.9 - hh + (n * hh) / 6), Math.max(2, z * 0.09), (z * hh) / 6);
+        g.fillRect(
+          sx(q + 1.2 + (n % 2) * 0.16),
+          sy(DAM + 1.25 - hh + (n * hh) / 6),
+          Math.max(2, z * 0.09),
+          (z * hh) / 6,
+        );
     }
     if (run > 0.25 && ui.S.R > 1) {
       g.fillStyle = "#cfeef4";
-      g.fillRect(sx(q - run * 0.8), sy(29.9 - hh + 0.35), z * run * 1.6, z * (hh - 0.3));
+      g.fillRect(sx(q - run * 0.8), sy(DAM + 1.25 - hh + 0.35), z * run * 1.6, z * (hh - 0.3));
       g.fillStyle = "#5fa9bd";
       for (let n = 0; n < 3; n++)
         g.fillRect(
           sx(q - run * 0.7 + n * run * 0.5),
-          sy(29.9 - hh + 0.35 + ((ms / 260 + n * 0.3) % 1) * (hh - 0.7)),
+          sy(DAM + 1.25 - hh + 0.35 + ((ms / 260 + n * 0.3) % 1) * (hh - 0.7)),
           z * 0.16,
           z * 0.35,
         );
@@ -6199,6 +6561,11 @@ function frame() {
     g.fillStyle = G;
     g.fillRect(sx(b.x) - q, Y - q, q * 2, q * 2);
   }
+  if (ui.placing && B[ui.placing.k].clay) {
+    g.fillStyle = `rgba(255,214,120,${0.25 + 0.15 * Math.sin(ms / 260)})`;
+    for (let y = 26; y < 40; y += 0.5)
+      for (let x = 6; x < 40; x += 0.5) if (clay(x, y)) g.fillRect(sx(x), sy(y), z * 0.5 + 1, z * 0.5 + 1);
+  }
   if (ui.placing && ui.spot) {
     const no = badHere(),
       s = B[ui.placing.k].s;
@@ -6216,6 +6583,13 @@ function frame() {
     );
     g.globalAlpha = 1;
   }
+  if (ui.tour != null)
+    for (const [t, y] of [
+      ["Highlands", 16],
+      ["Midlands", 33],
+      ["Lowlands", 56],
+    ])
+      label(t, riv(y), y, "#f2b84b");
   for (const m of ui.marks) {
     const a = (ms - m.t) / 1500;
     if (a < 1) label(m.s, m.x, m.y - 1 - a, m.bad ? "#ff8a5c" : "#f4ecd8");
@@ -6340,11 +6714,11 @@ function buildH() {
           .map((a) => a[3])
       : [],
     ks = Object.keys(B)
-      .filter((k) => !B[k].no && (B[k].z == null || B[k].z === ui.tab))
+      .filter((k) => !B[k].no && knows(ui.S, k) && (B[k].z == null || B[k].z === ui.tab))
       .sort((a, b) => (B[a].z == null) - (B[b].z == null)),
     soon = ks.filter((k) => !okYear(k)).sort((a, b) => B[a].y - B[b].y)[0],
     s = ui.S.st[ui.tab];
-  return `<div class="tabs t3">${NM.map((n, z) => `<button data-tab="${z}" aria-pressed="${ui.tab === z}">${n}</button>`).join("")}</div><p>Built from what ${THE[ui.tab]} have: <b>${s.t | 0} timber</b> and <b>${s.i | 0} iron</b>. ${ui.tab === 1 ? "Both come from deals." : ui.tab ? "Iron comes from the Highlands." : "Timber comes from the Lowlands."}</p><div class="picks">${ks
+  return `<div class="tabs t3" ${isOpen(ui.S, "levels") ? "" : "hidden"}>${NM.map((n, z) => `<button data-tab="${z}" aria-pressed="${ui.tab === z}">${n}</button>`).join("")}</div><p>Built from what ${THE[ui.tab]} have: <b>${s.t | 0} timber</b> and <b>${s.i | 0} iron</b>. ${!isOpen(ui.S, "levels") ? "" : ui.tab === 1 ? "Both come from deals." : ui.tab ? "Iron comes from the Highlands." : "Timber comes from the Lowlands."}</p><div class="picks">${ks
     .filter(okYear)
     .map((k) => {
       const no = cant(ui.S, k, ui.tab);
@@ -6371,6 +6745,9 @@ function workH() {
     row = (k, n, d, l = ["none", "some", "many"]) =>
       `<div class="job"><div>${n}<small>${d}</small></div>${l.map((t, i) => `<button data-job="${k},${i}" aria-pressed="${ui.S.jobs[k] === i}">${t}</button>`).join("")}</div>`,
     tl = (v) => (v > 0.8 ? "sharp" : v > 0.5 ? "wearing out" : "mostly handles");
+  // at first there is only the one job anybody is talking about
+  if (!isOpen(ui.S, "levels"))
+    return `<h2>Whose job is it?</h2>${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("clean", "Clearing the streets", "every level")}`;
   return `<h2>Who does what</h2><p>Each level works its own trade. You decide how many are spared from it.</p>${row("care", "With the sick", ill ? `${ill} ill now` : "nobody ill")}${row("clean", "Clearing the streets", "every level")}${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("wood", "Lowland hands", "in the woods, not the fields", ["few", "some", "most"])}<h3>Tools</h3>${NM.map((n, z) => `<div class="rl"><span>${n}</span><b style="color:${ui.S.tool[z] > 0.5 ? "var(--ink)" : "var(--bad)"}">${cap(tl(ui.S.tool[z]))}</b></div>`).join("")}<h3>Just do it</h3><div class="picks">${Object.entries(
     DO,
   )
@@ -6572,16 +6949,18 @@ function hud() {
     dw = !C.wet && (!o.ok || ui.S.shutAt === ui.S.ci);
   set(
     "bar",
-    `<div><b>Year ${year(ui.S)}</b><small>${seasonN()}, ${Math.ceil(C.left)} days</small><div style="height:5px;border-radius:3px;background:#0007;margin-top:2px;max-width:96px"><i style="display:block;height:100%;border-radius:3px;background:${C.wet ? "#5fb0c4" : "var(--gold)"};width:${Math.round((C.d / C.n) * 20) * 5}%"></i></div></div><div><b class="${dw || ui.S.R < ui.S.cap * 0.15 ? "lo" : ""}">${ui.S.R | 0}<span class="dim" style="font-size:13px;font-weight:500">/${ui.S.cap}</span></b><small class="${dw ? "lo" : ""}">${C.wet ? "reservoir" : ui.S.shutAt === ui.S.ci ? "sluice shut" : `${Math.min(99, o.d)} days left`}</small></div><div><b>${n}</b><small>people</small></div><div id="speed"><button data-act="pause" aria-label="${ui.speed ? "Pause" : "Play"}" aria-pressed="${!ui.speed}">${ui.speed ? "❚❚" : "▶"}</button><button data-act="fast" aria-label="Speed">${ui.speed > 1 ? ui.speed : 1}×</button></div>`,
+    `<div><b>Year ${year(ui.S)}</b><small>${seasonN()}, ${Math.ceil(C.left)} days</small><div style="height:5px;border-radius:3px;background:#0007;margin-top:2px;max-width:96px"><i style="display:block;height:100%;border-radius:3px;background:${C.wet ? "#5fb0c4" : "var(--gold)"};width:${Math.round((C.d / C.n) * 20) * 5}%"></i></div></div>${isOpen(ui.S, "levels") ? `<div><b class="${dw || ui.S.R < ui.S.cap * 0.15 ? "lo" : ""}">${ui.S.R | 0}<span class="dim" style="font-size:13px;font-weight:500">/${ui.S.cap}</span></b><small class="${dw ? "lo" : ""}">${C.wet ? "reservoir" : ui.S.shutAt === ui.S.ci ? "sluice shut" : `${Math.min(99, o.d)} days left`}</small></div>` : ""}<div><b>${n}</b><small>people</small></div><div id="speed"><button data-act="pause" aria-label="${ui.speed ? "Pause" : "Play"}" aria-pressed="${!ui.speed}">${ui.speed ? "❚❚" : "▶"}</button><button data-act="fast" aria-label="Speed">${ui.speed > 1 ? ui.speed : 1}×</button></div>`,
   );
   set(
     "lv",
-    NM.map((n, z) => {
-      const t = ui.S.tr[z],
-        f = D2(z, "f"),
-        w = D2(z, "w");
-      return `<button data-lv="${z}" aria-pressed="${!!(ui.sheet && ui.sheet.lv === z)}">${n}<span class="tb"><i style="width:${Math.round(t / 4) * 4}%;background:${tcol(t)}"></i></span>${ui.S.away[z] ? `<span class="st" style="color:var(--bad)">not talking</span>` : `<span class="st"><span style="color:${f < 6 ? "var(--bad)" : f < 14 ? "var(--gold)" : "inherit"}"><img alt="food" src="${url(ICON.f())}">${f}</span><span style="color:${w < 6 ? "var(--bad)" : w < 12 ? "var(--gold)" : "inherit"}"><img alt="water" src="${url(ICON.w())}">${w}</span></span>`}</button>`;
-    }).join(""),
+    !isOpen(ui.S, "levels")
+      ? ""
+      : NM.map((n, z) => {
+          const t = ui.S.tr[z],
+            f = D2(z, "f"),
+            w = D2(z, "w");
+          return `<button data-lv="${z}" aria-pressed="${!!(ui.sheet && ui.sheet.lv === z)}">${n}<span class="tb"><i style="width:${Math.round(t / 4) * 4}%;background:${tcol(t)}"></i></span>${ui.S.away[z] ? `<span class="st" style="color:var(--bad)">not talking</span>` : `<span class="st"><span style="color:${f < 6 ? "var(--bad)" : f < 14 ? "var(--gold)" : "inherit"}"><img alt="food" src="${url(ICON.f())}">${f}</span><span style="color:${w < 6 ? "var(--bad)" : w < 12 ? "var(--gold)" : "inherit"}"><img alt="water" src="${url(ICON.w())}">${w}</span></span>`}</button>`;
+        }).join(""),
   );
   set(
     "news",
@@ -6589,7 +6968,7 @@ function hud() {
       ? ""
       : ui.S.news
           .filter((e) => ui.S.day - e.t < 5 + ui.speed * 3)
-          .slice(-2)
+          .slice(isOpen(ui.S, "levels") ? -2 : -1)
           .map((e) => `<span class="${e.kind}">${e.text}</span>`)
           .join(""),
   );
@@ -6604,7 +6983,7 @@ function hud() {
     const Q = GOALS[ui.S.ch];
     if (ui.S.sit) c.push(`<button data-act="sit">They are waiting at the table</button>`);
     else {
-      if (Q) {
+      if (Q && isOpen(ui.S, "levels")) {
         const l = Q.g(ui.S),
           k = l.filter((a) => a[1]).length,
           dl = goalDays(Q);
@@ -6612,18 +6991,32 @@ function hud() {
           `<button data-act="goal" class="aim ${dl < 15 && k < l.length ? "soon" : ""}"><b>${Q.n}</b><span>${k} of ${l.length}, ${dl} days left</span></button>`,
         );
       }
-      if (ui.S.waiting) c.push(`<button data-act="gate">${cap(cnt(ui.S.waiting.n))} people at the gate</button>`);
+      if (ui.S.waiting && isOpen(ui.S, "road") && !ui.S.voice)
+        c.push(`<button data-act="gate">${cap(cnt(ui.S.waiting.n))} people at the gate</button>`);
       if (rp)
         c.push(
           `<button data-act="fork" class="ask"><img alt="" src="${portrait(rp)}"><span>${REQ[ui.S.req.k].big}</span></button>`,
         );
     }
   }
-  set("call", c.join(""));
-  const b = (k, t) => `<button data-act="${k}" aria-pressed="${ui.sheet === k}">${t}</button>`;
+  // somebody has something to say
+  const V = ui.S.voice;
+  if (V && !ui.sheet && !ui.placing && !ui.S.sit) {
+    const p = speaker(V.z);
+    c.push(
+      `<div class="box voice"><img alt="" src="${portrait(p)}"><div><b class="f${V.z}">${p.n}</b> <span class="dim">${NM[V.z]}</span><p>${V.text}</p></div><button class="go" data-act="heard">${V.go[2]}</button></div>`,
+    );
+  }
+  const quiet = ui.tour != null || !ui.S.on;
+  set("call", quiet ? "" : c.join(""));
+  const b = (k, t) =>
+    isOpen(ui.S, k === "deals" ? "road" : k)
+      ? `<button data-act="${k}" aria-pressed="${ui.sheet === k}">${t}</button>`
+      : "";
+  $("top").hidden = quiet;
   set(
     "acts",
-    ui.placing || (ui.S.sit && !ui.peek)
+    quiet || ui.placing || (ui.S.sit && !ui.peek)
       ? ""
       : b("build", "Build") + b("work", "Work") + b("deals", "Deals") + b("road", "Road") + b("people", "People"),
   );
@@ -6744,6 +7137,7 @@ function zoom(f, x, y) {
 }
 
 function tap(px, py) {
+  if (ui.tour != null) return endTour();
   const x = (px - ui.vw / 2) / ui.cam.z + ui.cam.x,
     y = (py - ui.vh / 2) / ui.cam.z + ui.cam.y;
   ui.rip = 0;
@@ -6783,11 +7177,17 @@ function tap(px, py) {
     };
   else if (lake(x, y, lakeV(ui.S.cap))) mark(`Reservoir: ${ui.S.R | 0} of ${ui.S.cap}`, x, y);
   else if (at(x, y) === ROCK)
-    mark(["Sand", "Nothing up there", "Hot wind", "You can see a very long way"][(Math.random() * 4) | 0], x, y);
-  else if (at(x, y) === WATER) {
-    const f = y < 30 ? 0 : ui.S.foul[y < 41 ? 1 : 2];
     mark(
-      !wet(ui.S) && y > 30 && !(ui.S.moved && (ui.S.moved.hm_w || ui.S.moved.hl_w))
+      (alpine(x, y) > 0.4
+        ? ["Snow", "Nobody goes up there", "Bare rock", "Wind"]
+        : ["Sand", "Hot wind", "You can see a very long way", "Nothing"])[(Math.random() * 4) | 0],
+      x,
+      y,
+    );
+  else if (at(x, y) === WATER) {
+    const f = y < DAM ? 0 : ui.S.foul[y < FALLS ? 1 : 2];
+    mark(
+      !wet(ui.S) && y > DAM && !(ui.S.moved && (ui.S.moved.hm_w || ui.S.moved.hl_w))
         ? "A trickle"
         : f > 0.5
           ? "It stinks"
@@ -6804,7 +7204,7 @@ function tap(px, py) {
 
 const keep = () => {
   const a = ui.vw / 2 / ui.cam.z,
-    b = (ui.vh / 2 - 84) / ui.cam.z;
+    b = (ui.vh / 2 - (ui.tour != null || !ui.S || !ui.S.on ? 0 : 84)) / ui.cam.z;
   ui.cam.y = b * 2 > H ? H / 2 : clamp(ui.cam.y, b, H - b);
   const c = riv(clamp(ui.cam.y, 8, 76)),
     lo = Math.max(a, c - 14 + Math.max(0, a - 10)),
@@ -6814,8 +7214,8 @@ const keep = () => {
 
 const look = (z) => {
   [ui.cam.x, ui.cam.y] = [
-    [28, 19],
-    [26, 34],
+    [32, 17],
+    [25, 33],
     [20, 56],
   ][z];
   keep();
@@ -6829,6 +7229,7 @@ function full(h, wide) {
     b = o.firstElementChild,
     st = b && wide && b.className.includes("wide") ? b.scrollTop : 0;
   o.hidden = !h;
+  o.className = "";
   set("full", h ? `<div class="box ${wide ? "wide" : ""}">${h}</div>` : "");
   if (h && o.firstElementChild) o.firstElementChild.scrollTop = st;
 }
@@ -6839,25 +7240,60 @@ function title() {
     sv = localStorage.getItem(KEY);
   } catch (e) {}
   full(
-    `<h1>Hearth & Humour</h1><p>The world above went to sand a long time ago. This canyon still has a river, and for half the year it still rains.</p><p>The Highlands have the water and the iron. The Midlands have the workshops and the crowds. The Lowlands have the fields, the woods and whatever washes down. None of them can live without the other two, and none of them will say so.</p><p>You own nothing. You are the one they all still talk to.</p><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Sit them down"}</button>${sv ? `<button data-act="new" style="width:100%;margin-top:9px">New canyon</button>` : ""}`,
+    `<h1>Hearth<br>& Humour</h1><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Begin"}</button>${sv ? `<button data-act="new" class="big">New canyon</button>` : ""}`,
   );
+  $("full").className = "bare";
 }
 
+/* a new season. Short: what changed, who is gone, and the table */
 function seasonH() {
-  const C = now(ui.S),
-    R = ui.S.rep,
-    first = !R;
-  const d = (z) => (R ? R.tr[z] - R.was[z] : 0),
-    prev = CAL[ui.S.ci - 2];
+  const S = ui.S,
+    C = now(S),
+    R = S.rep,
+    prev = CAL[S.ci - 2],
+    moved = R ? NM.map((n, z) => [n, R.tr[z] - R.was[z]]).filter((a) => Math.abs(a[1]) > 3) : [];
+  const head = C.wet ? "Rain" : C.y === 11 ? "The rain has stopped early" : "The rain has stopped";
+  let line;
+  if (S.ci === 1 && S.open) {
+    line = `The Lowlands have ${Math.floor(days(S, 2, "w"))} days of water in their barrels. It will not rain for ${C.n}. The Highlands have a lake.`;
+    // last year's terms never said anything about water
+    if (S.sit) Object.assign(S.sit.terms, { hl_w: 0, lh_f: 1 });
+  } else if (S.ci === 2 && S.open)
+    line = "Everyone below remembers how the dry went. So do the Highlands, differently.";
+  else if (C.wet)
+    line =
+      R && R.muck[1] > 0.35
+        ? "A whole dry season of filth goes down the river in one morning."
+        : `Year ${C.y}. The river is up by evening.`;
+  else
+    line = `${S.R | 0} behind the wall, and about ${C.n} days${prev && C.n > prev.n ? `. That is ${cnt(C.n - prev.n)} more than last year` : ""}.`;
+  const died =
+    R &&
+    [
+      R.dead ? `${cap(cnt(R.dead))} died.` : "",
+      R.born ? `${cap(cnt(R.born))} born.` : "",
+      R.came ? `${cap(cnt(R.came))} came up the road.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
   full(
-    `<h1>${C.wet ? (first ? "It is raining" : "Rain") : ui.S.year11 || C.y === 11 ? "The rain has stopped early" : "The rain has stopped"}</h1><p>${first ? "Year 1. There are about six weeks of rain left, and then nothing for a month. Fill the reservoir, fill the stores, and get a roof over everyone." : C.wet ? `Year ${C.y}. ${R.muck[1] > 0.35 ? "A whole dry season of filth is going down the river in one morning. The Lowlands drink that." : "The streets are clean enough that it is only water."} There will be ${C.y > 2 ? "more than one storm" : "a storm"} before it stops.` : `About <b>${C.n} dry days</b>${prev && C.n > prev.n ? `, ${cnt(C.n - prev.n)} more than last year` : ""}. The reservoir has ${ui.S.R | 0} in it. What is in it is all there is.`}</p>${R ? `<h3>${R.wet ? "The rains" : "The dry"}, year ${R.y}</h3><p>${R.dead ? `${cap(cnt(R.dead))} died.` : "Nobody died."}${R.born ? ` ${cap(cnt(R.born))} born.` : ""}${R.came ? ` ${cap(cnt(R.came))} came up the road.` : ""}</p>${NM.map((n, z) => `<div class="rl"><span>${n}</span><b style="color:${d(z) > 2 ? "var(--good)" : d(z) < -2 ? "var(--bad)" : "var(--dim)"}">${d(z) > 9 ? "trust you far more" : d(z) > 2 ? "trust you more" : d(z) < -9 ? "trust you far less" : d(z) < -2 ? "trust you less" : "feel the same"}</b></div>`).join("")}${R.newc.length ? `<h3>Custom now</h3>${R.newc.map((k) => `<p>${CUST[k] || FL[k][3] + ", every year."}</p>`).join("")}` : ""}` : `<h3>How it works</h3><p>The levels sit down twice a year, when the rain comes and when it stops. You go between them until they shake on something. Whatever is not agreed does not happen.</p>`}${ui.S.away.some(Boolean) ? `<p style="color:var(--bad)">${ui.S.away.map((v, z) => (v ? `${pop(ui.S, z) ? cap(THE[z]) + " did not come to the table" : "Nobody is left in " + THE[z]}. ` : "")).join("")} Only customs hold with them. You can go to them yourself, from Deals.</p>` : ""}<button class="go big" data-act="sit">Go to the table</button>`,
+    `<h1>${head}</h1><p>${line}</p>${died ? `<p class="dim">${died}</p>` : ""}${
+      S.ci > 2
+        ? moved
+            .map(
+              ([n, d]) =>
+                `<div class="rl"><span>${n}</span><b style="color:${d > 0 ? "var(--good)" : "var(--bad)"}">trust you ${Math.abs(d) > 9 ? "far " : ""}${d > 0 ? "more" : "less"}</b></div>`,
+            )
+            .join("")
+        : ""
+    }${R && R.newc.length ? R.newc.map((k) => `<p>${CUST[k] || FL[k][3] + ", every year."}</p>`).join("") : ""}${S.away.some(Boolean) ? `<p style="color:var(--bad)">${S.away.map((v, z) => (v ? `${pop(S, z) ? cap(THE[z]) + " did not come to the table" : "Nobody is left in " + THE[z]}. ` : "")).join("")}</p>` : ""}<button class="go big" data-act="sit">${S.ci === 1 && S.open ? "Go between them" : "Go to the table"}</button>`,
   );
 }
 
 function turnH(t) {
   const Q = GOALS[ui.S.ch];
   full(
-    `<h2 style="color:${t.ok ? "var(--good)" : "var(--bad)"}">${t.was}: ${t.ok ? "done" : "not in time"}</h2><p>${t.ok ? "Every level thinks better of you for it." : "Every level noticed."}</p>${Q ? `<h1 style="font-size:25px;margin-top:14px">${Q.n}</h1><p>${Q.why}</p>${ticks(Q)}<p class="dim">${goalDays(Q)} days.</p>` : `<p>What is stored is stored. The rest is waiting.</p>`}<button class="go big" data-act="turned">Get to it</button>`,
+    `<h2 style="color:${t.ok ? "var(--good)" : "var(--bad)"}">${t.was}: ${t.ok ? "done" : "not in time"}</h2>${Q ? `<h1 style="font-size:25px;margin-top:14px">${Q.n}</h1><p>${Q.why}</p>${ticks(Q)}<p class="dim">${goalDays(Q)} days.</p>` : `<p>What is stored is stored. The rest is waiting.</p>`}<button class="go big" data-act="turned">Get to it</button>`,
   );
 }
 
@@ -6957,8 +7393,9 @@ function voice(z, o, t) {
       v.v > 1.1 ? "Done. Before you change your mind." : v.v > 0.45 ? "We can shake on that." : "All right. Just.",
       v,
     ];
-  const w = v.worst && FL[v.worst][2],
-    b = v.best && FL[v.best][2];
+  const seen = (k) => k && inPlay(ui.S, k, FL[k][2]),
+    w = seen(v.worst) && FL[v.worst][2],
+    b = seen(v.best) && FL[v.best][2];
   if (v.give > 0 && v.get === 0) return ["And what do we get?", v];
   const no = {
       w: low ? "They had water last week. How fast do they drink it?" : "That much, and we go thirsty with them.",
@@ -6986,7 +7423,7 @@ function voice(z, o, t) {
       c: "Stop putting it in the river.",
       h: "Take some of our families. We have no beds.",
     };
-  return [v.give > v.get * 0.8 && w ? no[w] : b ? yes[b] : "Not from them. Not this year.", v];
+  return [v.give > v.get * 0.8 && w ? no[w] : b ? yes[b] : "Not like that.", v];
 }
 
 const nextPair = () => pairs(ui.S).find(([a, b]) => !ui.S.sit.done[pk(a, b)]);
@@ -7040,18 +7477,23 @@ function tableH() {
     )}</div>${cu && !u ? `<em style="color:var(--bad)">This ends a custom.</em>` : cov && (cu || kp >= 1) ? `<em>${cov}</em>` : ""}</div>`;
   };
   const give = (z, o) => {
-    const l = Object.keys(FL).filter((k) => FL[k][0] === z && FL[k][1] === o && legal(ui.S, k));
+    const l = Object.keys(FL).filter(
+      (k) => FL[k][0] === z && FL[k][1] === o && legal(ui.S, k) && inPlay(ui.S, k, FL[k][2]),
+    );
     return l.length
       ? `<div class="gv"><h3>${cap(THE[z])} give<span>${stk(z)}</span></h3>${l.map(row).join("")}</div>`
       : "";
   };
-  const tabs = PAIR.map(([x, y]) => {
-      const d = ui.S.sit.done[pk(x, y)],
-        aw = ui.S.away[x] || ui.S.away[y];
-      return `<button data-pair="${x},${y}" aria-pressed="${x === a && y === b}" ${d || aw ? "disabled" : ""}>${["High", "Mid", "Low"][x]}, ${["High", "Mid", "Low"][y]}${d === 1 ? " ✓" : d ? " ✗" : ""}</button>`;
-    }).join(""),
+  const open = PAIR.filter(([x, y]) => onTable(ui.S, x, y));
+  const tabs = open
+      .map(([x, y]) => {
+        const d = ui.S.sit.done[pk(x, y)],
+          aw = ui.S.away[x] || ui.S.away[y];
+        return `<button data-pair="${x},${y}" aria-pressed="${x === a && y === b}" ${d || aw ? "disabled" : ""}>${["High", "Mid", "Low"][x]}, ${["High", "Mid", "Low"][y]}${d === 1 ? " ✓" : d ? " ✗" : ""}</button>`;
+      })
+      .join(""),
     wat = !C.wet && a === 0;
-  return `<div class="tabs t3">${tabs}</div><div class="two">${A}${B1}</div>${wat ? `<p style="margin-bottom:3px;font-size:14.5px">With this, the sluice stays open <b style="color:${o.ok ? "var(--good)" : "var(--bad)"}">${o.d > 199 ? "all season" : o.d + " days"}</b>. The dry lasts ${o.left}. The Highlands will keep the last ${heldBack(ui.S) | 0} for themselves${ui.S.aware < 45 ? ". They do not think it is that bad down there" : ""}.</p><div class="res"><i style="width:${Math.min(100, (o.d / o.left) * 100)}%;background:${o.ok ? "var(--good)" : "var(--bad)"}"></i></div>` : ""}${[
+  return `${open.length > 1 ? `<div class="tabs t3" style="grid-template-columns:repeat(${open.length},1fr)">${tabs}</div>` : ""}<div class="two">${A}${B1}</div>${wat ? `<p style="margin-bottom:3px;font-size:14.5px">With this, the sluice stays open <b style="color:${o.ok ? "var(--good)" : "var(--bad)"}">${o.d > 199 ? "all season" : o.d + " days"}</b>. The dry lasts ${o.left}. The Highlands will keep the last ${heldBack(ui.S) | 0} for themselves${ui.S.aware < 45 ? ". They do not think it is that bad down there" : ""}.</p><div class="res"><i style="width:${Math.min(100, (o.d / o.left) * 100)}%;background:${o.ok ? "var(--good)" : "var(--bad)"}"></i></div>` : ""}${[
     a,
     b,
   ]
@@ -7076,8 +7518,10 @@ function openTable() {
     full("");
     return;
   }
-  if (!nextPair()) {
-    rise(ui.S);
+  for (const [a, b] of pairs(ui.S))
+    if (ui.S.sit && !ui.S.sit.done[pk(a, b)] && !onTable(ui.S, a, b)) carryOn(ui.S, a, b);
+  if (!ui.S.sit || !nextPair()) {
+    if (ui.S.sit) rise(ui.S);
     full("");
     return;
   }
@@ -7089,11 +7533,11 @@ function openTable() {
 
 const side = (x, y) => (x < riv(y) ? -1 : 1);
 
-const BRX = [[13.5], [37.5], [52.5, 64, 71.5]];
+const BRX = [[13.5], [34.5], [52.5, 64, 71.5]];
 
 const RAMP = [
-  [38.5, 34.5, 38.2],
-  [17.5, 38, 43],
+  [38.5, 30, 34.5],
+  [17.5, 36.5, 41.5],
 ];
 
 function route(a, b) {
@@ -7191,7 +7635,9 @@ function goal(p) {
       }
       if (p.z === 1) {
         return (
-          out(near(ui.S.b.filter((b) => ["saw", "kiln", "forge", "engine"].includes(b.k) && !(b.work > 0)))) || {
+          out(
+            near(ui.S.b.filter((b) => ["saw", "kiln", "clay", "forge", "engine"].includes(b.k) && !(b.work > 0))),
+          ) || {
             x: h.x,
             y: h.y + 1.2,
           }
@@ -7292,6 +7738,12 @@ function walkers(dt) {
 /* ui/main.js */
 // Buttons, saving, and the loop that runs it all.
 
+function endTour() {
+  ui.tour = null;
+  look(1);
+  hud();
+}
+
 function begin(s) {
   ui.S = s;
   ui.S.on = 1;
@@ -7304,6 +7756,15 @@ function begin(s) {
   ui.pondK = "";
   full("");
   look(1);
+  // a new canyon: whatever they agreed before you came is already running
+  if (s.day === 0) {
+    s.open = {};
+    s.heard = [];
+    for (const [a, b] of pairs(s)) if (s.sit) carryOn(s, a, b);
+    s.b.find((b) => b.k === "pit" && b.z === 1).fill = 0.62;
+    ui.tab = 1;
+    ui.tour = 0;
+  }
   hud();
   save();
   if (ui.S.sit) seasonH();
@@ -7336,6 +7797,15 @@ document.addEventListener("click", (e) => {
       return openTable();
     }
     return;
+  }
+  if (a === "heard") {
+    if (!ui.S.voice) return hud();
+    const [open, z] = ui.S.voice.go;
+    ui.S.voice = null;
+    ui.tab = z;
+    look(z);
+    ui.sheet = open === "gate" && !ui.S.waiting ? null : open;
+    return hud();
   }
   if (a === "sit") return openTable();
   if (a === "peek") {
@@ -7526,9 +7996,20 @@ function turn(t) {
   const dt = Math.min(0.1, (t - ui.last) / 1000 || 0);
   ui.last = t;
   if (!ui.S) return;
+  // the first look: down the river from the spring to the marsh, and back to where the people are
+  if (ui.tour != null || (!ui.S.on && !$("full").hidden)) {
+    ui.tour = ui.S.on ? ui.tour + dt : null;
+    const u = ui.S.on ? Math.min(1, ui.tour / 11) : (1 - Math.cos(t / 9000)) / 2,
+      ease = (v) => v * v * (3 - 2 * v);
+    ui.cam.y = !ui.S.on || u < 0.8 ? 14 + 56 * ease(ui.S.on ? u / 0.8 : u) : 70 - 36 * ease((u - 0.8) / 0.2);
+    ui.cam.x = riv(Math.max(12, ui.cam.y)) + 1;
+    keep();
+    if (ui.S.on && u >= 1) endTour();
+  }
   const shut = $("full").hidden,
     stop =
       !shut ||
+      ui.tour != null ||
       ui.S.sit ||
       ui.placing ||
       (ui.sheet &&
@@ -7539,6 +8020,10 @@ function turn(t) {
         ui.sheet !== "work" &&
         ui.sheet !== "people");
   if (ui.S.on && !ui.S.over && shut) {
+    if (beat(ui.S)) hud();
+    if (ui.S.voice && ui.S.day > ui.S.voice.t + 14) ui.S.voice = null;
+    // the first goal just gives way to the second
+    if (ui.S.turnc && ui.S.ch === 1) ui.S.turnc = null;
     if (ui.S.turnc) {
       ui.sheet = null;
       ui.placing = null;
@@ -7560,7 +8045,7 @@ function turn(t) {
     if (now.length > ui.held.length && ui.speed > 1) ui.speed = 1;
     ui.held = now;
   }
-  if (ui.S.on && shut && !(ui.sheet && stop)) walkers(dt * (ui.speed ? Math.min(2.2, 0.55 + ui.speed * 0.35) : 0));
+  if (shut && !(ui.sheet && stop)) walkers(dt * (ui.speed ? Math.min(2.2, 0.55 + ui.speed * 0.35) : 0));
   if (ui.S.over && ui.S.on && !ui.S.told) {
     ui.S.told = 1;
     ui.sheet = null;
@@ -7604,6 +8089,7 @@ window.__c = {
   get sheet() {
     return ui.sheet;
   },
+  endTour,
   set speed(v) {
     ui.speed = v;
   },

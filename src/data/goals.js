@@ -33,7 +33,12 @@ export const GOALS = [
     ci: 4,
     why: "The river came up to the third step last year. The old marks on the rock are over your head.",
     g: (S) => [
-      ["A kiln", !!live(S, "kiln").length, "In the Midlands", "kiln"],
+      [
+        "Brick houses in the Midlands",
+        !!(live(S, "row").length || live(S, "tall").length),
+        "They are running out of ground for cabins",
+        "row",
+      ],
       [
         "A raised granary in the Midlands",
         !!live(S, "gran", 1).length,

@@ -152,13 +152,15 @@ function start(seed) {
   };
   P("gate", 33.9, 74.4);
   P("graves", 24, 53.6);
-  P("home", 34, 20);
-  P("mine", 22, 21);
-  P("terr", 41, 26);
-  P("home", 20, 34);
-  P("home", 30, 37);
-  P("pit", 28, 39);
-  P("saw", 27, 33);
+  P("home", 34, 18);
+  P("mine", 24, 16);
+  P("terr", 41, 23);
+  P("clay", 19.4, 31.6);
+  P("kiln", 22.6, 32);
+  P("saw", 30, 31);
+  P("home", 21, 37);
+  P("home", 29.4, 37);
+  P("pit", 26.6, 38.4);
   P("home", 9, 56);
   P("home", 25, 57);
   P("home", 27, 47);
@@ -247,7 +249,7 @@ function daily(S) {
       if (b.work <= 0 && B[b.k].beds) settleHomes(S);
     }
   // the reservoir
-  const inW = w ? 4.6 * S.rain : 0,
+  const inW = w ? 4.6 * S.rain : 0.2,
     own = needW(S, 0);
   S.R += inW - own - (w ? 0 : 0.1 * S.m.evap);
   const roof = S.cap * (w && S.terms.hl_k ? 0.6 : 1);

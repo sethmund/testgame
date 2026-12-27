@@ -71,6 +71,8 @@ export function view(S, z, o, t) {
     if (b === z) {
       const w = want(S, z, g);
       get += up[u] * w;
+      // nobody shakes hands on going thirsty
+      if (g === "w" && !u && w && S.R > S.cap * 0.25 && days(S, z, "w") < now(S).left) v -= 2.6;
       if (w > 0.7 && u < (FL[k][5] || 3) && (!best || w * (up[u + 1] - up[u] || 1) > best[0]))
         best = [w * (up[u + 1] - up[u] || 1), k];
     } else {
@@ -180,6 +182,15 @@ export function shake(S, a, b) {
 export function skip(S, a, b) {
   if (!S.sit) return;
   S.sit.done[pk(a, b)] = 2;
+  if (pairs(S).every(([a, b]) => S.sit.done[pk(a, b)])) rise(S);
+}
+
+/* nobody sat down over this one. Last time's terms run on */
+export function carryOn(S, a, b) {
+  if (!S.sit) return;
+  for (const k in FL)
+    if (pk(...FL[k].slice(0, 2).sort()) === pk(a, b) && S.sit.terms[k] && legal(S, k)) S.terms[k] = S.sit.terms[k];
+  S.sit.done[pk(a, b)] = 1;
   if (pairs(S).every(([a, b]) => S.sit.done[pk(a, b)])) rise(S);
 }
 

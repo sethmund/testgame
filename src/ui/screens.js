@@ -6,6 +6,7 @@ import { NM, THE } from "../data/levels.js";
 import { SK } from "../data/sicknesses.js";
 import { CAL, now, year } from "../sim/calendar.js";
 import { pop } from "../sim/people.js";
+import { days } from "../sim/stores.js";
 import { and, cap } from "../sim/util.js";
 import { goalDays, set } from "./hud.js";
 import { ticks } from "./panels.js";
@@ -17,6 +18,7 @@ export function full(h, wide) {
     b = o.firstElementChild,
     st = b && wide && b.className.includes("wide") ? b.scrollTop : 0;
   o.hidden = !h;
+  o.className = "";
   set("full", h ? `<div class="box ${wide ? "wide" : ""}">${h}</div>` : "");
   if (h && o.firstElementChild) o.firstElementChild.scrollTop = st;
 }
@@ -27,25 +29,60 @@ export function title() {
     sv = localStorage.getItem(KEY);
   } catch (e) {}
   full(
-    `<h1>Hearth & Humour</h1><p>The world above went to sand a long time ago. This canyon still has a river, and for half the year it still rains.</p><p>The Highlands have the water and the iron. The Midlands have the workshops and the crowds. The Lowlands have the fields, the woods and whatever washes down. None of them can live without the other two, and none of them will say so.</p><p>You own nothing. You are the one they all still talk to.</p><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Sit them down"}</button>${sv ? `<button data-act="new" style="width:100%;margin-top:9px">New canyon</button>` : ""}`,
+    `<h1>Hearth<br>& Humour</h1><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Begin"}</button>${sv ? `<button data-act="new" class="big">New canyon</button>` : ""}`,
   );
+  $("full").className = "bare";
 }
 
+/* a new season. Short: what changed, who is gone, and the table */
 export function seasonH() {
-  const C = now(ui.S),
-    R = ui.S.rep,
-    first = !R;
-  const d = (z) => (R ? R.tr[z] - R.was[z] : 0),
-    prev = CAL[ui.S.ci - 2];
+  const S = ui.S,
+    C = now(S),
+    R = S.rep,
+    prev = CAL[S.ci - 2],
+    moved = R ? NM.map((n, z) => [n, R.tr[z] - R.was[z]]).filter((a) => Math.abs(a[1]) > 3) : [];
+  const head = C.wet ? "Rain" : C.y === 11 ? "The rain has stopped early" : "The rain has stopped";
+  let line;
+  if (S.ci === 1 && S.open) {
+    line = `The Lowlands have ${Math.floor(days(S, 2, "w"))} days of water in their barrels. It will not rain for ${C.n}. The Highlands have a lake.`;
+    // last year's terms never said anything about water
+    if (S.sit) Object.assign(S.sit.terms, { hl_w: 0, lh_f: 1 });
+  } else if (S.ci === 2 && S.open)
+    line = "Everyone below remembers how the dry went. So do the Highlands, differently.";
+  else if (C.wet)
+    line =
+      R && R.muck[1] > 0.35
+        ? "A whole dry season of filth goes down the river in one morning."
+        : `Year ${C.y}. The river is up by evening.`;
+  else
+    line = `${S.R | 0} behind the wall, and about ${C.n} days${prev && C.n > prev.n ? `. That is ${cnt(C.n - prev.n)} more than last year` : ""}.`;
+  const died =
+    R &&
+    [
+      R.dead ? `${cap(cnt(R.dead))} died.` : "",
+      R.born ? `${cap(cnt(R.born))} born.` : "",
+      R.came ? `${cap(cnt(R.came))} came up the road.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
   full(
-    `<h1>${C.wet ? (first ? "It is raining" : "Rain") : ui.S.year11 || C.y === 11 ? "The rain has stopped early" : "The rain has stopped"}</h1><p>${first ? "Year 1. There are about six weeks of rain left, and then nothing for a month. Fill the reservoir, fill the stores, and get a roof over everyone." : C.wet ? `Year ${C.y}. ${R.muck[1] > 0.35 ? "A whole dry season of filth is going down the river in one morning. The Lowlands drink that." : "The streets are clean enough that it is only water."} There will be ${C.y > 2 ? "more than one storm" : "a storm"} before it stops.` : `About <b>${C.n} dry days</b>${prev && C.n > prev.n ? `, ${cnt(C.n - prev.n)} more than last year` : ""}. The reservoir has ${ui.S.R | 0} in it. What is in it is all there is.`}</p>${R ? `<h3>${R.wet ? "The rains" : "The dry"}, year ${R.y}</h3><p>${R.dead ? `${cap(cnt(R.dead))} died.` : "Nobody died."}${R.born ? ` ${cap(cnt(R.born))} born.` : ""}${R.came ? ` ${cap(cnt(R.came))} came up the road.` : ""}</p>${NM.map((n, z) => `<div class="rl"><span>${n}</span><b style="color:${d(z) > 2 ? "var(--good)" : d(z) < -2 ? "var(--bad)" : "var(--dim)"}">${d(z) > 9 ? "trust you far more" : d(z) > 2 ? "trust you more" : d(z) < -9 ? "trust you far less" : d(z) < -2 ? "trust you less" : "feel the same"}</b></div>`).join("")}${R.newc.length ? `<h3>Custom now</h3>${R.newc.map((k) => `<p>${CUST[k] || FL[k][3] + ", every year."}</p>`).join("")}` : ""}` : `<h3>How it works</h3><p>The levels sit down twice a year, when the rain comes and when it stops. You go between them until they shake on something. Whatever is not agreed does not happen.</p>`}${ui.S.away.some(Boolean) ? `<p style="color:var(--bad)">${ui.S.away.map((v, z) => (v ? `${pop(ui.S, z) ? cap(THE[z]) + " did not come to the table" : "Nobody is left in " + THE[z]}. ` : "")).join("")} Only customs hold with them. You can go to them yourself, from Deals.</p>` : ""}<button class="go big" data-act="sit">Go to the table</button>`,
+    `<h1>${head}</h1><p>${line}</p>${died ? `<p class="dim">${died}</p>` : ""}${
+      S.ci > 2
+        ? moved
+            .map(
+              ([n, d]) =>
+                `<div class="rl"><span>${n}</span><b style="color:${d > 0 ? "var(--good)" : "var(--bad)"}">trust you ${Math.abs(d) > 9 ? "far " : ""}${d > 0 ? "more" : "less"}</b></div>`,
+            )
+            .join("")
+        : ""
+    }${R && R.newc.length ? R.newc.map((k) => `<p>${CUST[k] || FL[k][3] + ", every year."}</p>`).join("") : ""}${S.away.some(Boolean) ? `<p style="color:var(--bad)">${S.away.map((v, z) => (v ? `${pop(S, z) ? cap(THE[z]) + " did not come to the table" : "Nobody is left in " + THE[z]}. ` : "")).join("")}</p>` : ""}<button class="go big" data-act="sit">${S.ci === 1 && S.open ? "Go between them" : "Go to the table"}</button>`,
   );
 }
 
 export function turnH(t) {
   const Q = GOALS[ui.S.ch];
   full(
-    `<h2 style="color:${t.ok ? "var(--good)" : "var(--bad)"}">${t.was}: ${t.ok ? "done" : "not in time"}</h2><p>${t.ok ? "Every level thinks better of you for it." : "Every level noticed."}</p>${Q ? `<h1 style="font-size:25px;margin-top:14px">${Q.n}</h1><p>${Q.why}</p>${ticks(Q)}<p class="dim">${goalDays(Q)} days.</p>` : `<p>What is stored is stored. The rest is waiting.</p>`}<button class="go big" data-act="turned">Get to it</button>`,
+    `<h2 style="color:${t.ok ? "var(--good)" : "var(--bad)"}">${t.was}: ${t.ok ? "done" : "not in time"}</h2>${Q ? `<h1 style="font-size:25px;margin-top:14px">${Q.n}</h1><p>${Q.why}</p>${ticks(Q)}<p class="dim">${goalDays(Q)} days.</p>` : `<p>What is stored is stored. The rest is waiting.</p>`}<button class="go big" data-act="turned">Get to it</button>`,
   );
 }
 

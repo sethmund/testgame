@@ -205,8 +205,10 @@ function play(seed, st) {
           L = [];
         if (C.beds(S, z) < P + (z === 2 ? 3 : 1))
           L.push(
-            z === 1 && C.year(S) > 1 && Math.random() < 0.5
-              ? "row"
+            z === 1 && Math.random() < 0.7
+              ? C.year(S) > 2 && Math.random() < 0.5
+                ? "tall"
+                : "row"
               : z === 2 && C.year(S) > 1 && S.st[2].t > 16
                 ? "stilt"
                 : "home",
@@ -219,6 +221,7 @@ function play(seed, st) {
           if (c("terr") < 2) L.push("terr");
         }
         if (z === 1) {
+          if (!c("clay")) L.push("clay");
           if (!c("kiln")) L.push("kiln");
           if (!c("drain") && smart) L.push("drain");
           if (!c("forge")) L.push("forge");

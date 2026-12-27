@@ -31,6 +31,9 @@ export function work(S) {
   }
   if (st[0].i > 40) st[0].i -= (st[0].i - 40) * 0.03;
 
+  // the kilns
+  st[1].t = Math.max(0, st[1].t - live(S, "kiln").length * 0.05);
+
   const can = mending(S),
     saved = live(S, "forge").length ? 0.6 : 1;
   for (let z = 0; z < 3; z++) {

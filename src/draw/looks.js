@@ -340,12 +340,42 @@ Object.assign(LOOKS, {
       r("#c98a5a", 25, 35, 8, 4);
       r("#a75c39", 27, 27, 5, 4);
     }),
+  clay: () =>
+    spr("clay", 42, 28, (r, o) => {
+      o("#7d3f28", 21, 15, 20, 12);
+      o("#a05435", 21, 14, 17, 9.5);
+      o("#b4623f", 21, 15, 12.5, 6.5);
+      o("#8a4a30", 21, 16, 8, 4);
+      r("#6b4732", 6, 2, 2, 16);
+      r("#6b4732", 18, 5, 2, 15);
+      r("#8a5e3f", 5, 2, 16, 2);
+      r("#8a5e3f", 28, 11, 10, 5);
+      r("#c2714b", 29, 8, 8, 4);
+      o("#5d3b28", 33, 18, 3, 3);
+    }),
+  tall: () =>
+    spr("tall", 44, 62, (r) => {
+      r("#a8593e", 2, 6, 40, 56);
+      r("#8d4730", 34, 6, 8, 56);
+      r("#4a4152", 0, 3, 44, 5);
+      r("#6f6b7a", 6, 0, 4, 4);
+      r("#6f6b7a", 30, 0, 4, 4);
+      for (let j = 0; j < 4; j++) {
+        r("#7a3d29", 2, 18 + j * 12, 40, 1);
+        for (let i = 0; i < 4; i++) {
+          r("#3a2f3d", 5 + i * 9, 10 + j * 12, 5, 6);
+          r((i * 3 + j * 5) % 4 ? "#f2c14e" : "#54505f", 6 + i * 9, 11 + j * 12, 3, 4);
+        }
+        if (j < 3) r("#d8d2c4", 12 + j * 9, 17 + j * 12, 7, 4);
+      }
+      r("#241d2a", 18, 53, 7, 9);
+    }),
   row: () =>
     spr("row", 58, 38, (r) => {
       for (let q = 0; q < 3; q++) {
         const X = q * 19;
-        r(["#a7774c", "#96694a", "#b98a5c"][q], X + 1, 17, 19, 21);
-        for (let i = 0; i < 12; i++) r(i % 4 === 3 ? "#7d3f35" : "#a5534a", X + 9 - i * 0.8, 5 + i, i * 1.6 + 3, 1);
+        r(["#a8593e", "#9a4f36", "#b5654a"][q], X + 1, 17, 19, 21);
+        for (let i = 0; i < 12; i++) r(i % 4 === 3 ? "#4a4152" : "#5d5468", X + 9 - i * 0.8, 5 + i, i * 1.6 + 3, 1);
         r("#3a2f3d", X + 4, 26, 6, 12);
         r("#f2c14e", X + 12, 23, 4, 4);
         r("#6f6b7a", X + 14, 0, 3, 9);
@@ -413,19 +443,22 @@ Object.assign(LOOKS, {
 
 const FCL = ["#9a6cc0", "#cf4f3c", "#e6a631", "#3f9c92"];
 
-export const homeArt = (b, f, ill) =>
-  pitched(
-    `home${b.id % 3}${f}${ill ? 1 : 0}`,
-    32,
-    30,
-    ["#c9a25a", "#b98f56", "#d3b06a"][b.id % 3],
-    ["#a7774c", "#b98a5c", "#96694a"][b.id % 3],
-    {
-      chim: 1,
-      cloth: ill,
-      dark: ill,
-    },
-  );
+/* a cabin is made of whatever its level has: stone, brick, or wood and reeds */
+const WALLS = [
+  { roof: ["#5f6472", "#6b7080", "#565b68"], wall: ["#a3a1a8", "#b0aeb4", "#96949c"] },
+  { roof: ["#6d5a50", "#7a6558", "#604f46"], wall: ["#a8593e", "#b5654a", "#9a4f36"] },
+  { roof: ["#c9a25a", "#b98f56", "#d3b06a"], wall: ["#a7774c", "#b98a5c", "#96694a"] },
+];
+
+export const homeArt = (b, f, ill) => {
+  const z = b.z == null ? 2 : b.z,
+    n = b.id % 3;
+  return pitched(`home${z}${n}${f}${ill ? 1 : 0}`, 32, 30, WALLS[z].roof[n], WALLS[z].wall[n], {
+    chim: 1,
+    cloth: ill,
+    dark: ill,
+  });
+};
 
 export const artOf = (b) => (b.k === "home" ? homeArt(b, 0, 0) : LOOKS[b.k]());
 

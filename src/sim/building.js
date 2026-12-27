@@ -2,7 +2,25 @@
 import { B } from "../data/buildings.js";
 import { THE } from "../data/levels.js";
 import { year } from "./calendar.js";
-import { BRIDGE, FALL, H, L, MARSH, ROAD, ROCK, SANDS, W, WATER, at, hi, lake, lakeV, stone, zone } from "./land.js";
+import {
+  BRIDGE,
+  FALL,
+  H,
+  L,
+  MARSH,
+  ROAD,
+  ROCK,
+  SANDS,
+  W,
+  WATER,
+  at,
+  clay,
+  hi,
+  lake,
+  lakeV,
+  stone,
+  zone,
+} from "./land.js";
 import { settleHomes } from "./people.js";
 import { live } from "./stores.js";
 import { T, say } from "./trust.js";
@@ -32,6 +50,7 @@ export function bad(S, k, x, y) {
     if (t === ROCK) return "That is the desert, up top";
     if (hi(X, Y) >= 8 || (stone(X, Y) && k !== "terr" && k !== "mine")) return "That is bare rock";
   }
+  if (d.clay && !clay(x, y)) return "There is no clay here. It is in the red banks";
   if (d.water) {
     let ok = 0;
     for (let i = -3; i <= 3; i++) if (at(x + i, y) === WATER) ok = 1;

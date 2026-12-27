@@ -1,27 +1,39 @@
 // Painting the land and the reservoir.
+import { peaks } from "./peaks.js";
 import { INK } from "./pixels.js";
 import { now } from "../sim/calendar.js";
 import { CAN } from "../sim/index.js";
-import { BRIDGE, GRASS, H, L, ROAD, ROCK, W, at, half, hash, hi, lake, lakeV, riv, stone, zone } from "../sim/land.js";
+import {
+  BRIDGE,
+  DAM,
+  GRASS,
+  H,
+  L,
+  ROAD,
+  ROCK,
+  SPRING,
+  W,
+  alpine,
+  at,
+  clay,
+  half,
+  hash,
+  hi,
+  lake,
+  lakeV,
+  riv,
+  stone,
+  zone,
+} from "../sim/land.js";
 import { clamp } from "../sim/util.js";
 import { P, ui } from "../ui/state.js";
 
 export const LAND = [
-  {
-    g: ["#9b9a80", "#a7a58c", "#8d8c73"],
-    b: ["#b0aa9b", "#bdb7a8", "#a19b8c"],
-    t: "#76805a",
-  },
-  {
-    g: ["#567a48", "#608550", "#4c6d40"],
-    b: ["#93845e", "#a0916a", "#857651"],
-    t: "#3a5c33",
-  },
-  {
-    g: ["#93b153", "#9eba5d", "#87a54a"],
-    b: ["#d6bd80", "#dec78d", "#cab072"],
-    t: "#6c8c38",
-  },
+  // thin alpine grass
+  { g: ["#8c9983", "#98a58e", "#7f8c77"], b: ["#a9aaa6", "#b8b9b5", "#989a97"], t: "#66745f" },
+  // earth trodden flat by carts
+  { g: ["#94846a", "#9f8f74", "#877860"], b: ["#a09a8c", "#ada799", "#918b7e"], t: "#6f6a4a" },
+  { g: ["#93b153", "#9eba5d", "#87a54a"], b: ["#d6bd80", "#dec78d", "#cab072"], t: "#6c8c38" },
 ];
 
 export const SAND = ["#cf9c63", "#d8a86f", "#c28e57"];
@@ -62,15 +74,18 @@ export function paint() {
         const w = Math.sin(X * 0.9 + Y * 2.1 + soft(X * 0.3, Y * 0.3) * 9);
         let col = SAND[w > 0.72 ? 1 : w < -0.8 ? 2 : n < 0.12 ? 2 : 0];
         if (m > 0.8) col = "#b98452";
+        const up = alpine(X, Y),
+          grey = up > 0.3 + soft(X * 0.9, Y * 0.9) * 0.4;
+        if (grey) col = ["#77747f", "#83808b", "#6b6874"][pick];
         px(col, i, j);
         const s = lv(i, j + 1) < 4,
           e = lv(i + 1, j) < 4,
           l = lv(i - 1, j) < 4,
           u = lv(i, j - 1) < 4;
-        if (s) px("#f4d6a2", i, j);
-        else if (e || l) px("#ebc48c", i, j);
-        else if (u) px("#8a5836", i, j);
-        else if (lv(i, j + 2) < 4) px("#dcae76", i, j);
+        if (s) px(grey ? "#d5d8e0" : "#f4d6a2", i, j);
+        else if (e || l) px(grey ? "#bfc2cc" : "#ebc48c", i, j);
+        else if (u) px(grey ? "#4d4b59" : "#8a5836", i, j);
+        else if (lv(i, j + 2) < 4) px(grey ? "#a5a5b0" : "#dcae76", i, j);
         continue;
       }
       if (f) {
@@ -86,7 +101,9 @@ export function paint() {
           }
         const R =
             top >= 4
-              ? ["#b9683f", "#a65a36", "#93502f", "#7f4329"]
+              ? alpine(X, Y) > 0.45
+                ? ["#8f8d9b", "#7d7b8a", "#6b6979", "#595768"]
+                : ["#b9683f", "#a65a36", "#93502f", "#7f4329"]
               : top >= 2.9
                 ? ["#8d8893", "#7e7985", "#6f6a76", "#5f5a67"]
                 : ["#a0694a", "#8f5c40", "#7e5038", "#6b432f"],
@@ -118,7 +135,10 @@ export function paint() {
         col = dry < 0.55 && n < 0.4 ? "#b9ab66" : SAND[pick];
       else if (dry > 0.02 && dn < dry * 1.6) col = ["#aeb05e", "#b7b866", "#a3a556"][pick];
       else if (wet > 0.04 && dn < wet * 3) col = ["#7f9f54", "#88a85c", "#76954d"][pick];
-      else if (k === 1 && stone(X, Y)) col = ["#6f6a52", "#7b765c", "#625e49"][pick];
+      else if (k === 0 && Y < 17 && soft(X * 0.8 + 3, Y * 0.8) + n * 0.12 > 0.62 + (Y - 11) * 0.05)
+        col = ["#e6ecf1", "#f3f6fa", "#cfd9e3"][pick];
+      else if (clay(X, Y)) col = ["#b4623f", "#c2714b", "#a05435"][pick];
+      else if (k === 1 && m > 0.7) col = ["#7c8556", "#87905f", "#717a4d"][pick];
       else if (k === 0 && stone(X, Y)) col = ["#87838a", "#938f95", "#7a767d"][pick];
       else col = LAND[k].g[pick];
       px(col, i, j);
@@ -127,6 +147,7 @@ export function paint() {
         x.fillRect(i * C, j * C, C, C);
       }
     }
+  peaks(x);
   for (let j = 0; j < H; j++)
     for (let i = 0; i < W; i++) {
       const t = tt(i, j),
@@ -135,7 +156,7 @@ export function paint() {
         a = hash(i + 7, j + 3),
         b = hash(i + 31, j + 17),
         k = zone(i + 0.5, j + 0.5);
-      if (t === GRASS && a < [0.2, 0.5, 0.4][k] * (1 - arid(i + 0.5, j + 0.5))) {
+      if (t === GRASS && a < [0.2, 0.12, 0.4][k] * (1 - arid(i + 0.5, j + 0.5))) {
         const u = X + 2 + ((b * 10) | 0),
           v = Y + 4 + ((hash(i, j + 90) * 8) | 0);
         x.fillStyle = LAND[k].t;
@@ -212,7 +233,8 @@ export function scorch() {
     const R = a[i],
       G = a[i + 1],
       B = a[i + 2];
-    if (G > B + 12 && G >= R - 14) {
+    // the clay and the trodden ground stay as they are
+    if (G > B + 12 && G >= R - 9) {
       const l = (R + G) / 2;
       a[i] = l * 1.16 + 14;
       a[i + 1] = l * 0.98 + 4;
@@ -224,7 +246,7 @@ export function scorch() {
 
 export const dryness = () => {
   const c = now(ui.S);
-  return c.wet ? Math.max(0, 1 - c.d / 7) : Math.min(1, c.d / 14);
+  return ui.S.ci === 0 ? 0 : c.wet ? Math.max(0, 1 - c.d / 7) : Math.min(1, c.d / 14);
 };
 
 /* the reservoir, redrawn only when it has moved */
@@ -241,10 +263,10 @@ export function basin() {
   for (let j = 0; j < 88; j++)
     for (let i = 0; i < 144; i++) {
       const X = 10 + (i + 0.5) / 4,
-        Y = 9 + (j + 0.5) / 4;
-      const ch = Math.abs(X - riv(Y)) < half(Y) && Y < 29.6 && Y > 17;
+        Y = 6 + (j + 0.5) / 4;
+      const ch = Math.abs(X - riv(Y)) < half(Y) && Y < DAM + 1 && Y > SPRING;
       if (!ch && !lake(X, Y, full)) continue;
-      const w = (ch && (Y > 26 ? v > 0.02 : v > 0)) || (v > 0.02 && lake(X, Y, v)),
+      const w = (ch && (Y > DAM - 2.6 ? v > 0.02 : v > 0)) || (v > 0.02 && lake(X, Y, v)),
         h = hash(i, j),
         e = w && !(lake(X - 0.3, Y, v) && lake(X + 0.3, Y, v) && lake(X, Y - 0.3, v)) && !ch;
       x.fillStyle = w

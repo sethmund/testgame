@@ -3,13 +3,14 @@ import { B } from "../data/buildings.js";
 import { REQ } from "../data/forks.js";
 import { GOALS } from "../data/goals.js";
 import { NM, THE } from "../data/levels.js";
+import { isOpen } from "../data/opening.js";
 import { badHere } from "../draw/frame.js";
 import { ICON, portrait, url } from "../draw/looks.js";
 import { CAL, now, year } from "../sim/calendar.js";
 import { cap } from "../sim/util.js";
 import { bH, buildH, dealsH, forkH, gateH, goalH, levelH, peopleH, roadH, whoH, workH } from "./panels.js";
 import { $, snap, ui } from "./state.js";
-import { D2, cnt, outlook, seasonN, tcol } from "./words.js";
+import { D2, cnt, outlook, seasonN, speaker, tcol } from "./words.js";
 
 export function set(id, h) {
   if (snap[id] !== h) {
@@ -25,16 +26,18 @@ export function hud() {
     dw = !C.wet && (!o.ok || ui.S.shutAt === ui.S.ci);
   set(
     "bar",
-    `<div><b>Year ${year(ui.S)}</b><small>${seasonN()}, ${Math.ceil(C.left)} days</small><div style="height:5px;border-radius:3px;background:#0007;margin-top:2px;max-width:96px"><i style="display:block;height:100%;border-radius:3px;background:${C.wet ? "#5fb0c4" : "var(--gold)"};width:${Math.round((C.d / C.n) * 20) * 5}%"></i></div></div><div><b class="${dw || ui.S.R < ui.S.cap * 0.15 ? "lo" : ""}">${ui.S.R | 0}<span class="dim" style="font-size:13px;font-weight:500">/${ui.S.cap}</span></b><small class="${dw ? "lo" : ""}">${C.wet ? "reservoir" : ui.S.shutAt === ui.S.ci ? "sluice shut" : `${Math.min(99, o.d)} days left`}</small></div><div><b>${n}</b><small>people</small></div><div id="speed"><button data-act="pause" aria-label="${ui.speed ? "Pause" : "Play"}" aria-pressed="${!ui.speed}">${ui.speed ? "❚❚" : "▶"}</button><button data-act="fast" aria-label="Speed">${ui.speed > 1 ? ui.speed : 1}×</button></div>`,
+    `<div><b>Year ${year(ui.S)}</b><small>${seasonN()}, ${Math.ceil(C.left)} days</small><div style="height:5px;border-radius:3px;background:#0007;margin-top:2px;max-width:96px"><i style="display:block;height:100%;border-radius:3px;background:${C.wet ? "#5fb0c4" : "var(--gold)"};width:${Math.round((C.d / C.n) * 20) * 5}%"></i></div></div>${isOpen(ui.S, "levels") ? `<div><b class="${dw || ui.S.R < ui.S.cap * 0.15 ? "lo" : ""}">${ui.S.R | 0}<span class="dim" style="font-size:13px;font-weight:500">/${ui.S.cap}</span></b><small class="${dw ? "lo" : ""}">${C.wet ? "reservoir" : ui.S.shutAt === ui.S.ci ? "sluice shut" : `${Math.min(99, o.d)} days left`}</small></div>` : ""}<div><b>${n}</b><small>people</small></div><div id="speed"><button data-act="pause" aria-label="${ui.speed ? "Pause" : "Play"}" aria-pressed="${!ui.speed}">${ui.speed ? "❚❚" : "▶"}</button><button data-act="fast" aria-label="Speed">${ui.speed > 1 ? ui.speed : 1}×</button></div>`,
   );
   set(
     "lv",
-    NM.map((n, z) => {
-      const t = ui.S.tr[z],
-        f = D2(z, "f"),
-        w = D2(z, "w");
-      return `<button data-lv="${z}" aria-pressed="${!!(ui.sheet && ui.sheet.lv === z)}">${n}<span class="tb"><i style="width:${Math.round(t / 4) * 4}%;background:${tcol(t)}"></i></span>${ui.S.away[z] ? `<span class="st" style="color:var(--bad)">not talking</span>` : `<span class="st"><span style="color:${f < 6 ? "var(--bad)" : f < 14 ? "var(--gold)" : "inherit"}"><img alt="food" src="${url(ICON.f())}">${f}</span><span style="color:${w < 6 ? "var(--bad)" : w < 12 ? "var(--gold)" : "inherit"}"><img alt="water" src="${url(ICON.w())}">${w}</span></span>`}</button>`;
-    }).join(""),
+    !isOpen(ui.S, "levels")
+      ? ""
+      : NM.map((n, z) => {
+          const t = ui.S.tr[z],
+            f = D2(z, "f"),
+            w = D2(z, "w");
+          return `<button data-lv="${z}" aria-pressed="${!!(ui.sheet && ui.sheet.lv === z)}">${n}<span class="tb"><i style="width:${Math.round(t / 4) * 4}%;background:${tcol(t)}"></i></span>${ui.S.away[z] ? `<span class="st" style="color:var(--bad)">not talking</span>` : `<span class="st"><span style="color:${f < 6 ? "var(--bad)" : f < 14 ? "var(--gold)" : "inherit"}"><img alt="food" src="${url(ICON.f())}">${f}</span><span style="color:${w < 6 ? "var(--bad)" : w < 12 ? "var(--gold)" : "inherit"}"><img alt="water" src="${url(ICON.w())}">${w}</span></span>`}</button>`;
+        }).join(""),
   );
   set(
     "news",
@@ -42,7 +45,7 @@ export function hud() {
       ? ""
       : ui.S.news
           .filter((e) => ui.S.day - e.t < 5 + ui.speed * 3)
-          .slice(-2)
+          .slice(isOpen(ui.S, "levels") ? -2 : -1)
           .map((e) => `<span class="${e.kind}">${e.text}</span>`)
           .join(""),
   );
@@ -57,7 +60,7 @@ export function hud() {
     const Q = GOALS[ui.S.ch];
     if (ui.S.sit) c.push(`<button data-act="sit">They are waiting at the table</button>`);
     else {
-      if (Q) {
+      if (Q && isOpen(ui.S, "levels")) {
         const l = Q.g(ui.S),
           k = l.filter((a) => a[1]).length,
           dl = goalDays(Q);
@@ -65,18 +68,32 @@ export function hud() {
           `<button data-act="goal" class="aim ${dl < 15 && k < l.length ? "soon" : ""}"><b>${Q.n}</b><span>${k} of ${l.length}, ${dl} days left</span></button>`,
         );
       }
-      if (ui.S.waiting) c.push(`<button data-act="gate">${cap(cnt(ui.S.waiting.n))} people at the gate</button>`);
+      if (ui.S.waiting && isOpen(ui.S, "road") && !ui.S.voice)
+        c.push(`<button data-act="gate">${cap(cnt(ui.S.waiting.n))} people at the gate</button>`);
       if (rp)
         c.push(
           `<button data-act="fork" class="ask"><img alt="" src="${portrait(rp)}"><span>${REQ[ui.S.req.k].big}</span></button>`,
         );
     }
   }
-  set("call", c.join(""));
-  const b = (k, t) => `<button data-act="${k}" aria-pressed="${ui.sheet === k}">${t}</button>`;
+  // somebody has something to say
+  const V = ui.S.voice;
+  if (V && !ui.sheet && !ui.placing && !ui.S.sit) {
+    const p = speaker(V.z);
+    c.push(
+      `<div class="box voice"><img alt="" src="${portrait(p)}"><div><b class="f${V.z}">${p.n}</b> <span class="dim">${NM[V.z]}</span><p>${V.text}</p></div><button class="go" data-act="heard">${V.go[2]}</button></div>`,
+    );
+  }
+  const quiet = ui.tour != null || !ui.S.on;
+  set("call", quiet ? "" : c.join(""));
+  const b = (k, t) =>
+    isOpen(ui.S, k === "deals" ? "road" : k)
+      ? `<button data-act="${k}" aria-pressed="${ui.sheet === k}">${t}</button>`
+      : "";
+  $("top").hidden = quiet;
   set(
     "acts",
-    ui.placing || (ui.S.sit && !ui.peek)
+    quiet || ui.placing || (ui.S.sit && !ui.peek)
       ? ""
       : b("build", "Build") + b("work", "Work") + b("deals", "Deals") + b("road", "Road") + b("people", "People"),
   );

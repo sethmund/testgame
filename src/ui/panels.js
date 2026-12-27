@@ -4,6 +4,7 @@ import { AMT, CUST, FL, PAIR } from "../data/deals.js";
 import { REQ } from "../data/forks.js";
 import { GOALS } from "../data/goals.js";
 import { NM, THE } from "../data/levels.js";
+import { isOpen, knows } from "../data/opening.js";
 import { BEL, SK } from "../data/sicknesses.js";
 import { artOf, portrait, url } from "../draw/looks.js";
 import { cant, drowns } from "../sim/building.js";
@@ -27,11 +28,11 @@ export function buildH() {
           .map((a) => a[3])
       : [],
     ks = Object.keys(B)
-      .filter((k) => !B[k].no && (B[k].z == null || B[k].z === ui.tab))
+      .filter((k) => !B[k].no && knows(ui.S, k) && (B[k].z == null || B[k].z === ui.tab))
       .sort((a, b) => (B[a].z == null) - (B[b].z == null)),
     soon = ks.filter((k) => !okYear(k)).sort((a, b) => B[a].y - B[b].y)[0],
     s = ui.S.st[ui.tab];
-  return `<div class="tabs t3">${NM.map((n, z) => `<button data-tab="${z}" aria-pressed="${ui.tab === z}">${n}</button>`).join("")}</div><p>Built from what ${THE[ui.tab]} have: <b>${s.t | 0} timber</b> and <b>${s.i | 0} iron</b>. ${ui.tab === 1 ? "Both come from deals." : ui.tab ? "Iron comes from the Highlands." : "Timber comes from the Lowlands."}</p><div class="picks">${ks
+  return `<div class="tabs t3" ${isOpen(ui.S, "levels") ? "" : "hidden"}>${NM.map((n, z) => `<button data-tab="${z}" aria-pressed="${ui.tab === z}">${n}</button>`).join("")}</div><p>Built from what ${THE[ui.tab]} have: <b>${s.t | 0} timber</b> and <b>${s.i | 0} iron</b>. ${!isOpen(ui.S, "levels") ? "" : ui.tab === 1 ? "Both come from deals." : ui.tab ? "Iron comes from the Highlands." : "Timber comes from the Lowlands."}</p><div class="picks">${ks
     .filter(okYear)
     .map((k) => {
       const no = cant(ui.S, k, ui.tab);
@@ -58,6 +59,9 @@ export function workH() {
     row = (k, n, d, l = ["none", "some", "many"]) =>
       `<div class="job"><div>${n}<small>${d}</small></div>${l.map((t, i) => `<button data-job="${k},${i}" aria-pressed="${ui.S.jobs[k] === i}">${t}</button>`).join("")}</div>`,
     tl = (v) => (v > 0.8 ? "sharp" : v > 0.5 ? "wearing out" : "mostly handles");
+  // at first there is only the one job anybody is talking about
+  if (!isOpen(ui.S, "levels"))
+    return `<h2>Whose job is it?</h2>${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("clean", "Clearing the streets", "every level")}`;
   return `<h2>Who does what</h2><p>Each level works its own trade. You decide how many are spared from it.</p>${row("care", "With the sick", ill ? `${ill} ill now` : "nobody ill")}${row("clean", "Clearing the streets", "every level")}${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("wood", "Lowland hands", "in the woods, not the fields", ["few", "some", "most"])}<h3>Tools</h3>${NM.map((n, z) => `<div class="rl"><span>${n}</span><b style="color:${ui.S.tool[z] > 0.5 ? "var(--ink)" : "var(--bad)"}">${cap(tl(ui.S.tool[z]))}</b></div>`).join("")}<h3>Just do it</h3><div class="picks">${Object.entries(
     DO,
   )

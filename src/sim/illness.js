@@ -102,7 +102,7 @@ export function illness(S, care, sickn, P) {
       d: now(S).d,
       n: P,
       crowd: at3((z) => {
-        const row = live(S, "row", z).length * 14,
+        const row = live(S, "row", z).length * 14 + live(S, "tall", z).length * 36,
           b = beds(S, z);
         return (
           clamp(P[z] / Math.max(1, b) - 0.55, 0, 1.6) + (b ? (row / b) * 0.5 : 0) + (S.ref > S.day && z === 0 ? 1.2 : 0)
