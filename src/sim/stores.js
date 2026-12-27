@@ -45,7 +45,7 @@ export const step = (S, k, u) => {
         : g === "i"
           ? 0.06 + pop(S, b) * 0.0022
           : g === "t"
-            ? 0.3 + pop(S, b) * 0.005
+            ? 0.38 + pop(S, b) * 0.006
             : 0) *
     // a load only gets there as well as the track lets it
     (g === "w" ? 1 : (S.haul[a < b ? `${a}${b}` : `${b}${a}`] ?? 1))

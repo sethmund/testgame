@@ -37,7 +37,7 @@ export function buildH() {
       return `<button data-put="${k}" class="want" ${no ? "disabled" : ""}>${pic(k)}<span><b>${B[k].n}</b><span>${why}</span>${k === "dam" ? sinks() : ""}<small>${/first|walls/.test(no) ? no : price(k)}</small></span></button>`;
     },
     open = ui.more || !want.length;
-  return `<div class="tabs t3" ${isOpen(S, "levels") ? "" : "hidden"}>${NM.map((n, q) => `<button data-tab="${q}" aria-pressed="${z === q}">${n}</button>`).join("")}</div><p class="yard">They have <b>${s.t | 0}</b> timber and <b>${s.i | 0}</b> iron</p>${want.length ? `<div class="picks">${want.map(card).join("")}</div>` : ""}${
+  return `<div class="tabs t3" ${isOpen(S, "levels") ? "" : "hidden"}>${NM.map((n, q) => `<button data-tab="${q}" aria-pressed="${z === q}">${n}</button>`).join("")}</div><p class="yard">They have <b>${s.t | 0}</b> timber and <b>${s.i | 0}</b> iron${wood(S, z)}</p>${want.length ? `<div class="picks">${want.map(card).join("")}</div>` : ""}${
     !rest.length
       ? ""
       : open
@@ -50,6 +50,18 @@ export function buildH() {
         : `<button data-act="more" class="slim">Something else</button>`
   }`;
 }
+
+/* where the next timber is coming from, and how fast */
+const wood = (S, z) => {
+  if (!isOpen(S, "levels")) return "";
+  const k = ["lh_t", "", "lm_t"][z],
+    n = Math.round((z === 2 ? (S.rate ? S.rate.cut : 0) : S.moved[k] || 0) * 10);
+  return z === 2
+    ? `. They cut about ${n} timber every ten days, for all three levels.`
+    : n
+      ? `. About ${n} timber comes up from the Lowlands every ten days.`
+      : ". No timber is coming up from the Lowlands.";
+};
 
 /* what goes under if the dam goes up again */
 const sinks = () => {
@@ -294,7 +306,7 @@ export function ideasH() {
           .map((id) => {
             const d = IDEAS[id],
               w = S.ideas.who[id];
-            return `<div class="rl"><span><b>${d.n}</b><br><span class="dim">${d.does || `Now they can build: ${and(d.gives.map((k) => B[k].n.toLowerCase()))}.`}</span></span><span class="dim">${w.n}, year ${w.y}</span></div>`;
+            return `<div class="rl"><span><b>${d.n}</b><br><span class="dim">${d.does || `Now they can build: ${and(d.gives.map((k) => B[k].n.toLowerCase()))}.`}</span></span><span class="dim" style="white-space:nowrap">${w.n}, year ${w.y}</span></div>`;
           })
           .join("")}`
       : ""

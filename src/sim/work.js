@@ -27,7 +27,7 @@ export function work(S) {
   const h = S.hands,
     st = S.st,
     P = pops(S);
-  const cut = inWoods(S) * 0.36 * S.m.t,
+  const cut = inWoods(S) * 0.46 * S.m.t,
     dug = Math.min(h[0], live(S, "mine").length * 6) * 0.066 * S.m.i * afterWalk(S, "mine");
   st[2].t += cut;
   st[0].i += dug;

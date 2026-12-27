@@ -1,9 +1,13 @@
-# Hearth & Humour
+# Foulground
+
+**[Play it in your browser](https://sethmund.github.io/testgame/)**, phone or computer, nothing to install.
+
+<img src="docs/canyon.png" width="300" alt="The canyon in the rains: the dam at the top, the river turning brown below the Midlands">
 
 A canyon under a desert, three levels that need each other, and a river that carries whatever is put in it.
 You own nothing. You broker what crosses between them, twice a year, when the rain starts and when it stops.
 
-Play it: open `index.html`. It is one file with nothing to install.
+The page is `index.html` on the `main` branch, served by GitHub Pages. To play a copy you have changed, build it and open that file.
 
 ## Changing it
 
