@@ -151,6 +151,16 @@ export const IDEAS = {
     does: "They see a storm coming, and make room behind the wall for it.",
   },
   // the Lowlands: ground, and what comes up out of it
+  edge: {
+    z: 2,
+    n: "A better edge",
+    say: "Half the day goes on sharpening the other half. Give me iron and I will show you.",
+    d: 20,
+    t: 4,
+    i: 1,
+    m: { t: 1.35 },
+    does: "A third more timber from the same hands.",
+  },
   dig: {
     z: 2,
     n: "Water under the grass",

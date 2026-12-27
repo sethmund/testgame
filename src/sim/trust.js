@@ -69,6 +69,6 @@ export function moods(S, P, sickn) {
       if (S.moved && (S.moved.hl_w || S.moved.hm_w) && !S.custom.hl_w) g -= 0.012;
     }
     if (z && !wet(S) && days(S, z, "w") < 8) g -= 0.06;
-    T(S, z, g < 0 ? g * [0.4, 0.6, 0.8][(year(S) - 1) | 0] || g : g);
+    T(S, z, g < 0 ? g * [0.4, 0.5, 0.6, 0.7, 0.8, 0.9][(year(S) - 1) | 0] || g : g);
   }
 }

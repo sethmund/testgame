@@ -1970,7 +1970,7 @@ function moods(S, P, sickn) {
       if (S.moved && (S.moved.hl_w || S.moved.hm_w) && !S.custom.hl_w) g -= 0.012;
     }
     if (z && !wet(S) && days(S, z, "w") < 8) g -= 0.06;
-    T(S, z, g < 0 ? g * [0.4, 0.6, 0.8][(year(S) - 1) | 0] || g : g);
+    T(S, z, g < 0 ? g * [0.4, 0.5, 0.6, 0.7, 0.8, 0.9][(year(S) - 1) | 0] || g : g);
   }
 }
 
@@ -2017,7 +2017,7 @@ const step = (S, k, u) => {
         : g === "i"
           ? 0.06 + pop(S, b) * 0.0022
           : g === "t"
-            ? 0.3 + pop(S, b) * 0.005
+            ? 0.38 + pop(S, b) * 0.006
             : 0) *
     // a load only gets there as well as the track lets it
     (g === "w" ? 1 : (S.haul[a < b ? `${a}${b}` : `${b}${a}`] ?? 1))
@@ -2140,7 +2140,12 @@ function build(S, k, x, y, free) {
   S.b.push(b);
   // everybody agrees there should be one. Nobody agrees where
   if (k === "pit" && !free) T(S, z, -1.5);
-  for (const t of L.trees) if (!S.cut.includes(t.id) && Math.hypot(t.x - x, t.y - y) < d.s + 1) S.cut.push(t.id);
+  // whatever was standing there is timber now
+  for (const t of L.trees)
+    if (!S.cut.includes(t.id) && Math.hypot(t.x - x, t.y - y) < d.s + 1) {
+      S.cut.push(t.id);
+      if (!free) S.st[z].t += 2;
+    }
   return b;
 }
 
@@ -2148,7 +2153,7 @@ const raze = (S, id) => {
   const b = S.b.find((b) => b.id === id);
   if (!b || B[b.k].no) return false;
   S.b.splice(S.b.indexOf(b), 1);
-  S.st[b.z].t += Math.floor(B[b.k].t / 3);
+  S.st[b.z].t += Math.floor(B[b.k].t / 2);
   settleHomes(S);
   return true;
 };
@@ -2526,6 +2531,16 @@ const IDEAS = {
     does: "They see a storm coming, and make room behind the wall for it.",
   },
   // the Lowlands: ground, and what comes up out of it
+  edge: {
+    z: 2,
+    n: "A better edge",
+    say: "Half the day goes on sharpening the other half. Give me iron and I will show you.",
+    d: 20,
+    t: 4,
+    i: 1,
+    m: { t: 1.35 },
+    does: "A third more timber from the same hands.",
+  },
   dig: {
     z: 2,
     n: "Water under the grass",
@@ -5910,7 +5925,7 @@ function work(S) {
   const h = S.hands,
     st = S.st,
     P = pops(S);
-  const cut = inWoods(S) * 0.36 * S.m.t,
+  const cut = inWoods(S) * 0.46 * S.m.t,
     dug = Math.min(h[0], live(S, "mine").length * 6) * 0.066 * S.m.i * afterWalk(S, "mine");
   st[2].t += cut;
   st[0].i += dug;
@@ -5979,8 +5994,8 @@ function start(seed) {
     b: [],
     cut: [],
     st: [
-      { f: 16, w: 0, t: 14, i: 5 },
-      { f: 14, w: 4, t: 18, i: 3 },
+      { f: 16, w: 0, t: 20, i: 5 },
+      { f: 14, w: 4, t: 24, i: 3 },
       { f: 92, w: 5, t: 20, i: 1 },
     ],
     R: 18,
@@ -7789,7 +7804,7 @@ function buildH() {
       return `<button data-put="${k}" class="want" ${no ? "disabled" : ""}>${pic(k)}<span><b>${B[k].n}</b><span>${why}</span>${k === "dam" ? sinks() : ""}<small>${/first|walls/.test(no) ? no : price(k)}</small></span></button>`;
     },
     open = ui.more || !want.length;
-  return `<div class="tabs t3" ${isOpen(S, "levels") ? "" : "hidden"}>${NM.map((n, q) => `<button data-tab="${q}" aria-pressed="${z === q}">${n}</button>`).join("")}</div><p class="yard">They have <b>${s.t | 0}</b> timber and <b>${s.i | 0}</b> iron</p>${want.length ? `<div class="picks">${want.map(card).join("")}</div>` : ""}${
+  return `<div class="tabs t3" ${isOpen(S, "levels") ? "" : "hidden"}>${NM.map((n, q) => `<button data-tab="${q}" aria-pressed="${z === q}">${n}</button>`).join("")}</div><p class="yard">They have <b>${s.t | 0}</b> timber and <b>${s.i | 0}</b> iron${wood(S, z)}</p>${want.length ? `<div class="picks">${want.map(card).join("")}</div>` : ""}${
     !rest.length
       ? ""
       : open
@@ -7802,6 +7817,18 @@ function buildH() {
         : `<button data-act="more" class="slim">Something else</button>`
   }`;
 }
+
+/* where the next timber is coming from, and how fast */
+const wood = (S, z) => {
+  if (!isOpen(S, "levels")) return "";
+  const k = ["lh_t", "", "lm_t"][z],
+    n = Math.round((z === 2 ? (S.rate ? S.rate.cut : 0) : S.moved[k] || 0) * 10);
+  return z === 2
+    ? `. They cut about ${n} timber every ten days, for all three levels.`
+    : n
+      ? `. About ${n} timber comes up from the Lowlands every ten days.`
+      : ". No timber is coming up from the Lowlands.";
+};
 
 /* what goes under if the dam goes up again */
 const sinks = () => {
@@ -8046,7 +8073,7 @@ function ideasH() {
           .map((id) => {
             const d = IDEAS[id],
               w = S.ideas.who[id];
-            return `<div class="rl"><span><b>${d.n}</b><br><span class="dim">${d.does || `Now they can build: ${and(d.gives.map((k) => B[k].n.toLowerCase()))}.`}</span></span><span class="dim">${w.n}, year ${w.y}</span></div>`;
+            return `<div class="rl"><span><b>${d.n}</b><br><span class="dim">${d.does || `Now they can build: ${and(d.gives.map((k) => B[k].n.toLowerCase()))}.`}</span></span><span class="dim" style="white-space:nowrap">${w.n}, year ${w.y}</span></div>`;
           })
           .join("")}`
       : ""

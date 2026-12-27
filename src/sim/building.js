@@ -137,7 +137,12 @@ export function build(S, k, x, y, free) {
   S.b.push(b);
   // everybody agrees there should be one. Nobody agrees where
   if (k === "pit" && !free) T(S, z, -1.5);
-  for (const t of L.trees) if (!S.cut.includes(t.id) && Math.hypot(t.x - x, t.y - y) < d.s + 1) S.cut.push(t.id);
+  // whatever was standing there is timber now
+  for (const t of L.trees)
+    if (!S.cut.includes(t.id) && Math.hypot(t.x - x, t.y - y) < d.s + 1) {
+      S.cut.push(t.id);
+      if (!free) S.st[z].t += 2;
+    }
   return b;
 }
 
@@ -145,7 +150,7 @@ export const raze = (S, id) => {
   const b = S.b.find((b) => b.id === id);
   if (!b || B[b.k].no) return false;
   S.b.splice(S.b.indexOf(b), 1);
-  S.st[b.z].t += Math.floor(B[b.k].t / 3);
+  S.st[b.z].t += Math.floor(B[b.k].t / 2);
   settleHomes(S);
   return true;
 };
