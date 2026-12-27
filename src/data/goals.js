@@ -54,12 +54,9 @@ export const GOALS = [
     why: "Every dry season leaves more behind than the last one. The rain does not make it go away. It makes it go somewhere.",
     g: (S) => [
       [
-        "Privies for everyone",
-        at3((z) => live(S, "privy", z).length * 12 >= pop(S, z)).every(Boolean),
-        at3((z) => (pop(S, z) > live(S, "privy", z).length * 12 ? NM[z] : ""))
-          .filter(Boolean)
-          .join(", ") + " short",
-        "privy",
+        "You can cross the Midlands without holding your nose",
+        S.muck[1] < 0.35,
+        S.muck[1] > 0.6 ? "You can smell it from the bridge" : S.muck[1] > 0.35 ? "Not yet" : "You can",
       ],
       [
         "Drains, or a night cart",

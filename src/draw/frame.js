@@ -8,12 +8,12 @@ import { LOOKS, artOf, homeArt } from "./looks.js";
 import { ART, INK, person } from "./pixels.js";
 import { bad } from "../sim/building.js";
 import { now } from "../sim/calendar.js";
-import { BRIDGE, H, L, W, WATER, at, face, half, hash, hi, lake, riv, soft, zone } from "../sim/land.js";
+import { BRIDGE, H, L, W, WATER, at, face, half, hash, hi, lake, lakeV, riv, soft, zone } from "../sim/land.js";
 import { live } from "../sim/stores.js";
 import { clamp } from "../sim/util.js";
 import { g, ui } from "../ui/state.js";
 
-function work(b) {
+function workBar(b) {
   const X = sx(b.x),
     Y = sy(b.y) + 16;
   g.fillStyle = INK;
@@ -49,7 +49,7 @@ export function frame() {
     ? 1
     : clamp(0.22 + 0.2 * ((ui.S.terms.hm_w || 0) + (ui.S.terms.hl_w || 0)) * (ui.S.R > 1 ? 1 : 0), 0.22, 0.85);
   for (let y = Math.floor(y0); y < Math.min(y1, 78); y++) {
-    const f = y < 34 ? 0 : y < 50 ? ui.S.foul[1] * 0.5 + ui.S.muck[1] * 0.2 * w : Math.min(1, ui.S.foul[2]),
+    const f = y < 30 ? 0 : y < 41 ? ui.S.foul[1] * 0.5 + ui.S.muck[1] * 0.2 * w : Math.min(1, ui.S.foul[2]),
       low = y < 30 ? (w ? 1 : 0.4) : 1 - (1 - run) * dr;
     for (let q = 0; q < 4; q++) {
       const Y = y + q / 4 + 0.125,
@@ -86,7 +86,7 @@ export function frame() {
   }
   if (y0 < 32) {
     basin();
-    g.drawImage(ui.pond, sx(14), sy(16), 24 * z, 15 * z);
+    g.drawImage(ui.pond, sx(10), sy(9), 36 * z, 22 * z);
     const q = riv(29.2),
       hh = 1.1 + ui.S.dams * 0.22,
       hw = 3.1;
@@ -143,7 +143,7 @@ export function frame() {
   if (ui.S.flood > ui.S.day) {
     const e = 4 + (ui.S.lastFlood || 0.5) * 11 * Math.min(1, (ui.S.flood - ui.S.day) / 4);
     g.fillStyle = "#58796fc4";
-    for (let y = Math.max(52, y0); y < Math.min(y1, 77); y += 0.5) {
+    for (let y = Math.max(42, y0); y < Math.min(y1, 77); y += 0.5) {
       const c = riv(y);
       for (let x = Math.max(0, c - e - 2); x < Math.min(W, c + e + 2); x += 0.5)
         if (
@@ -173,7 +173,7 @@ export function frame() {
       g.strokeStyle = "#5d3b28";
       g.lineWidth = Math.max(1, k * 1.5);
       g.strokeRect(X, Y, W1, h);
-      if (b.work > 0) D.push([b.y, () => work(b)]);
+      if (b.work > 0) D.push([b.y, () => workBar(b)]);
       continue;
     }
     const hm = B[b.k].beds && !(b.work > 0);
@@ -206,7 +206,7 @@ export function frame() {
         shade(b.x, b.y + 0.5, B[b.k].s * 0.9);
         if (b.work > 0) {
           put(ART.site(), b.x, b.y + 0.7, 1.3);
-          return work(b);
+          return workBar(b);
         }
         const ill = hm && ui.S.ppl.some((p) => p.home === b.id && p.ill && p.ill.up);
         put(b.k === "home" ? homeArt(b, 0, ill) : LOOKS[b.k](), b.x, b.y + 0.8, 1);
@@ -218,7 +218,14 @@ export function frame() {
     ]);
   }
   for (const t of L.trees)
-    if (!ui.S.cut.includes(t.id) && t.y > y0 - 1 && t.y < y1 + 2 && t.x > x0 && t.x < x1 && !lake(t.x, t.y, 1.05))
+    if (
+      !ui.S.cut.includes(t.id) &&
+      t.y > y0 - 1 &&
+      t.y < y1 + 2 &&
+      t.x > x0 &&
+      t.x < x1 &&
+      !lake(t.x, t.y, lakeV(ui.S.cap) + 0.03)
+    )
       D.push([
         t.y,
         () => {
@@ -232,7 +239,7 @@ export function frame() {
       t.y < y1 + 4 &&
       t.x > x0 - 1 &&
       t.x < x1 + 1 &&
-      !lake(t.x, t.y, 1.05) &&
+      !lake(t.x, t.y, lakeV(ui.S.cap) + 0.03) &&
       !ui.S.b.some((b) => Math.abs(b.x - t.x) < 1.6 && Math.abs(b.y - t.y) < 1.3)
     )
       D.push([
@@ -246,7 +253,7 @@ export function frame() {
     if (
       t.y > y0 - 1 &&
       t.y < y1 + 1 &&
-      !lake(t.x, t.y, 1.05) &&
+      !lake(t.x, t.y, lakeV(ui.S.cap) + 0.03) &&
       !ui.S.b.some((b) => Math.abs(b.x - t.x) < 1.6 && Math.abs(b.y - t.y) < 1.4)
     )
       D.push([t.y, () => put(ART.bush(w ? (t.r ? 3 : 1) : 0), t.x, t.y, 0.9)]);

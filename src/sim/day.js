@@ -6,14 +6,16 @@ import { G } from "../data/levels.js";
 import { bad, build } from "./building.js";
 import { CAL, END, now, wet, year } from "./calendar.js";
 import { cards, chapter } from "./choices.js";
+import { filth } from "./filth.js";
 import { flood, storms } from "./flood.js";
 import { deal, illness } from "./illness.js";
 import { folk, grown, pop, ppl, settleHomes, soul } from "./people.js";
 import { road } from "./road.js";
-import { beds, capF, capW, heldBack, live, needF, needW, step } from "./stores.js";
+import { capF, capW, heldBack, live, needF, needW, step } from "./stores.js";
 import { broke, endSeason, openSit, rise } from "./table.js";
-import { belief, moods, say } from "./trust.js";
+import { moods, say } from "./trust.js";
 import { at3, clamp, rnd } from "./util.js";
+import { farm, work } from "./work.js";
 
 function start(seed) {
   const S = {
@@ -28,21 +30,21 @@ function start(seed) {
     cut: [],
     st: [
       {
-        f: 14,
+        f: 15,
         w: 0,
-        t: 14,
-        i: 8,
+        t: 16,
+        i: 9,
       },
       {
         f: 24,
         w: 8,
-        t: 34,
-        i: 4,
+        t: 30,
+        i: 6,
       },
       {
-        f: 88,
+        f: 100,
         w: 8,
-        t: 12,
+        t: 34,
         i: 3,
       },
     ],
@@ -51,9 +53,9 @@ function start(seed) {
     dams: 0,
     tr: [58, 56, 54],
     reg: [
-      [0, -0.3, -1.2],
+      [0, 0.2, -1.2],
       [0, 0, 0.5],
-      [-1, 0.5, 0],
+      [-0.4, 0.8, 0],
     ],
     aware: 22,
     bel: [
@@ -62,6 +64,7 @@ function start(seed) {
       [0.35, 0.4, 0.25],
     ],
     muck: [0.05, 0.1, 0.1],
+    soil: 0.05,
     foul: [0, 0.05, 0.08],
     hz: [0, 0, 0],
     th: [0, 0, 0],
@@ -74,20 +77,24 @@ function start(seed) {
       w: {
         lh_f: 1,
         lm_f: 2,
-        mh_t: 1,
+        lh_t: 1,
+        lm_t: 1,
         hm_i: 1,
         hl_i: 1,
-        ml_t: 1,
+        mh_m: 1,
+        ml_m: 2,
       },
       d: {
         lh_f: 2,
         lm_f: 2,
-        mh_t: 1,
+        lh_t: 1,
+        lm_t: 1,
         hm_w: 2,
         hl_w: 1,
         hm_i: 1,
         hl_i: 1,
-        ml_t: 1,
+        mh_m: 2,
+        ml_m: 2,
       },
     },
     kept: {},
@@ -104,10 +111,14 @@ function start(seed) {
       evap: 1,
       rain: 1,
       muck: 1,
+      soil: 1,
+      k: 1,
     },
     jobs: {
       care: 1,
       clean: 1,
+      night: 0,
+      wood: 1,
     },
     flood: 0,
     pools: 0,
@@ -141,29 +152,31 @@ function start(seed) {
   };
   P("gate", 33.9, 74.4);
   P("graves", 24, 53.6);
-  P("home", 25, 17);
-  P("mine", 21.6, 22);
+  P("home", 34, 20);
+  P("mine", 22, 21);
   P("terr", 41, 26);
-  P("home", 17, 39);
-  P("home", 29, 40);
-  P("privy", 21.6, 40);
-  P("saw", 29, 34);
-  P("home", 9, 58);
-  P("home", 24.4, 60.4);
-  P("well", 11.6, 60);
-  P("well", 22, 62.2);
-  P("privy", 27.6, 61);
-  P("gran", 16, 58);
-  P("field", 26, 67.4);
-  P("field", 29, 57);
-  P("field", 22.6, 71.4);
-  P("field", 6, 63);
+  P("home", 20, 34);
+  P("home", 30, 37);
+  P("pit", 28, 39);
+  P("saw", 27, 33);
+  P("home", 9, 56);
+  P("home", 25, 57);
+  P("home", 27, 47);
+  P("well", 11, 60);
+  P("well", 23, 59);
+  P("pit", 28, 59);
+  P("gran", 24, 54);
+  P("field", 28, 67);
+  P("field", 30, 56);
+  P("field", 23, 68);
+  P("field", 6, 62);
+  P("field", 31, 46);
   for (const [z, n] of [
     [0, 7],
-    [1, 13],
-    [2, 11],
+    [1, 12],
+    [2, 14],
   ]) {
-    const ages = [31, 28, 34, 30, 24, 22, 58, 40, 36, 19, 26, 45, 33],
+    const ages = [31, 28, 34, 30, 24, 22, 58, 40, 36, 19, 26, 45, 33, 27, 21],
       cpl = z ? 2 : 1;
     for (let i = 0; i < n; i++)
       soul(S, z, ages[i], {
@@ -234,7 +247,7 @@ function daily(S) {
       if (b.work <= 0 && B[b.k].beds) settleHomes(S);
     }
   // the reservoir
-  const inW = w ? 4.3 * S.rain : 0,
+  const inW = w ? 4.6 * S.rain : 0,
     own = needW(S, 0);
   S.R += inW - own - (w ? 0 : 0.1 * S.m.evap);
   const roof = S.cap * (w && S.terms.hl_k ? 0.6 : 1);
@@ -270,6 +283,8 @@ function daily(S) {
         st[a][g] -= h;
         st[b][g] += h;
         S.moved[k] = h;
+        // the wheels get more boards out of the same tree
+        if (g === "t" && b === 1 && S.turn && live(S, "saw").length) st[1].t += h * 0.5;
       }
     }
   }
@@ -286,45 +301,15 @@ function daily(S) {
     } else S.th[z] = Math.max(0, S.th[z] - 0.12);
   }
   // work
-  const turn = w || ((S.terms.hm_w || 0) >= 2 && S.R > 1);
-  S.turn = turn;
-  const cut = hd[1] * 0.21 * S.m.t * (live(S, "saw").length && turn ? 1.5 : 1),
-    dug = Math.min(hd[0], live(S, "mine").length * 6) * 0.062 * S.m.i;
-  st[1].t += cut;
-  st[0].i += dug;
-  const tc = 70 + P[1];
-  if (st[1].t > tc) st[1].t -= (st[1].t - tc) * 0.05;
-  if (st[0].i > 40) st[0].i -= (st[0].i - 40) * 0.03;
-  const forge = live(S, "forge").length ? 0.5 : 1;
-  for (let z = 0; z < 3; z++) {
-    const u = hd[z] * 0.0045 * forge;
-    if (st[z].i >= u) {
-      st[z].i -= u;
-      S.tool[z] = Math.min(1, S.tool[z] + 0.02);
-    } else S.tool[z] = Math.max(0, S.tool[z] - 0.009);
+  S.turn = w || ((S.terms.hm_w || 0) >= 2 && S.R > 1) ? 1 : 0;
+  S.needW2 = wn[2];
+  const { cut, dug } = work(S),
+    grew = farm(S, w);
+  if (w && n.left <= 1.01) {
+    say(S, `Harvest: ${Math.round(S.crop)} food into the Lowlands.`, "good");
+    st[2].f += S.crop;
+    S.crop = 0;
   }
-  // food
-  const fl = live(S, "field").length,
-    fw = Math.min(hd[2], fl * 4),
-    rot = live(S, "cart").length ? 1.18 : 1;
-  let grew = 0;
-  if (w) {
-    S.crop += fw * 0.3 * S.m.f * rot * clamp(S.rain + 0.15, 0.5, 1.1);
-    if (hd[2] > fw) grew += (hd[2] - fw) * 0.05;
-    if (n.left <= 1.01) {
-      say(S, `Harvest: ${Math.round(S.crop)} food into the Lowlands.`, "good");
-      st[2].f += S.crop;
-      S.crop = 0;
-    }
-  } else {
-    const spare = Math.max(0, st[2].w - wn[2] * 9),
-      use = Math.min(spare, fl * 0.09);
-    st[2].w -= use;
-    const f = use / Math.max(0.01, fl * 0.09);
-    grew += fw * (0.03 + 0.19 * f) * S.m.f * rot;
-    S.irr = f;
-  }
-  st[2].f += grew;
   const tr = live(S, "terr").length;
   st[0].f += tr * (w ? 0.11 : S.R > 20 ? 0.07 : 0);
   if (tr && !w) S.R = Math.max(0, S.R - tr * 0.04);
@@ -344,47 +329,7 @@ function daily(S) {
     grew,
   };
   // filth. In the dry it piles up. The first rain moves it
-  for (let z = 0; z < 3; z++) {
-    const pv = Math.min(P[z], live(S, "privy", z).length * 12),
-      loose = P[z] - pv + pv * 0.22;
-    S.muck[z] = clamp(
-      S.muck[z] +
-        loose * 0.00125 * [0.6, 1.25, 0.8][z] * S.m.muck * (beds(S, z) < P[z] ? 1.25 : 1) -
-        clean[z] * 0.009 -
-        (belief(S, z) === 2 ? 0.002 : 0) -
-        (z === 2 && live(S, "cart").length ? 0.004 : 0) -
-        (z === 1 && live(S, "drain").length ? 0.012 : 0) -
-        (z === 0 ? 0.002 : 0),
-      0,
-      1,
-    );
-  }
-  const hold = S.terms.ml_c && !S.fail.ml_c,
-    away = live(S, "out").length ? 0.3 : 1;
-  let inL = 0;
-  if (w && d < 6) {
-    const wash = S.muck[1] * 0.3;
-    if (!hold) {
-      S.muck[1] -= wash;
-      inL += wash * 1.15;
-    }
-    S.muck[2] *= 0.93;
-    inL += S.muck[2] * 0.05;
-  }
-  if (w && live(S, "drain").length) inL += (hold ? 0.004 : 0.016) * Math.min(1, P[1] / 20);
-  if (w && !hold) inL += P[1] * 0.00035;
-  S.foul[2] = clamp(
-    S.foul[2] +
-      inL * away +
-      (S.flood > S.day ? 0.035 * (0.4 + S.muck[2]) : 0) -
-      (w ? 0.022 : 0.012) -
-      live(S, "pond").length * 0.02 -
-      (S.spring ? 0.04 : 0),
-    0,
-    1,
-  );
-  S.foul[1] = clamp(S.foul[1] + S.muck[1] * 0.022 - (w ? 0.025 : 0.012), 0, 1);
-  S.foul[0] = clamp(S.muck[0] * 0.15, 0, 1);
+  filth(S, clean, w, d);
   // storms
   for (const s of S.storms) if (s.d === (S.day | 0)) flood(S, s.v);
   if (S.flood && S.flood <= S.day) {

@@ -2,7 +2,7 @@
 import { INK } from "./pixels.js";
 import { now } from "../sim/calendar.js";
 import { CAN } from "../sim/index.js";
-import { BRIDGE, GRASS, H, L, ROAD, ROCK, W, at, half, hash, hi, lake, riv, zone } from "../sim/land.js";
+import { BRIDGE, GRASS, H, L, ROAD, ROCK, W, at, half, hash, hi, lake, lakeV, riv, stone, zone } from "../sim/land.js";
 import { clamp } from "../sim/util.js";
 import { P, ui } from "../ui/state.js";
 
@@ -118,8 +118,8 @@ export function paint() {
         col = dry < 0.55 && n < 0.4 ? "#b9ab66" : SAND[pick];
       else if (dry > 0.02 && dn < dry * 1.6) col = ["#aeb05e", "#b7b866", "#a3a556"][pick];
       else if (wet > 0.04 && dn < wet * 3) col = ["#7f9f54", "#88a85c", "#76954d"][pick];
-      else if (k === 1 && m > 0.72) col = ["#6f6a52", "#7b765c", "#625e49"][pick];
-      else if (k === 0 && m > 0.7) col = ["#87838a", "#938f95", "#7a767d"][pick];
+      else if (k === 1 && stone(X, Y)) col = ["#6f6a52", "#7b765c", "#625e49"][pick];
+      else if (k === 0 && stone(X, Y)) col = ["#87838a", "#938f95", "#7a767d"][pick];
       else col = LAND[k].g[pick];
       px(col, i, j);
       if (d > hw && (face(X, Y - 0.3) || face(X, Y - 0.75))) {
@@ -229,19 +229,19 @@ export const dryness = () => {
 
 /* the reservoir, redrawn only when it has moved */
 export function basin() {
-  const full = 0.62 + 0.38 * Math.min(1, (ui.S.cap - 90) / 240),
+  const full = lakeV(ui.S.cap),
     v = Math.round(clamp(ui.S.R / ui.S.cap, 0, 1) * full * 40) / 40,
     k = v + "|" + Math.round(full * 20);
   if (k === ui.pondK) return;
   ui.pondK = k;
   ui.pond = document.createElement("canvas");
-  ui.pond.width = 24 * P;
-  ui.pond.height = 15 * P;
+  ui.pond.width = 36 * P;
+  ui.pond.height = 22 * P;
   const x = ui.pond.getContext("2d");
-  for (let j = 0; j < 60; j++)
-    for (let i = 0; i < 96; i++) {
-      const X = 14 + (i + 0.5) / 4,
-        Y = 16 + (j + 0.5) / 4;
+  for (let j = 0; j < 88; j++)
+    for (let i = 0; i < 144; i++) {
+      const X = 10 + (i + 0.5) / 4,
+        Y = 9 + (j + 0.5) / 4;
       const ch = Math.abs(X - riv(Y)) < half(Y) && Y < 29.6 && Y > 17;
       if (!ch && !lake(X, Y, full)) continue;
       const w = (ch && (Y > 26 ? v > 0.02 : v > 0)) || (v > 0.02 && lake(X, Y, v)),
@@ -267,7 +267,7 @@ export const spots = Array.from(
     length: 26,
   },
   (_, i) => {
-    const y = 54 + hash(i, 5) * 19,
+    const y = 45 + hash(i, 5) * 28,
       x = riv(y) + (hash(i, 9) - 0.5) * 34;
     return {
       x,

@@ -5,6 +5,85 @@ import { reg, see } from "../sim/trust.js";
 import { pick } from "../sim/util.js";
 
 export const REQ = {
+  night: {
+    z: 1,
+    y: 2,
+    big: "Nobody will sit next to them",
+    q: "We empty your pits. We eat by ourselves and our children play by themselves. Tonight nobody is emptying anything.",
+    w: (S) => S.jobs.night === 1 && S.ppl.filter((p) => p.from === 3).length > 2,
+    o: [
+      [
+        "Then everyone takes a turn",
+        "Highlands too. They will bring it up at every table from now on.",
+        {
+          t: [-8, -3, -1],
+          x: (S) => {
+            S.jobs.night = 2;
+          },
+        },
+      ],
+      [
+        "Give them the best house in the Midlands",
+        "They go back to work. The people who had the house do not forget it.",
+        {
+          t: [0, -8, 1],
+          x: (S) => {
+            S.fame = (S.fame || 0) + 0.6;
+          },
+        },
+      ],
+      [
+        "Let the pits fill",
+        "It is only a smell.",
+        {
+          t: [2, 1, -2],
+          x: (S) => {
+            S.jobs.night = 0;
+          },
+        },
+      ],
+    ],
+  },
+  rows: {
+    z: 2,
+    y: 2,
+    big: "Half an hour there and back",
+    q: "The pit is by the houses. The field is not. So we go where we are standing, same as our mothers did. Somebody in the Midlands has found out and is making a face about it.",
+    o: [
+      [
+        "Dig pits at the ends of the fields",
+        "It costs ground and 12 timber, and a week of the season. The Lowlands think it is a strange thing to spend it on.",
+        {
+          r: [2, "t", -12],
+          t: [0, 3, -4],
+          m: {
+            f: 0.95,
+            soil: 0.3,
+          },
+        },
+      ],
+      [
+        "The harvest will not wait",
+        "Nobody loses the half hour.",
+        {
+          t: [1, -2, 5],
+          m: {
+            f: 1.05,
+          },
+        },
+      ],
+      [
+        "Tell the Midlands to wash their food",
+        "Some of them will.",
+        {
+          t: [0, -4, 2],
+          m: {
+            soil: 0.8,
+          },
+        },
+      ],
+    ],
+  },
   spring: {
     z: 2,
     y: 3,
@@ -137,18 +216,18 @@ export const REQ = {
           m: {
             i: 2,
           },
-          at: ["engine", 25, 22],
+          at: ["engine", 24, 19],
         },
       ],
       [
-        "In the Midlands, on the saws",
-        "Half as much timber again, wet or dry.",
+        "In the Midlands, on the hammers",
+        "They can mend for half as many people again.",
         {
           t: [-4, 9, -4],
           m: {
-            t: 1.5,
+            k: 1.5,
           },
-          at: ["engine", 24, 38],
+          at: ["engine", 27, 36],
         },
       ],
       [
@@ -263,10 +342,10 @@ export const REQ = {
       ],
       [
         "Shore it up with timber",
-        "26 timber, out of the Midlands' yard.",
+        "26 timber, out of the Lowlands' yard.",
         {
-          r: [1, "t", -26],
-          t: [-1, -6, 4],
+          r: [2, "t", -26],
+          t: [-1, 1, -2],
         },
       ],
       [

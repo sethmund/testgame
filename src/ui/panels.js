@@ -6,12 +6,12 @@ import { GOALS } from "../data/goals.js";
 import { NM, THE } from "../data/levels.js";
 import { BEL, SK } from "../data/sicknesses.js";
 import { artOf, portrait, url } from "../draw/looks.js";
-import { cant } from "../sim/building.js";
+import { cant, drowns } from "../sim/building.js";
 import { now, wet, year } from "../sim/calendar.js";
 import { DO, can } from "../sim/choices.js";
 import { pop, ppl } from "../sim/people.js";
 import { pull } from "../sim/road.js";
-import { beds, heldBack, live, spare } from "../sim/stores.js";
+import { beds, heldBack, spare } from "../sim/stores.js";
 import { legal, pk } from "../sim/table.js";
 import { belief } from "../sim/trust.js";
 import { and, cap } from "../sim/util.js";
@@ -31,7 +31,7 @@ export function buildH() {
       .sort((a, b) => (B[a].z == null) - (B[b].z == null)),
     soon = ks.filter((k) => !okYear(k)).sort((a, b) => B[a].y - B[b].y)[0],
     s = ui.S.st[ui.tab];
-  return `<div class="tabs t3">${NM.map((n, z) => `<button data-tab="${z}" aria-pressed="${ui.tab === z}">${n}</button>`).join("")}</div><p>Built from what ${THE[ui.tab]} have: <b>${s.t | 0} timber</b> and <b>${s.i | 0} iron</b>. ${ui.tab === 1 ? "Iron comes from the Highlands." : ui.tab ? "Both come from deals." : "Timber comes from the Midlands."}</p><div class="picks">${ks
+  return `<div class="tabs t3">${NM.map((n, z) => `<button data-tab="${z}" aria-pressed="${ui.tab === z}">${n}</button>`).join("")}</div><p>Built from what ${THE[ui.tab]} have: <b>${s.t | 0} timber</b> and <b>${s.i | 0} iron</b>. ${ui.tab === 1 ? "Both come from deals." : ui.tab ? "Iron comes from the Highlands." : "Timber comes from the Lowlands."}</p><div class="picks">${ks
     .filter(okYear)
     .map((k) => {
       const no = cant(ui.S, k, ui.tab);
@@ -40,19 +40,25 @@ export function buildH() {
           k,
           id: 1,
         }),
-      )}" style="max-width:44px;max-height:42px;margin:auto;image-rendering:pixelated"><span><b>${B[k].n}${B[k].no ? "" : ((n) => (n ? ` <span class="dim" style="display:inline">(${n})</span>` : ""))(ui.S.b.filter((b) => b.k === k && b.z === ui.tab).length)}</b><span class="dim">${B[k].d}</span><small>${/first/.test(no) ? no : price(k)}</small></span></button>`;
+      )}" style="max-width:44px;max-height:42px;margin:auto;image-rendering:pixelated"><span><b>${B[k].n}${B[k].no ? "" : ((n) => (n ? ` <span class="dim" style="display:inline">(${n})</span>` : ""))(ui.S.b.filter((b) => b.k === k && b.z === ui.tab).length)}</b><span class="dim">${B[k].d}${k === "dam" ? sinks() : ""}</span><small>${/first|walls/.test(no) ? no : price(k)}</small></span></button>`;
     })
     .join(
       "",
     )}</div>${soon ? `<p class="dim" style="margin-top:9px">Next here: ${B[soon].n.toLowerCase()}, in year ${Math.max(year(ui.S) + 1, Math.ceil(B[soon].y - (ui.S.ahead || 0)))}.</p>` : ""}`;
 }
 
+/* what goes under if the dam goes up again */
+const sinks = () => {
+  const l = drowns(ui.S).map((b) => B[b.k].n.toLowerCase());
+  return l.length ? ` <b style="display:inline;color:var(--bad)">It would put this under water: ${and(l)}.</b>` : "";
+};
+
 export function workH() {
   const ill = ui.S.ppl.filter((p) => p.ill && p.ill.up).length,
-    row = (k, n, d) =>
-      `<div class="job"><div>${n}<small>${d}</small></div>${["none", "some", "many"].map((t, i) => `<button data-job="${k},${i}" aria-pressed="${ui.S.jobs[k] === i}">${t}</button>`).join("")}</div>`,
+    row = (k, n, d, l = ["none", "some", "many"]) =>
+      `<div class="job"><div>${n}<small>${d}</small></div>${l.map((t, i) => `<button data-job="${k},${i}" aria-pressed="${ui.S.jobs[k] === i}">${t}</button>`).join("")}</div>`,
     tl = (v) => (v > 0.8 ? "sharp" : v > 0.5 ? "wearing out" : "mostly handles");
-  return `<h2>Who does what</h2><p>Each level works its own trade. You decide how many are spared from it.</p>${row("care", "With the sick", ill ? `${ill} ill now` : "nobody ill")}${row("clean", "Clearing filth", "every level")}<h3>Tools</h3>${NM.map((n, z) => `<div class="rl"><span>${n}</span><b style="color:${ui.S.tool[z] > 0.5 ? "var(--ink)" : "var(--bad)"}">${cap(tl(ui.S.tool[z]))}${ui.S.st[z].i < 0.5 ? ", no iron to mend them" : ""}</b></div>`).join("")}<h3>Just do it</h3><div class="picks">${Object.entries(
+  return `<h2>Who does what</h2><p>Each level works its own trade. You decide how many are spared from it.</p>${row("care", "With the sick", ill ? `${ill} ill now` : "nobody ill")}${row("clean", "Clearing the streets", "every level")}${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("wood", "Lowland hands", "in the woods, not the fields", ["few", "some", "most"])}<h3>Tools</h3>${NM.map((n, z) => `<div class="rl"><span>${n}</span><b style="color:${ui.S.tool[z] > 0.5 ? "var(--ink)" : "var(--bad)"}">${cap(tl(ui.S.tool[z]))}</b></div>`).join("")}<h3>Just do it</h3><div class="picks">${Object.entries(
     DO,
   )
     .map(
@@ -80,7 +86,7 @@ export function dealsH() {
               )
               .join("")
               .replace(
-                /(Keep the reservoir low for the flood|Open the high hall when it floods|Keep their waste out of the river|Take in families they have no beds for) to the \w+/g,
+                /(Keep the reservoir low for the flood|Open the high hall when it floods|Keep their waste out of the river|Take in families they have no beds for|Walk back from the field to go) to the \w+/g,
                 "$1",
               )
           : `<p class="dim">Nothing agreed.</p>`
@@ -148,9 +154,8 @@ export function levelH(z) {
     bd = beds(ui.S, z),
     m = ui.S.muck[z],
     q = belief(ui.S, z),
-    pv = live(ui.S, "privy", z).length * 12,
     oth = [0, 1, 2].filter((x) => x !== z);
-  return `<h2>${cap(THE[z])}</h2><p>They ${tword(ui.S.tr[z])}. ${z === 0 ? awSay() : ""}</p><div class="facts"><div><b>${l.length}</b>people, ${bd} beds</div><div><b style="color:${D2(z, "f") < 10 ? "var(--bad)" : "inherit"}">${D2(z, "f")}</b>days of food</div><div><b style="color:${D2(z, "w") < 8 ? "var(--bad)" : "inherit"}">${D2(z, "w")}</b>days of water</div><div><b>${s.t | 0}</b>timber</div><div><b>${s.i | 0}</b>iron</div><div><b>${ill}</b>in bed</div></div>${ui.S.hz[z] > 0.15 ? `<p style="color:var(--bad)">They are going hungry.</p>` : ""}${ui.S.th[z] > 0.15 ? `<p style="color:var(--bad)">There is nothing to drink.</p>` : ""}<p>${m > 0.6 ? "You can smell it from the bridge." : m > 0.35 ? "Muck in the street, and flies on it." : m > 0.15 ? "A bit of a mess outside." : "Clean enough."}${pv < l.length ? ` ${cap(cnt(l.length - pv))} of them have no privy.` : ""}${z === 2 ? (ui.S.foul[2] > 0.5 ? " The river is foul." : ui.S.foul[2] > 0.22 ? " The river is cloudy." : " The river runs clear.") : ""}${z === 2 && ui.S.pools > 0.3 ? " The flood left pools standing, and gnats on them." : ""}</p><p><b>Mostly ${BEL[q][2]}.</b> ${BEL[q][1]}</p><p class="dim">${oth.map((o) => `They ${rg(ui.S.reg[z][o])} ${THE[o]}.`).join(" ")}</p>${facesOf(l)}`;
+  return `<h2>${cap(THE[z])}</h2><p>They ${tword(ui.S.tr[z])}. ${z === 0 ? awSay() : ""}</p><div class="facts"><div><b>${l.length}</b>people, ${bd} beds</div><div><b style="color:${D2(z, "f") < 10 ? "var(--bad)" : "inherit"}">${D2(z, "f")}</b>days of food</div><div><b style="color:${D2(z, "w") < 8 ? "var(--bad)" : "inherit"}">${D2(z, "w")}</b>days of water</div><div><b>${s.t | 0}</b>timber</div><div><b>${s.i | 0}</b>iron</div><div><b>${ill}</b>in bed</div></div>${ui.S.hz[z] > 0.15 ? `<p style="color:var(--bad)">They are going hungry.</p>` : ""}${ui.S.th[z] > 0.15 ? `<p style="color:var(--bad)">There is nothing to drink.</p>` : ""}<p>${m > 0.6 ? "You can smell it from the bridge." : m > 0.35 ? "Muck in the street, and flies on it." : m > 0.15 ? "A bit of a mess outside." : "Clean enough."}${z === 2 ? (ui.S.foul[2] > 0.5 ? " The river is foul." : ui.S.foul[2] > 0.22 ? " The river is cloudy." : " The river runs clear.") : ""}${z === 2 && ui.S.pools > 0.3 ? " The flood left pools standing, and gnats on them." : ""}</p><p><b>Mostly ${BEL[q][2]}.</b> ${BEL[q][1]}</p><p class="dim">${oth.map((o) => `They ${rg(ui.S.reg[z][o])} ${THE[o]}.`).join(" ")}</p>${facesOf(l)}`;
 }
 
 export function peopleH() {
@@ -192,13 +197,29 @@ export function bH(id) {
   else if (bd.beds)
     t = `${l.length} of ${bd.beds} beds taken.${l.some((p) => p.ill && p.ill.up) ? " Somebody is in bed, and it is not morning." : ""}`;
   else if (bd.water && !ui.S.turn) t = "The wheel has stopped. There is not enough water coming down.";
-  else if (b.k === "field")
+  else if (b.k === "field") {
     t = wet(ui.S)
       ? `${Math.round(ui.S.crop)} food standing in the fields. It comes in when the rain stops, unless the river takes it.`
       : ui.S.irr > 0.4
         ? "Watered, and still giving a little."
         : "Dust. It needs more water than they were given.";
-  else if (b.k === "graves") t = ui.S.dead.length ? `${cap(cnt(ui.S.dead.length))} so far.` : "Nobody yet.";
+    if (!ui.S.terms.lm_p) t += " The nearest pit is back by the houses.";
+  } else if (b.k === "pit") {
+    const f = b.fill || 0;
+    t =
+      f >= 1
+        ? [
+            "Full. They go behind the rocks.",
+            "Full. They use the alley behind it.",
+            "Full. They use the ditch behind it.",
+          ][b.z]
+        : f > 0.7
+          ? "Nearly full. People hold their breath."
+          : f > 0.35
+            ? "About half full."
+            : "Not bad yet.";
+    t += ui.S.jobs.night ? "" : " Emptying it is nobody's job.";
+  } else if (b.k === "graves") t = ui.S.dead.length ? `${cap(cnt(ui.S.dead.length))} so far.` : "Nobody yet.";
   else if (b.k === "gate" && ui.S.waiting) t = "There are people waiting.";
   return `<h2>${bd.n}</h2><p>${t}</p>${l.length ? facesOf(l) : ""}${bd.no || l.length ? "" : `<button data-raze="${id}" style="width:100%">${ui.rip === id ? "Tap again to pull it down" : "Pull it down"}</button>`}`;
 }

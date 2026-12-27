@@ -12,7 +12,7 @@ function visit(file) {
   seen.add(file);
   const code = fs.readFileSync(file, "utf8");
   for (const m of code.matchAll(/^import [^;]*? from "([^"]+)";$/gm)) visit(path.join(path.dirname(file), m[1]));
-  for (const m of code.matchAll(/^(?:export )?(?:const|let|function) (\w+)/gm)) {
+  for (const m of code.matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)) {
     if (names.has(m[1])) throw new Error(`"${m[1]}" is in both ${names.get(m[1])} and ${file}. Rename one.`);
     names.set(m[1], file);
   }

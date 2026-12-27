@@ -8,7 +8,7 @@ function place(S, k, z) {
   let best = null,
     bs = 1e9;
   for (let i = 0; i < 300; i++) {
-    const y = [6, 28, 47][z] + Math.random() * [26, 24, 28][z],
+    const y = [7, 20, 40][z] + Math.random() * [24, 24, 34][z],
       x = C.riv(y) + (Math.random() - 0.5) * (z === 2 ? 40 : 34);
     if (C.zone(x, y) !== z || C.bad(S, k, x, y)) continue;
     const s = Math.random() + (k === "levee" ? 0 : 0);
@@ -88,6 +88,8 @@ function sit(S, st) {
           if (g === "i") v -= S.st[f[1]].i < 3 ? 2.5 : 0.5;
           if (g === "t") v -= S.st[f[1]].t < 14 ? 2.5 : 0.5;
           if (g === "c") v -= 2.2;
+          if (g === "m") v -= S.tool[f[1]] < 0.6 ? 4 : 2;
+          if (g === "p") v -= 0.8;
           if (g === "r") v -= 2;
           if (g === "k") v -= 1.2;
           if (g === "h") v -= C.pop(S, 1) > C.beds(S, 1) ? 1.5 : 0;
@@ -101,8 +103,8 @@ function sit(S, st) {
                 ? C.days(S, f[1], "f") < 25
                   ? 3
                   : 2
-                : g === "i"
-                  ? 1
+                : g === "i" || g === "m"
+                  ? 2
                   : g === "t"
                     ? S.st[f[1]].t < 20
                       ? 2
@@ -133,6 +135,9 @@ function sit(S, st) {
   if (S.sit) C.rise(S);
 }
 function play(seed, st) {
+  // "careful0", "careful1", "careful2" play carefully but settle the night work one way for good
+  const fixed = /^careful(\d)$/.exec(st);
+  if (fixed) st = "careful";
   const S = C.start(seed),
     smart = st === "careful";
   let stat = { hun: [0, 0, 0], th: [0, 0, 0], n: 0, forks: 0, absent: 0, flood: [] },
@@ -206,7 +211,7 @@ function play(seed, st) {
                 ? "stilt"
                 : "home",
           );
-        if (c("privy") * 12 < P) L.push("privy");
+        if (c("pit") * 12 < P) L.push("pit");
         if (z === 0) {
           if (C.grown && P > c("mine") * 8 + 4) L.push("mine");
           if (!c("hall")) L.push("hall");
@@ -236,14 +241,29 @@ function play(seed, st) {
         const M = smart ? L : L.sort(() => Math.random() - 0.5);
         for (const k of M) {
           if (!C.cant(S, k, z)) {
-            place(S, k, z);
-            break;
+            if (place(S, k, z)) break;
+            continue;
           }
           if (smart && C.cant(S, k, z) !== "Not yet" && !/first/.test(C.cant(S, k, z))) break;
         }
       }
     if (st === "newbie" && Math.random() < 0.05) C.walk(S);
     S.jobs.care = 2;
+    const f = Math.min(C.days(S, 1, "f"), C.days(S, 2, "f"));
+    if (smart) {
+      S.jobs.wood = f < 12 ? 0 : S.st[2].t < 22 && f > 25 ? 2 : S.st[2].t > 70 ? 0 : 1;
+      S.jobs.night = fixed
+        ? +fixed[1]
+        : S.b.some((b) => b.k === "pit" && b.fill > 0.6)
+          ? 2
+          : S.b.every((b) => b.k !== "pit" || b.fill < 0.2)
+            ? 0
+            : S.jobs.night;
+    } else if (st === "newbie") {
+      // notices when it smells
+      if (d % 10 === 0) S.jobs.night = S.muck[1] > 0.45 ? 1 + (Math.random() < 0.5) : S.jobs.night;
+      if (d % 10 === 0 && S.st[2].t < 6) S.jobs.wood = 2;
+    }
     S.jobs.clean = smart ? (Math.max(...S.muck) > 0.35 ? 2 : 1) : 1;
   }
   return { S, stat, tl };

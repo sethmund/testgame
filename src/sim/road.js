@@ -27,6 +27,7 @@ export function pull(S) {
   const dead = S.dead.filter((x) => x.k !== "age" && x.y >= year(S)).length;
   if (dead) v += add("They hear people die here", -Math.min(1.3, dead * 0.12));
   if (g) v += add(`Gatekeepers in ${g} of the three levels`, -0.35 * g);
+  if (S.jobs.night === 1) v += add("They hear what newcomers are put to doing here", -1);
   if (S.fame) v += add("They heard what you did", S.fame * 0.5);
   return {
     rate: S.day < 40 ? 0 : clamp(v, 0, 5),

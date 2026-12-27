@@ -13,6 +13,8 @@ export const needF = (S, z) => {
   return n;
 };
 
+export const pops = (S) => at3((z) => pop(S, z));
+
 export const needW = (S, z) => pop(S, z) * 0.05 * (belief(S, z) === 0 ? 1.15 : 1) + live(S, "wash", z).length * 0.3;
 
 export const days = (S, z, g) =>
@@ -22,7 +24,7 @@ export const days = (S, z, g) =>
       ? (z ? S.st[z].w : S.R) / Math.max(0.05, needW(S, z))
       : S.st[z][g];
 
-export const capW = (S, z) => 8 + pop(S, z) * 0.35 + live(S, "cist", z).length * 14;
+export const capW = (S, z) => 8 + pop(S, z) * 0.5 + live(S, "cist", z).length * 14;
 
 export const capF = (S, z) => [18, 22, 50][z] + live(S, "gran", z).length * 45;
 
@@ -43,7 +45,7 @@ export const step = (S, k, u) => {
         : g === "i"
           ? 0.06 + pop(S, b) * 0.0022
           : g === "t"
-            ? 0.16 + pop(S, b) * 0.004
+            ? 0.2 + pop(S, b) * 0.005
             : 0)
   );
 };

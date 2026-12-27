@@ -9,12 +9,12 @@ export const B = {
     beds: 6,
     d: "Six beds.",
   },
-  privy: {
-    n: "Privy",
+  pit: {
+    n: "Pit",
     s: 0.8,
     t: 4,
     y: 1,
-    d: "Keeps the filth of 12 people out of the street.",
+    d: "A hole with a hut on it, for twelve people. It fills up. Nobody wants it next to them.",
   },
   cist: {
     n: "Cistern",
@@ -55,7 +55,7 @@ export const B = {
     t: 6,
     z: 0,
     y: 1,
-    d: "A little food of their own, if they spare the water.",
+    d: "A little food of their own, cut into bare rock, if they spare the water.",
   },
   dam: {
     n: "Raise the dam",
@@ -64,7 +64,7 @@ export const B = {
     i: 6,
     z: 0,
     y: 2,
-    d: "The reservoir holds 75 more. Whoever lives below it sleeps a little worse.",
+    d: "The reservoir holds 75 more, and takes the ground to do it.",
   },
   hall: {
     n: "High hall",
@@ -83,7 +83,7 @@ export const B = {
     z: 1,
     y: 1,
     water: 1,
-    d: "Half as much timber again, while there is water to turn it.",
+    d: "Every load of Lowland timber goes half again as far, while there is water to turn it.",
   },
   kiln: {
     n: "Kiln",
@@ -112,7 +112,7 @@ export const B = {
     z: 1,
     y: 4,
     water: 1,
-    d: "Every level's tools last twice as long.",
+    d: "They can mend for twice as many people, with less iron.",
   },
   drain: {
     n: "Drains",
@@ -174,7 +174,7 @@ export const B = {
     i: 1,
     z: 2,
     y: 3,
-    d: "Rots waste down for the fields. More food, and a little more risk.",
+    d: "What comes out of the pits goes on the fields, if anybody is emptying them.",
   },
   pond: {
     n: "Settling ponds",

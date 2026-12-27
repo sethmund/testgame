@@ -33,6 +33,8 @@ function risk(S, d, p, c) {
     all = c.all,
     crowd = c.crowd[z];
   let r = 0;
+  // Lowland food goes to every level, and so does whatever is on it
+  const eats = z === 2 || S.moved[z ? "lm_f" : "lh_f"] ? S.soil : 0;
   switch (d.k) {
     case "glass":
       r = w ? 0.05 * S.foul[z] * (c.d < 18 ? 1.6 : 0.6) : 0.006 * S.foul[z];
@@ -41,6 +43,7 @@ function risk(S, d, p, c) {
       r = w
         ? 0.012 * S.muck[z] + (S.flood > S.day && z === 2 ? 0.014 : 0) + 0.003 * inz * S.muck[z]
         : 0.004 * S.muck[z];
+      r += 0.005 * eats;
       break;
     case "rye":
       r = w && !c.gran[z] && S.st[z].f > 6 ? 0.0055 : w ? 0.0008 : 0;
@@ -79,13 +82,15 @@ function risk(S, d, p, c) {
         near * 0.006;
       break;
     case "ember":
-      r = 0.0022 * c.carr[z] + inz * 0.0016 + (z && !w && days(S, z, "w") < 12 ? 0.002 : 0) + 0.00025;
+      r = 0.0022 * c.carr[z] + inz * 0.0016 + (z && !w && days(S, z, "w") < 12 ? 0.002 : 0) + 0.00025 + 0.0016 * eats;
       if (belief(S, z) === 0) r *= 0.7;
       break;
     case "moth":
       r = near * 0.05 + inz * 0.012 + (all - inz) * 0.003;
       break;
   }
+  // the ones who empty the pits
+  if (S.jobs.night === 1 && p.from === 3 && grown(p) && /glass|quick|ember|dregs/.test(d.k)) r = r * 2.5 + 0.002;
   return r;
 }
 
@@ -109,7 +114,7 @@ export function illness(S, care, sickn, P) {
       wash: live(S, "wash").length,
     },
     house = at3((z) => live(S, "sick", z).length),
-    ramp = [0.45, 0.7, 0.95, 1.1, 1.3, 1.5, 1.7, 1.85, 2, 2.1, 2.2, 2.3][Math.min(11, y - 1)],
+    ramp = [0.45, 0.7, 0.95, 1.1, 1.25, 1.4, 1.55, 1.7, 1.85, 1.95, 2.05, 2.15][Math.min(11, y - 1)],
     mix = 0.12 + 0.05 * Object.keys(S.moved || {}).length;
   for (const d of S.sk) {
     if (y < d.wake) continue;

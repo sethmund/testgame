@@ -1,7 +1,7 @@
 // Dragging, pinching and tapping the map.
 import { B } from "../data/buildings.js";
 import { wet } from "../sim/calendar.js";
-import { H, ROCK, W, WATER, at, lake, riv } from "../sim/land.js";
+import { H, ROCK, W, WATER, at, lake, lakeV, riv } from "../sim/land.js";
 import { clamp } from "../sim/util.js";
 import { hud } from "./hud.js";
 import { $, cv, ui } from "./state.js";
@@ -126,11 +126,11 @@ function tap(px, py) {
     ui.sheet = {
       b: b.id,
     };
-  else if (lake(x, y, 1)) mark(`Reservoir: ${ui.S.R | 0} of ${ui.S.cap}`, x, y);
+  else if (lake(x, y, lakeV(ui.S.cap))) mark(`Reservoir: ${ui.S.R | 0} of ${ui.S.cap}`, x, y);
   else if (at(x, y) === ROCK)
     mark(["Sand", "Nothing up there", "Hot wind", "You can see a very long way"][(Math.random() * 4) | 0], x, y);
   else if (at(x, y) === WATER) {
-    const f = y < 34 ? 0 : ui.S.foul[y < 50 ? 1 : 2];
+    const f = y < 30 ? 0 : ui.S.foul[y < 41 ? 1 : 2];
     mark(
       !wet(ui.S) && y > 30 && !(ui.S.moved && (ui.S.moved.hm_w || ui.S.moved.hl_w))
         ? "A trickle"
@@ -159,9 +159,9 @@ export const keep = () => {
 
 export const look = (z) => {
   [ui.cam.x, ui.cam.y] = [
-    [29, 20],
-    [24, 40],
-    [19, 62],
+    [28, 19],
+    [26, 34],
+    [20, 56],
   ][z];
   keep();
 };

@@ -35,7 +35,7 @@ export const ui = {
 
 export const $ = (id) => document.getElementById(id);
 
-export const KEY = "hearth-canyon-6";
+export const KEY = "hearth-canyon-7";
 
 export const cv = $("view");
 

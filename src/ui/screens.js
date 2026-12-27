@@ -27,7 +27,7 @@ export function title() {
     sv = localStorage.getItem(KEY);
   } catch (e) {}
   full(
-    `<h1>Hearth & Humour</h1><p>The world above went to sand a long time ago. This canyon still has a river, and for half the year it still rains.</p><p>The Highlands have the water and the iron. The Midlands have the timber and the crowds. The Lowlands have the food and whatever washes down. None of them can live without the other two, and none of them will say so.</p><p>You own nothing. You are the one they all still talk to.</p><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Sit them down"}</button>${sv ? `<button data-act="new" style="width:100%;margin-top:9px">New canyon</button>` : ""}`,
+    `<h1>Hearth & Humour</h1><p>The world above went to sand a long time ago. This canyon still has a river, and for half the year it still rains.</p><p>The Highlands have the water and the iron. The Midlands have the workshops and the crowds. The Lowlands have the fields, the woods and whatever washes down. None of them can live without the other two, and none of them will say so.</p><p>You own nothing. You are the one they all still talk to.</p><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Sit them down"}</button>${sv ? `<button data-act="new" style="width:100%;margin-top:9px">New canyon</button>` : ""}`,
   );
 }
 
@@ -47,6 +47,15 @@ export function turnH(t) {
   full(
     `<h2 style="color:${t.ok ? "var(--good)" : "var(--bad)"}">${t.was}: ${t.ok ? "done" : "not in time"}</h2><p>${t.ok ? "Every level thinks better of you for it." : "Every level noticed."}</p>${Q ? `<h1 style="font-size:25px;margin-top:14px">${Q.n}</h1><p>${Q.why}</p>${ticks(Q)}<p class="dim">${goalDays(Q)} days.</p>` : `<p>What is stored is stored. The rest is waiting.</p>`}<button class="go big" data-act="turned">Get to it</button>`,
   );
+}
+
+/* where it went, at the end, when it can be said out loud */
+function wentH() {
+  const d = ui.S.pitDays;
+  if (!d || !d.all) return "";
+  const share = Math.round((d.full / d.all) * 100),
+    by = d.by.indexOf(Math.max(...d.by));
+  return `<h3>Where it went</h3><p>${share > 5 ? `A pit you walked past was full ${share} days in every hundred.` : "The pits hardly ever stood full."} ${["Mostly nobody emptied them, because nobody was asked to.", "Mostly the newcomers emptied them.", "Mostly everyone took a turn, and never forgave you."][by]} ${ui.S.soil > 0.35 ? "In the fields they went where they stood. That went on the food, and the food went up the ramps." : ""} Nobody once brought any of it up at the table as the thing that was killing them.</p>`;
 }
 
 export function ending() {
@@ -101,7 +110,7 @@ export function ending() {
               "<br>",
             )}</p><p class="dim">They were right ${hit ? `${cnt(hit)} time${hit > 1 ? "s" : ""} out of ${cnt(bl.length)}` : "about none of it"}.</p>`
         : ""
-    }${
+    }${wentH()}${
       cu.length
         ? `<h3>What became custom</h3>${ui.S.hist
             .filter((h, i) => h.k && ui.S.custom[h.k] && !ui.S.hist.some((q, j) => j < i && q.k === h.k))

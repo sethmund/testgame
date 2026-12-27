@@ -1,0 +1,72 @@
+// Each level's trade. The Highlands dig iron, the Lowlands cut timber and farm, the Midlands turn both into tools.
+import { nightWork } from "./filth.js";
+import { live, pops } from "./stores.js";
+import { broke } from "./table.js";
+import { clamp } from "./util.js";
+
+/* how much of everyone's tools the Midlands can keep mended */
+const mending = (S) => {
+  const h = S.hands;
+  return clamp(
+    (h[1] * (live(S, "forge").length ? 2.8 : 1.5) * (S.turn ? 1 : 0.6) * S.m.k) / Math.max(1, h[0] + h[1] + h[2]),
+    0,
+    1,
+  );
+};
+
+/* the Lowlands have two trades and one lot of hands */
+const inWoods = (S) => S.hands[2] * [0.15, 0.35, 0.55][S.jobs.wood];
+
+export function work(S) {
+  const h = S.hands,
+    st = S.st,
+    P = pops(S);
+  const cut = inWoods(S) * 0.26 * S.m.t,
+    dug = Math.min(h[0], live(S, "mine").length * 6) * 0.062 * S.m.i;
+  st[2].t += cut;
+  st[0].i += dug;
+  for (const z of [1, 2]) {
+    const room = 70 + P[z];
+    if (st[z].t > room) st[z].t -= (st[z].t - room) * 0.05;
+  }
+  if (st[0].i > 40) st[0].i -= (st[0].i - 40) * 0.03;
+
+  const can = mending(S),
+    saved = live(S, "forge").length ? 0.6 : 1;
+  for (let z = 0; z < 3; z++) {
+    const deal = ["mh_m", "", "ml_m"][z];
+    let share = z === 1 ? 1 : Math.min(1, (S.terms[deal] || 0) * 0.5);
+    const iron = h[z] * 0.0045 * saved * share;
+    if (iron > st[1].i) {
+      if (share && deal) broke(S, deal);
+      share = 0;
+    } else st[1].i -= iron;
+    if (share && deal) S.moved[deal] = share;
+    // what tools drift toward, if this is how well they are looked after
+    S.tool[z] += (0.12 + 0.88 * share * can - S.tool[z]) * 0.018;
+  }
+  return { cut, dug };
+}
+
+export function farm(S, wet, left) {
+  const st = S.st,
+    fl = live(S, "field").length,
+    hands = S.hands[2] - inWoods(S),
+    fw = Math.min(hands, fl * 4) * (S.terms.lm_p ? 0.9 : 1),
+    // night soil is only worth something if somebody is bringing it
+    rot = live(S, "cart").length ? 1 + 0.2 * nightWork(S) : 1;
+  let grew = 0;
+  if (wet) {
+    S.crop += fw * 0.38 * S.m.f * rot * clamp(S.rain + 0.15, 0.5, 1.1);
+    if (hands > fw) grew += (hands - fw) * 0.05;
+  } else {
+    const drink = S.needW2,
+      use = Math.min(Math.max(0, st[2].w - drink * 9), fl * 0.09),
+      f = use / Math.max(0.01, fl * 0.09);
+    st[2].w -= use;
+    grew += fw * (0.03 + 0.22 * f) * S.m.f * rot;
+    S.irr = f;
+  }
+  st[2].f += grew;
+  return grew;
+}

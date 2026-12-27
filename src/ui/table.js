@@ -8,7 +8,7 @@ import { dry, legal, pairs, pk, rise, view } from "../sim/table.js";
 import { cap } from "../sim/util.js";
 import { full } from "./screens.js";
 import { ui } from "./state.js";
-import { D2, NEED, outlook, speaker } from "./words.js";
+import { NEED, outlook, speaker } from "./words.js";
 
 function voice(z, o, t) {
   const v = view(ui.S, z, o, t),
@@ -24,7 +24,9 @@ function voice(z, o, t) {
   const no = {
       w: low ? "They had water last week. How fast do they drink it?" : "That much, and we go thirsty with them.",
       i: low ? "What do they do with it all, eat it?" : "That is too much iron.",
-      t: "That is too much timber.",
+      t: "Who is meant to cut all that?",
+      m: "We would have to mend all night.",
+      p: "Half an hour there and back, for that?",
       f: "That is food off our own table.",
       k: low ? "Pour away good water, in case it rains?" : "An empty reservoir is a hard thing to look at.",
       r: low
@@ -37,6 +39,8 @@ function voice(z, o, t) {
       w: "We need more water than that.",
       i: "We want iron in it.",
       t: "We want timber in it.",
+      m: "Our tools are falling apart.",
+      p: "Tell them to stop going in the field.",
       f: "We cannot eat promises. More food.",
       k: "Leave room for the flood, or it comes to us.",
       r: "When the river comes up, open the hall.",
@@ -68,8 +72,8 @@ export function tableH() {
     o = outlook(t);
   const has = [
       `${ui.S.st[0].i | 0} iron. Reservoir ${ui.S.R | 0} of ${ui.S.cap}`,
-      `${ui.S.st[1].t | 0} timber`,
-      `${ui.S.st[2].f | 0} food, ${D2(2, "f")} days`,
+      `${ui.S.st[1].i | 0} iron, ${ui.S.st[1].t | 0} timber`,
+      `${ui.S.st[2].f | 0} food, ${ui.S.st[2].t | 0} timber`,
     ],
     stk = (z) => ((z === 2 && b === 2 && a === 0) || z ? has[z] : has[0]);
   const row = (k) => {
@@ -79,7 +83,7 @@ export function tableH() {
       cu = ui.S.custom[k],
       kp = ui.S.kept[k] || 0,
       cov =
-        NEED[q] && (q === "f" || q === "w")
+        NEED[q] && (q === "f" || q === "w" || q === "m")
           ? ["", "half of what they need", "all they need", "more than they need"][u]
           : q === "i" || q === "t"
             ? u

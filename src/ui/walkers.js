@@ -2,18 +2,18 @@
 import { B } from "../data/buildings.js";
 import { FL } from "../data/deals.js";
 import { wet } from "../sim/calendar.js";
-import { H, L, W, WATER, at, lake, riv, zone } from "../sim/land.js";
+import { H, L, W, WATER, at, lake, lakeV, riv, zone } from "../sim/land.js";
 import { live } from "../sim/stores.js";
 import { far } from "../sim/util.js";
 import { ui } from "./state.js";
 
 const side = (x, y) => (x < riv(y) ? -1 : 1);
 
-const BRX = [[13.5], [41.5], [64, 71.5]];
+const BRX = [[13.5], [37.5], [52.5, 64, 71.5]];
 
 const RAMP = [
-  [38.5, 35, 39.8],
-  [13.5, 45.5, 51.8],
+  [38.5, 34.5, 38.2],
+  [17.5, 38, 43],
 ];
 
 function route(a, b) {
@@ -105,16 +105,11 @@ function goal(p) {
     const sites = ui.S.b.filter((b) => b.work > 0 && b.z === p.z);
     if (r < 0.3 && sites.length) return out(near(sites));
     if (r < 0.7) {
+      if (p.z === 2 && r > 0.3 + [0.34, 0.26, 0.18][ui.S.jobs.wood]) {
+        const t = near(L.trees.filter((t) => !ui.S.cut.includes(t.id) && zone(t.x, t.y) === 2));
+        if (t) return { x: t.x + 0.7, y: t.y + 0.1, busy: 1 };
+      }
       if (p.z === 1) {
-        if (r < 0.5) {
-          const t = near(L.trees.filter((t) => !ui.S.cut.includes(t.id) && zone(t.x, t.y) === 1));
-          if (t)
-            return {
-              x: t.x + 0.7,
-              y: t.y + 0.1,
-              busy: 1,
-            };
-        }
         return (
           out(near(ui.S.b.filter((b) => ["saw", "kiln", "forge", "engine"].includes(b.k) && !(b.work > 0)))) || {
             x: h.x,
@@ -135,8 +130,7 @@ function goal(p) {
     if (r < 0.8) {
       const b = near(
         ui.S.b.filter(
-          (b) =>
-            ["well", "privy", "hall", "sick", "wash", "cist", "gran"].includes(b.k) && !(b.work > 0) && b.z === p.z,
+          (b) => ["well", "pit", "hall", "sick", "wash", "cist", "gran"].includes(b.k) && !(b.work > 0) && b.z === p.z,
         ),
       );
       if (b) return out(b);
@@ -154,7 +148,7 @@ function goal(p) {
   };
 }
 
-const dryAt = (x, y) => at(x, y) !== WATER && !lake(x, y, 1);
+const dryAt = (x, y) => at(x, y) !== WATER && !lake(x, y, lakeV(ui.S.cap));
 
 const inB = (q) => q && q.x > 0 && q.x < W && q.y > 0 && q.y < H;
 

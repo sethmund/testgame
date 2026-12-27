@@ -2,11 +2,11 @@
 import { B } from "../data/buildings.js";
 import { THE } from "../data/levels.js";
 import { year } from "./calendar.js";
-import { BRIDGE, FALL, H, L, MARSH, ROAD, ROCK, SANDS, W, WATER, at, hi, lake, zone } from "./land.js";
+import { BRIDGE, FALL, H, L, MARSH, ROAD, ROCK, SANDS, W, WATER, at, hi, lake, lakeV, stone, zone } from "./land.js";
 import { settleHomes } from "./people.js";
 import { live } from "./stores.js";
 import { T, say } from "./trust.js";
-import { cap } from "./util.js";
+import { and, cap } from "./util.js";
 
 export function bad(S, k, x, y) {
   const d = B[k],
@@ -26,11 +26,11 @@ export function bad(S, k, x, y) {
       t = at(X, Y);
     if (t === BRIDGE || t === ROAD) return "Leave the road clear";
     if (t === WATER || t === FALL) return "That is the river";
-    if (lake(X, Y, 1.05)) return "The reservoir comes up this far";
+    if (lake(X, Y, lakeV(S.cap) + 0.03)) return "The reservoir comes up this far";
     if (t === MARSH) return "That is marsh";
     if (t === SANDS) return "Nothing holds in that sand";
     if (t === ROCK) return "That is the desert, up top";
-    if (hi(X, Y) >= 8) return "That is rock";
+    if (hi(X, Y) >= 8 || (stone(X, Y) && k !== "terr" && k !== "mine")) return "That is bare rock";
   }
   if (d.water) {
     let ok = 0;
@@ -45,8 +45,15 @@ export function bad(S, k, x, y) {
 
 export const lvOf = (k, x, y) => (B[k].z != null ? B[k].z : zone(x, y));
 
+/* what the water would cover if the dam went up one more course */
+export const drowns = (S) => {
+  const v = lakeV(S.cap + 75);
+  return S.b.filter((b) => b.z === 0 && !B[b.k].no && lake(b.x, b.y, v));
+};
+
 export const cant = (S, k, z) => {
   const d = B[k];
+  if (k === "dam" && S.cap >= 465) return "The water is up to the walls";
   return year(S) < d.y - (S.ahead || 0)
     ? "Not yet"
     : d.need && !live(S, d.need).length
@@ -67,10 +74,26 @@ export function build(S, k, x, y, free) {
     S.st[z].i -= d.i || 0;
   }
   if (k === "dam") {
+    const lost = drowns(S);
     S.cap += 75;
     S.dams++;
     T(S, 2, -2);
-    say(S, "The wall is higher. The Lowlands counted the courses.");
+    T(S, 0, -2 - 3 * lost.length);
+    for (const b of lost) {
+      S.b.splice(S.b.indexOf(b), 1);
+      S.st[0].t += Math.floor(B[b.k].t / 2);
+    }
+    settleHomes(S);
+    say(
+      S,
+      lost.length
+        ? `The wall is higher. ${and(lost.map((b) => "a " + B[b.k].n.toLowerCase()))} went under in the Highlands.`.replace(
+            /\. a /,
+            ". A ",
+          )
+        : "The wall is higher. The Lowlands counted the courses.",
+      lost.length ? "bad" : "",
+    );
     return {
       k,
     };
@@ -85,6 +108,8 @@ export function build(S, k, x, y, free) {
     all: 7,
   };
   S.b.push(b);
+  // everybody agrees there should be one. Nobody agrees where
+  if (k === "pit" && !free) T(S, z, -1.5);
   for (const t of L.trees) if (!S.cut.includes(t.id) && Math.hypot(t.x - x, t.y - y) < d.s + 1) S.cut.push(t.id);
   return b;
 }

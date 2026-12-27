@@ -987,12 +987,12 @@ const B = {
     beds: 6,
     d: "Six beds.",
   },
-  privy: {
-    n: "Privy",
+  pit: {
+    n: "Pit",
     s: 0.8,
     t: 4,
     y: 1,
-    d: "Keeps the filth of 12 people out of the street.",
+    d: "A hole with a hut on it, for twelve people. It fills up. Nobody wants it next to them.",
   },
   cist: {
     n: "Cistern",
@@ -1033,7 +1033,7 @@ const B = {
     t: 6,
     z: 0,
     y: 1,
-    d: "A little food of their own, if they spare the water.",
+    d: "A little food of their own, cut into bare rock, if they spare the water.",
   },
   dam: {
     n: "Raise the dam",
@@ -1042,7 +1042,7 @@ const B = {
     i: 6,
     z: 0,
     y: 2,
-    d: "The reservoir holds 75 more. Whoever lives below it sleeps a little worse.",
+    d: "The reservoir holds 75 more, and takes the ground to do it.",
   },
   hall: {
     n: "High hall",
@@ -1061,7 +1061,7 @@ const B = {
     z: 1,
     y: 1,
     water: 1,
-    d: "Half as much timber again, while there is water to turn it.",
+    d: "Every load of Lowland timber goes half again as far, while there is water to turn it.",
   },
   kiln: {
     n: "Kiln",
@@ -1090,7 +1090,7 @@ const B = {
     z: 1,
     y: 4,
     water: 1,
-    d: "Every level's tools last twice as long.",
+    d: "They can mend for twice as many people, with less iron.",
   },
   drain: {
     n: "Drains",
@@ -1152,7 +1152,7 @@ const B = {
     i: 1,
     z: 2,
     y: 3,
-    d: "Rots waste down for the fields. More food, and a little more risk.",
+    d: "What comes out of the pits goes on the fields, if anybody is emptying them.",
   },
   pond: {
     n: "Settling ponds",
@@ -1302,7 +1302,7 @@ const ui = {
 
 const $ = (id) => document.getElementById(id);
 
-const KEY = "hearth-canyon-6";
+const KEY = "hearth-canyon-7";
 
 const cv = $("view");
 
@@ -1971,16 +1971,19 @@ const END = CAL[YEARS * 2 - 1].s + CAL[YEARS * 2 - 1].n;
 const FL = {
   hm_w: [0, 1, "w", "Water down the sluice", "d"],
   hm_i: [0, 1, "i", "Iron"],
-  mh_t: [1, 0, "t", "Timber"],
+  mh_m: [1, 0, "m", "Tools, and mending them"],
   hl_w: [0, 2, "w", "Water down the sluice", "d"],
   hl_i: [0, 2, "i", "Iron"],
   hl_k: [0, 2, "k", "Keep the reservoir low for the flood", "w", 1],
   hl_r: [0, 2, "r", "Open the high hall when it floods", "w", 1],
   lh_f: [2, 0, "f", "Food"],
-  ml_t: [1, 2, "t", "Timber"],
+  lh_t: [2, 0, "t", "Timber"],
+  ml_m: [1, 2, "m", "Tools, and mending them"],
   ml_c: [1, 2, "c", "Keep their waste out of the river", "", 1],
   lm_f: [2, 1, "f", "Food"],
+  lm_t: [2, 1, "t", "Timber"],
   lm_h: [2, 1, "h", "Take in families they have no beds for", "", 1],
+  lm_p: [2, 1, "p", "Walk back from the field to go", "", 1],
 };
 
 const PAIR = [
@@ -1998,8 +2001,11 @@ const cst = [0, 1, 2.1, 3.4];
 const CUST = {
   hm_i: "Iron goes down to the Midlands. It is custom.",
   hl_i: "Iron goes down to the Lowlands. It is custom.",
-  mh_t: "Timber goes up the hill. It is custom.",
-  ml_t: "Timber goes down to the Lowlands. It is custom.",
+  mh_m: "The Midlands mend for the Highlands. It is custom.",
+  ml_m: "The Midlands mend for the Lowlands. It is custom.",
+  lh_t: "Timber goes up the hill. It is custom.",
+  lm_t: "Timber goes up to the wheels. It is custom.",
+  lm_p: "Nobody goes in the field. It is custom, and nobody can say why.",
   hl_w: "The sluice opens for the Lowlands by the calendar. The Highlands no longer think of it as a favor.",
   hm_w: "Water runs to the Midlands in the dry. It is custom.",
   lh_f: "The first cart always goes up the hill. It is custom.",
@@ -2214,7 +2220,7 @@ function witness(S, p, d, v) {
 
 function moods(S, P, sickn) {
   for (let z = 0; z < 3; z++) {
-    let g = (47 - S.tr[z]) * 0.0045;
+    let g = (51 - S.tr[z]) * 0.0045;
     if (S.hz[z] > 0.1) g -= 0.5 * S.hz[z];
     if (S.th[z] > 0.1) g -= 0.65 * S.th[z];
     g -= Math.min(0.2, (sickn[z] / Math.max(6, P[z])) * 0.8);
@@ -2247,6 +2253,8 @@ const needF = (S, z) => {
   return n;
 };
 
+const pops = (S) => at3((z) => pop(S, z));
+
 const needW = (S, z) => pop(S, z) * 0.05 * (belief(S, z) === 0 ? 1.15 : 1) + live(S, "wash", z).length * 0.3;
 
 const days = (S, z, g) =>
@@ -2256,7 +2264,7 @@ const days = (S, z, g) =>
       ? (z ? S.st[z].w : S.R) / Math.max(0.05, needW(S, z))
       : S.st[z][g];
 
-const capW = (S, z) => 8 + pop(S, z) * 0.35 + live(S, "cist", z).length * 14;
+const capW = (S, z) => 8 + pop(S, z) * 0.5 + live(S, "cist", z).length * 14;
 
 const capF = (S, z) => [18, 22, 50][z] + live(S, "gran", z).length * 45;
 
@@ -2277,7 +2285,7 @@ const step = (S, k, u) => {
         : g === "i"
           ? 0.06 + pop(S, b) * 0.0022
           : g === "t"
-            ? 0.16 + pop(S, b) * 0.004
+            ? 0.2 + pop(S, b) * 0.005
             : 0)
   );
 };
@@ -2515,6 +2523,7 @@ function pull(S) {
   const dead = S.dead.filter((x) => x.k !== "age" && x.y >= year(S)).length;
   if (dead) v += add("They hear people die here", -Math.min(1.3, dead * 0.12));
   if (g) v += add(`Gatekeepers in ${g} of the three levels`, -0.35 * g);
+  if (S.jobs.night === 1) v += add("They hear what newcomers are put to doing here", -1);
   if (S.fame) v += add("They heard what you did", S.fame * 0.5);
   return {
     rate: S.day < 40 ? 0 : clamp(v, 0, 5),
@@ -2648,6 +2657,85 @@ function back(S) {
 // Choices that come once, and what each road does.
 
 const REQ = {
+  night: {
+    z: 1,
+    y: 2,
+    big: "Nobody will sit next to them",
+    q: "We empty your pits. We eat by ourselves and our children play by themselves. Tonight nobody is emptying anything.",
+    w: (S) => S.jobs.night === 1 && S.ppl.filter((p) => p.from === 3).length > 2,
+    o: [
+      [
+        "Then everyone takes a turn",
+        "Highlands too. They will bring it up at every table from now on.",
+        {
+          t: [-8, -3, -1],
+          x: (S) => {
+            S.jobs.night = 2;
+          },
+        },
+      ],
+      [
+        "Give them the best house in the Midlands",
+        "They go back to work. The people who had the house do not forget it.",
+        {
+          t: [0, -8, 1],
+          x: (S) => {
+            S.fame = (S.fame || 0) + 0.6;
+          },
+        },
+      ],
+      [
+        "Let the pits fill",
+        "It is only a smell.",
+        {
+          t: [2, 1, -2],
+          x: (S) => {
+            S.jobs.night = 0;
+          },
+        },
+      ],
+    ],
+  },
+  rows: {
+    z: 2,
+    y: 2,
+    big: "Half an hour there and back",
+    q: "The pit is by the houses. The field is not. So we go where we are standing, same as our mothers did. Somebody in the Midlands has found out and is making a face about it.",
+    o: [
+      [
+        "Dig pits at the ends of the fields",
+        "It costs ground and 12 timber, and a week of the season. The Lowlands think it is a strange thing to spend it on.",
+        {
+          r: [2, "t", -12],
+          t: [0, 3, -4],
+          m: {
+            f: 0.95,
+            soil: 0.3,
+          },
+        },
+      ],
+      [
+        "The harvest will not wait",
+        "Nobody loses the half hour.",
+        {
+          t: [1, -2, 5],
+          m: {
+            f: 1.05,
+          },
+        },
+      ],
+      [
+        "Tell the Midlands to wash their food",
+        "Some of them will.",
+        {
+          t: [0, -4, 2],
+          m: {
+            soil: 0.8,
+          },
+        },
+      ],
+    ],
+  },
   spring: {
     z: 2,
     y: 3,
@@ -2780,18 +2868,18 @@ const REQ = {
           m: {
             i: 2,
           },
-          at: ["engine", 25, 22],
+          at: ["engine", 24, 19],
         },
       ],
       [
-        "In the Midlands, on the saws",
-        "Half as much timber again, wet or dry.",
+        "In the Midlands, on the hammers",
+        "They can mend for half as many people again.",
         {
           t: [-4, 9, -4],
           m: {
-            t: 1.5,
+            k: 1.5,
           },
-          at: ["engine", 24, 38],
+          at: ["engine", 27, 36],
         },
       ],
       [
@@ -2906,10 +2994,10 @@ const REQ = {
       ],
       [
         "Shore it up with timber",
-        "26 timber, out of the Midlands' yard.",
+        "26 timber, out of the Lowlands' yard.",
         {
-          r: [1, "t", -26],
-          t: [-1, -6, 4],
+          r: [2, "t", -26],
+          t: [-1, 1, -2],
         },
       ],
       [
@@ -3041,12 +3129,9 @@ const GOALS = [
     why: "Every dry season leaves more behind than the last one. The rain does not make it go away. It makes it go somewhere.",
     g: (S) => [
       [
-        "Privies for everyone",
-        at3((z) => live(S, "privy", z).length * 12 >= pop(S, z)).every(Boolean),
-        at3((z) => (pop(S, z) > live(S, "privy", z).length * 12 ? NM[z] : ""))
-          .filter(Boolean)
-          .join(", ") + " short",
-        "privy",
+        "You can cross the Midlands without holding your nose",
+        S.muck[1] < 0.35,
+        S.muck[1] > 0.6 ? "You can smell it from the bridge" : S.muck[1] > 0.35 ? "Not yet" : "You can",
       ],
       [
         "Drains, or a night cart",
@@ -3124,19 +3209,15 @@ const SANDS = 13;
 
 const riv = (y) => 37.5 - 0.33 * y + 1.6 * Math.sin(y * 0.16) + 0.6 * Math.sin(y * 0.41 + 1);
 
-const half = (y) => (y < 30 ? 1.05 : y < 51 ? 1.4 : y < 72 ? 1.9 : 1.9 + (y - 72) * 0.3);
+const half = (y) => (y < 30 ? 1.05 : y < 41 ? 1.4 : y < 72 ? 1.9 : 1.9 + (y - 72) * 0.3);
 
 /* the land falls from the north-east corner to the south-west: three floors cut into a dead plateau */
 const slope = (x, y) => y - 0.5 * (x - 23) + 1.2 * Math.sin(x * 0.3) + 0.4 * Math.sin(x * 0.8);
 
 const zone = (x, y) => {
   const u = slope(x, y);
-  return u < 27 ? 0 : u < 51 ? 1 : 2;
+  return u < 27 ? 0 : u < 41 ? 1 : 2;
 };
-
-const zn = (o) => zone(o.x, o.y);
-
-const RIVY = [16, 40, 63];
 
 const smooth = (a, b, v) => {
   v = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -3159,24 +3240,29 @@ const soft = (x, y) => {
   );
 };
 
+/* bare rock standing up out of the floor: x, y, half width, half height */
 const CRAGS = [
-  [15.5, 31.5, 2.3, 1.5],
-  [21, 36.4, 1.5, 1],
-  [29.6, 46.2, 2, 1.2],
-  [33.4, 45, 1.6, 1.1],
-  [17.4, 44.6, 1.6, 1],
-  [11.6, 37, 1.7, 1.2],
-  [42.6, 21, 1.6, 1.2],
-  [23, 11.6, 1.6, 1],
-  [33, 37.2, 1.4, 0.9],
+  [18.5, 13.6, 2.6, 1.5],
+  [25.6, 9.6, 2.1, 1.2],
+  [42.4, 15.5, 1.8, 1.3],
+  [42.6, 23.5, 1.7, 1.4],
+  [14.6, 21.6, 1.9, 1.5],
+  [30.4, 8.6, 1.3, 0.9],
+  [18.2, 26.4, 1.7, 1],
+  [41.8, 30, 1.6, 1.1],
+  [9.6, 28.4, 1.6, 1.1],
+  [30.6, 41.6, 1.5, 0.9],
+  [38.6, 47.6, 1.8, 1.1],
+  [5.4, 45.2, 1.6, 1],
+  [36.8, 55.4, 1.5, 1],
 ];
 
 const lev = (x, y) => {
   const u = slope(x, y),
-    k = u < 27 ? 0 : u < 51 ? 1 : 2,
+    k = u < 27 ? 0 : u < 41 ? 1 : 2,
     d = Math.abs(x - riv(y)),
     rag = 1.5 * Math.sin(y * 0.28 + (x < riv(y) ? 0 : 2)) + 0.5 * Math.sin(y * 0.8 + x * 0.2),
-    w = (k === 0 ? 20 : k === 1 ? 21.5 : 22.5 + (u - 51) * 3) + rag;
+    w = (k === 0 ? 20 : k === 1 ? 21.5 : 22.5 + (u - 41) * 1.6) + rag;
   if (d > w || (k === 0 && y < 6 + 0.9 * Math.sin(x * 0.4) + 0.3 * Math.sin(x * 1.1))) return 4;
   for (const [a, b, p, q] of CRAGS)
     if (((x - a) / p) ** 2 + ((y - b) / q) ** 2 + 0.35 * Math.sin(x * 2.7 + y * 2) < 1) return 3.4 - k;
@@ -3203,7 +3289,13 @@ const damp = (x, y) =>
 const arid = (x, y) =>
   zone(x, y) < 2
     ? 0
-    : smooth(24, 42, Math.abs(x - riv(y)) - Math.max(0, 66 - y) * 0.25 + (soft(x * 0.4 + 9, y * 0.4) - 0.5) * 8);
+    : smooth(27, 46, Math.abs(x - riv(y)) - Math.max(0, 66 - y) * 0.25 + (soft(x * 0.4 + 9, y * 0.4) - 0.5) * 8);
+
+/* bare rock, where nothing can be dug in: most of the Highlands, some of the Midlands, none of the Lowlands */
+const stone = (x, y) => {
+  const k = zone(x, y);
+  return k < 2 && soft(x * 0.3 + 11, y * 0.3 + 4) + (soft(x * 1.3, y * 1.3) - 0.5) * 0.2 > (k ? 0.6 : 0.46);
+};
 
 const L = (() => {
   const t = new Uint8Array(W * H),
@@ -3260,14 +3352,21 @@ const L = (() => {
     road(33, y);
     road(34, y);
   }
-  for (let x = 13; x < 35; x++) {
-    road(x, 63);
-    road(x, 64);
-  }
-  for (let y = 41; y < 63; y++) road(13, y);
-  for (let x = 13; x < 39; x++) road(x, 41);
-  for (let y = 13; y < 42; y++) road(38, y);
-  for (let x = 24; x < 39; x++) road(x, 13);
+  const across = (y, a, b) => {
+      for (let x = a; x <= b; x++) road(x, y);
+    },
+    down = (x, a, b) => {
+      for (let y = a; y <= b; y++) road(x, y);
+    };
+  // the road in from the gate, over the river and up two ramps to the Highlands
+  across(63, 13, 34);
+  across(64, 13, 34);
+  down(13, 52, 63);
+  across(52, 13, 32);
+  down(17, 37, 52);
+  across(37, 17, 38);
+  down(38, 13, 37);
+  across(13, 27, 38);
   for (let x = 0; x < W; x++) if (t[I(x, 71)] === WATER) t[I(x, 71)] = BRIDGE;
   const nearRoad = (i) => [0, 1, -1, W, 2 * W].some((o) => t[i + o] === ROAD);
   for (let y = 2; y < H; y++)
@@ -3289,7 +3388,7 @@ const L = (() => {
         continue;
       }
       if (h[i] === 8) {
-        if (a < 0.55 && k === 1)
+        if (a < (k === 1 ? 0.1 : 0.4) && k > 0)
           trees.push({
             id: trees.length,
             x: X,
@@ -3309,13 +3408,15 @@ const L = (() => {
       }
       if (t[i] !== GRASS) continue;
       const dry = arid(X, Y),
-        wet = damp(X, Y);
-      if (k === 1 ? a < 0.42 : k === 0 ? a < 0.05 : a < 0.035 * (1 - dry))
+        wet = damp(X, Y),
+        // the woods are in the Lowlands, in stands away from the river. The Midlands cut theirs down long ago
+        wood = smooth(0.42, 0.66, soft(X * 0.17 + 5, Y * 0.17)) * smooth(5, 9, Math.abs(X - riv(Y)));
+      if (k === 1 ? a < 0.012 : k === 0 ? a < 0.045 : a < (0.03 + 0.5 * wood) * (1 - dry) * (1 - wet))
         trees.push({
           id: trees.length,
           x: X,
           y: Y,
-          v: k === 0 ? 2 : k === 1 ? (v < 0.7 ? 2 : 0) : 1,
+          v: k < 2 ? 2 : v < 0.35 ? 0 : 1,
         });
       else if (k === 0 && a < 0.13)
         bushes.push({
@@ -3323,7 +3424,13 @@ const L = (() => {
           y: Y,
           r: v < 0.5,
         });
-      else if (k < 2 && a > (k ? 0.9 : 0.86))
+      else if (k === 1 && a < 0.12)
+        junk.push({
+          k: "stump",
+          x: X,
+          y: Y,
+        });
+      else if (k < 2 && a > (k ? 0.93 : 0.86))
         junk.push({
           k: "rock" + ((v * 3) | 0),
           x: X,
@@ -3364,14 +3471,17 @@ const at = (x, y) => (inside(x | 0, y | 0) ? L.t[(y | 0) * W + (x | 0)] : ROCK);
 
 const hi = (x, y) => (inside(x | 0, y | 0) ? L.h[(y | 0) * W + (x | 0)] : 9);
 
+/* how far up the floor the water comes when the dam is this high and the reservoir is full */
+const lakeV = (cap) => 0.38 + 0.62 * Math.min(1, (cap - 90) / 375);
+
+/* is this spot under water? v is how far up the water is: 0 empty, 1 the highest it can ever be */
 const lake = (x, y, v) => {
-  const top = 29.6 - 3 - 9.5 * v;
+  const top = 26.6 - 12 * v;
   if (y < top || y > 29.6 || lev(x, y) !== 3) return false;
-  const q = (y - top) / (29.6 - top);
-  return (
-    Math.abs(x - riv(y) + 0.6) <
-    0.8 + (1.4 + 4.4 * v) * Math.sin(Math.min(1, q * 1.15) * 1.9) + 0.35 * Math.sin(y * 2.3 + (x > riv(y) ? 2 : 0))
-  );
+  const q = (y - top) / (29.6 - top),
+    d = x - riv(y),
+    wide = (1.2 + 8 * v) * Math.sin(Math.min(1, q * 1.15) * 1.9) + 0.35 * Math.sin(y * 2.3 + (d > 0 ? 2 : 0));
+  return d > 0 ? d < 0.8 + wide * 0.72 && x < 37.4 : -d < 0.8 + wide * 1.05;
 };
 
 /* sim/building.js */
@@ -3395,11 +3505,11 @@ function bad(S, k, x, y) {
       t = at(X, Y);
     if (t === BRIDGE || t === ROAD) return "Leave the road clear";
     if (t === WATER || t === FALL) return "That is the river";
-    if (lake(X, Y, 1.05)) return "The reservoir comes up this far";
+    if (lake(X, Y, lakeV(S.cap) + 0.03)) return "The reservoir comes up this far";
     if (t === MARSH) return "That is marsh";
     if (t === SANDS) return "Nothing holds in that sand";
     if (t === ROCK) return "That is the desert, up top";
-    if (hi(X, Y) >= 8) return "That is rock";
+    if (hi(X, Y) >= 8 || (stone(X, Y) && k !== "terr" && k !== "mine")) return "That is bare rock";
   }
   if (d.water) {
     let ok = 0;
@@ -3414,8 +3524,15 @@ function bad(S, k, x, y) {
 
 const lvOf = (k, x, y) => (B[k].z != null ? B[k].z : zone(x, y));
 
+/* what the water would cover if the dam went up one more course */
+const drowns = (S) => {
+  const v = lakeV(S.cap + 75);
+  return S.b.filter((b) => b.z === 0 && !B[b.k].no && lake(b.x, b.y, v));
+};
+
 const cant = (S, k, z) => {
   const d = B[k];
+  if (k === "dam" && S.cap >= 465) return "The water is up to the walls";
   return year(S) < d.y - (S.ahead || 0)
     ? "Not yet"
     : d.need && !live(S, d.need).length
@@ -3436,10 +3553,26 @@ function build(S, k, x, y, free) {
     S.st[z].i -= d.i || 0;
   }
   if (k === "dam") {
+    const lost = drowns(S);
     S.cap += 75;
     S.dams++;
     T(S, 2, -2);
-    say(S, "The wall is higher. The Lowlands counted the courses.");
+    T(S, 0, -2 - 3 * lost.length);
+    for (const b of lost) {
+      S.b.splice(S.b.indexOf(b), 1);
+      S.st[0].t += Math.floor(B[b.k].t / 2);
+    }
+    settleHomes(S);
+    say(
+      S,
+      lost.length
+        ? `The wall is higher. ${and(lost.map((b) => "a " + B[b.k].n.toLowerCase()))} went under in the Highlands.`.replace(
+            /\. a /,
+            ". A ",
+          )
+        : "The wall is higher. The Lowlands counted the courses.",
+      lost.length ? "bad" : "",
+    );
     return {
       k,
     };
@@ -3454,6 +3587,8 @@ function build(S, k, x, y, free) {
     all: 7,
   };
   S.b.push(b);
+  // everybody agrees there should be one. Nobody agrees where
+  if (k === "pit" && !free) T(S, z, -1.5);
   for (const t of L.trees) if (!S.cut.includes(t.id) && Math.hypot(t.x - x, t.y - y) < d.s + 1) S.cut.push(t.id);
   return b;
 }
@@ -3562,7 +3697,10 @@ function want(S, z, g, k) {
   if (g === "f") return z === 2 ? 0.3 : d < 10 ? 3 : d < 22 ? 2.4 : d < 45 ? 1.6 : 0.8;
   if (g === "w") return w ? 0 : d < 8 ? 3.2 : d < 20 ? 2.6 : 1.9;
   if (g === "i") return z === 0 ? 0 : S.st[z].i < 1.5 ? 2.4 : S.st[z].i < 8 ? 1.5 : 0.6;
-  if (g === "t") return z === 1 ? 0 : S.st[z].t < 10 ? 1.7 : S.st[z].t < 28 ? 1.1 : 0.5;
+  if (g === "t") return z === 2 ? 0 : S.st[z].t < 10 ? 1.8 : S.st[z].t < 28 ? 1.2 : 0.5;
+  if (g === "m") return S.tool[z] < 0.4 ? 2 : S.tool[z] < 0.7 ? 1.5 : 1.15;
+  // they only ask if they already think dirt is the trouble. Nobody asks because of what it does
+  if (g === "p") return belief(S, z) === 0 ? 1.2 : 0.15;
   if (g === "k") return w ? 1.2 + Math.min(1.6, (S.lastFlood || 0) * 1.6) : 0;
   if (g === "r") return w && live(S, "hall").length ? 1.4 + Math.min(1.4, (S.lastFlood || 0) * 1.4) : 0;
   if (g === "c") return 0.9 + S.foul[2] * 2.2;
@@ -3580,7 +3718,9 @@ function hurt(S, z, g) {
     return (S.R / S.cap < 0.3 ? 1.9 : left < 2.5 ? 1.35 : 0.8) * far;
   }
   if (g === "i") return (S.st[0].i < 4 ? 1.7 : S.st[0].i < 14 ? 0.9 : 0.45) * (1.6 - S.aware / 85);
-  if (g === "t") return S.st[1].t < 14 ? 1.5 : S.st[1].t < 45 ? 0.8 : 0.4;
+  if (g === "t") return S.st[2].t < 14 ? 1.5 : S.st[2].t < 45 ? 0.8 : 0.4;
+  if (g === "m") return S.st[1].i < 2 ? 1.5 : 0.7;
+  if (g === "p") return 1.3;
   if (g === "k") return 0.9 * (1.7 - S.aware / 90);
   if (g === "r") return 1.7 * (1.7 - S.aware / 80);
   if (g === "c") return 0.9 + S.muck[1] * 1.3;
@@ -3865,7 +4005,8 @@ function broke(S, k) {
         S.shutAt = S.ci;
         say(S, `The Highlands have shut the sluice. There is still ${S.R | 0} behind it.`, "bad");
       }
-    } else say(S, `${cap(THE[a])} have stopped sending ${G[FL[k][2]]} to ${THE[b]}. There is none to send.`, "bad");
+    } else if (FL[k][2] === "m") say(S, "The Midlands have no iron left to mend anything with.", "bad");
+    else say(S, `${cap(THE[a])} have stopped sending ${G[FL[k][2]]} to ${THE[b]}. There is none to send.`, "bad");
   }
 }
 
@@ -4014,6 +4155,136 @@ const DO = {
   },
 };
 
+/* sim/filth.js */
+// Where it goes. A pit is only a hole: it holds a while, then somebody has to empty it, and nobody wants to be them.
+
+/* one pit takes twelve people, and twelve people fill it in about eight weeks */
+const HOLDS = 12;
+const FULL = 660;
+
+/* who empties the pits: 0 nobody, 1 whoever came last, 2 everyone in turn */
+const nightmen = (S) => S.ppl.filter((p) => p.from === 3 && grown(p) && !p.held && !(p.ill && p.ill.up));
+
+const nightWork = (S) =>
+  S.jobs.night === 2
+    ? 1
+    : S.jobs.night === 1
+      ? clamp(nightmen(S).length / Math.max(1, live(S, "pit").length), 0, 1)
+      : 0;
+
+const fieldHands = (S) => Math.min(S.hands[2] || 0, live(S, "field").length * 4);
+
+function filth(S, clean, wet, seasonDay) {
+  const P = [0, 1, 2].map((z) => pop(S, z)),
+    keep = S.terms.ml_c && !S.fail.ml_c,
+    carted = live(S, "cart").length > 0,
+    work = nightWork(S),
+    wells = live(S, "well");
+  let river = 0;
+
+  S.pitDays = S.pitDays || { all: 0, full: 0, by: [0, 0, 0] };
+  S.pitDays.by[S.jobs.night]++;
+
+  for (let z = 0; z < 3; z++) {
+    const pits = live(S, "pit", z),
+      // nobody walks back from the field for this
+      out = z === 2 && !S.terms.lm_p ? fieldHands(S) * 0.7 : 0,
+      home = Math.max(0, P[z] - out),
+      open = pits.filter((b) => (b.fill || 0) < 1),
+      caught = Math.min(home, open.length * HOLDS);
+    for (const b of open) b.fill = (b.fill || 0) + caught / open.length / FULL;
+    let spill = 0;
+    for (const b of pits) {
+      if (work) {
+        const v = Math.min(b.fill || 0, 0.035 * work);
+        b.fill -= v;
+        // out of the hole is not gone. It is somewhere else
+        if (carted) S.soil = Math.min(1, S.soil + v * 0.05);
+        else if (z === 1 && !keep) river += v * 0.35;
+        else if (z === 2) river += v * 0.12;
+      }
+      S.pitDays.all++;
+      if (b.fill >= 1) {
+        S.pitDays.full++;
+        if (!b.told) {
+          b.told = 1;
+          say(
+            S,
+            [
+              "A pit in the Highlands is full.",
+              "A pit in the Midlands is full. They are using the alley.",
+              "A pit in the Lowlands is full. They are using the ditch.",
+            ][z],
+            (S.toldPit = (S.toldPit || 0) + 1) > 5 ? "quiet" : "bad",
+          );
+        }
+      } else if (b.fill < 0.6) b.told = 0;
+      // the first rain lifts whatever is in it
+      if (wet && seasonDay < 5 && b.fill > 0.5) {
+        const v = b.fill * 0.09;
+        b.fill -= v;
+        spill += v;
+      }
+      // and the ground is not a wall
+      if (z === 2 && b.fill > 0.35)
+        for (const w of wells) if (Math.hypot(w.x - b.x, w.y - b.y) < 6) river += b.fill * 0.004;
+    }
+    const loose = home - caught + caught * 0.12;
+    S.muck[z] = clamp(
+      S.muck[z] +
+        loose * 0.00125 * [0.6, 1.25, 0.6][z] * S.m.muck * (beds(S, z) < P[z] ? 1.25 : 1) +
+        spill * 0.35 -
+        clean[z] * 0.006 -
+        (belief(S, z) === 2 ? 0.002 : 0) -
+        (z === 1 && live(S, "drain").length ? 0.008 : 0) -
+        (z === 0 ? 0.002 : 0),
+      0,
+      1,
+    );
+    river += spill * (z === 1 ? 0.5 : 0.25);
+  }
+
+  // the fields. It is on the hands, and then it is on the food, and the food goes to every level
+  const inField = S.terms.lm_p ? 0 : fieldHands(S) * 0.7;
+  S.soil = clamp(S.soil + inField * 0.0016 * S.m.soil - (wet ? 0.009 : 0.005), 0, 1);
+
+  // nobody thanks you for this
+  if (S.jobs.night === 2) {
+    T(S, 0, -0.045);
+    T(S, 1, -0.012);
+    T(S, 2, -0.012);
+  }
+
+  // the ones who came last become the town, and they remember what they were put to
+  if (S.jobs.night === 1)
+    for (let z = 0; z < 3; z++) T(S, z, (-0.13 * nightmen(S).filter((p) => p.z === z).length) / Math.max(1, P[z]));
+
+  // the river takes the rest, and the river goes to the Lowlands
+  if (wet && seasonDay < 6) {
+    const wash = S.muck[1] * 0.3;
+    if (!keep) {
+      S.muck[1] -= wash;
+      river += wash * 1.15;
+    }
+    S.muck[2] *= 0.93;
+    river += S.muck[2] * 0.05;
+  }
+  if (wet && live(S, "drain").length) river += (keep ? 0.004 : 0.016) * Math.min(1, P[1] / 20);
+  if (wet && !keep) river += P[1] * 0.00035;
+  S.foul[2] = clamp(
+    S.foul[2] +
+      river * (live(S, "out").length ? 0.3 : 1) +
+      (S.flood > S.day ? 0.035 * (0.4 + S.muck[2]) : 0) -
+      (wet ? 0.022 : 0.012) -
+      live(S, "pond").length * 0.02 -
+      (S.spring ? 0.04 : 0),
+    0,
+    1,
+  );
+  S.foul[1] = clamp(S.foul[1] + S.muck[1] * 0.022 - (wet ? 0.025 : 0.012), 0, 1);
+  S.foul[0] = clamp(S.muck[0] * 0.15, 0, 1);
+}
+
 /* sim/illness.js */
 // Who falls ill, from what, and how it ends.
 
@@ -4044,6 +4315,8 @@ function risk(S, d, p, c) {
     all = c.all,
     crowd = c.crowd[z];
   let r = 0;
+  // Lowland food goes to every level, and so does whatever is on it
+  const eats = z === 2 || S.moved[z ? "lm_f" : "lh_f"] ? S.soil : 0;
   switch (d.k) {
     case "glass":
       r = w ? 0.05 * S.foul[z] * (c.d < 18 ? 1.6 : 0.6) : 0.006 * S.foul[z];
@@ -4052,6 +4325,7 @@ function risk(S, d, p, c) {
       r = w
         ? 0.012 * S.muck[z] + (S.flood > S.day && z === 2 ? 0.014 : 0) + 0.003 * inz * S.muck[z]
         : 0.004 * S.muck[z];
+      r += 0.005 * eats;
       break;
     case "rye":
       r = w && !c.gran[z] && S.st[z].f > 6 ? 0.0055 : w ? 0.0008 : 0;
@@ -4090,13 +4364,15 @@ function risk(S, d, p, c) {
         near * 0.006;
       break;
     case "ember":
-      r = 0.0022 * c.carr[z] + inz * 0.0016 + (z && !w && days(S, z, "w") < 12 ? 0.002 : 0) + 0.00025;
+      r = 0.0022 * c.carr[z] + inz * 0.0016 + (z && !w && days(S, z, "w") < 12 ? 0.002 : 0) + 0.00025 + 0.0016 * eats;
       if (belief(S, z) === 0) r *= 0.7;
       break;
     case "moth":
       r = near * 0.05 + inz * 0.012 + (all - inz) * 0.003;
       break;
   }
+  // the ones who empty the pits
+  if (S.jobs.night === 1 && p.from === 3 && grown(p) && /glass|quick|ember|dregs/.test(d.k)) r = r * 2.5 + 0.002;
   return r;
 }
 
@@ -4120,7 +4396,7 @@ function illness(S, care, sickn, P) {
       wash: live(S, "wash").length,
     },
     house = at3((z) => live(S, "sick", z).length),
-    ramp = [0.45, 0.7, 0.95, 1.1, 1.3, 1.5, 1.7, 1.85, 2, 2.1, 2.2, 2.3][Math.min(11, y - 1)],
+    ramp = [0.45, 0.7, 0.95, 1.1, 1.25, 1.4, 1.55, 1.7, 1.85, 1.95, 2.05, 2.15][Math.min(11, y - 1)],
     mix = 0.12 + 0.05 * Object.keys(S.moved || {}).length;
   for (const d of S.sk) {
     if (y < d.wake) continue;
@@ -4206,6 +4482,76 @@ function illness(S, care, sickn, P) {
   }
 }
 
+/* sim/work.js */
+// Each level's trade. The Highlands dig iron, the Lowlands cut timber and farm, the Midlands turn both into tools.
+
+/* how much of everyone's tools the Midlands can keep mended */
+const mending = (S) => {
+  const h = S.hands;
+  return clamp(
+    (h[1] * (live(S, "forge").length ? 2.8 : 1.5) * (S.turn ? 1 : 0.6) * S.m.k) / Math.max(1, h[0] + h[1] + h[2]),
+    0,
+    1,
+  );
+};
+
+/* the Lowlands have two trades and one lot of hands */
+const inWoods = (S) => S.hands[2] * [0.15, 0.35, 0.55][S.jobs.wood];
+
+function work(S) {
+  const h = S.hands,
+    st = S.st,
+    P = pops(S);
+  const cut = inWoods(S) * 0.26 * S.m.t,
+    dug = Math.min(h[0], live(S, "mine").length * 6) * 0.062 * S.m.i;
+  st[2].t += cut;
+  st[0].i += dug;
+  for (const z of [1, 2]) {
+    const room = 70 + P[z];
+    if (st[z].t > room) st[z].t -= (st[z].t - room) * 0.05;
+  }
+  if (st[0].i > 40) st[0].i -= (st[0].i - 40) * 0.03;
+
+  const can = mending(S),
+    saved = live(S, "forge").length ? 0.6 : 1;
+  for (let z = 0; z < 3; z++) {
+    const deal = ["mh_m", "", "ml_m"][z];
+    let share = z === 1 ? 1 : Math.min(1, (S.terms[deal] || 0) * 0.5);
+    const iron = h[z] * 0.0045 * saved * share;
+    if (iron > st[1].i) {
+      if (share && deal) broke(S, deal);
+      share = 0;
+    } else st[1].i -= iron;
+    if (share && deal) S.moved[deal] = share;
+    // what tools drift toward, if this is how well they are looked after
+    S.tool[z] += (0.12 + 0.88 * share * can - S.tool[z]) * 0.018;
+  }
+  return { cut, dug };
+}
+
+function farm(S, wet, left) {
+  const st = S.st,
+    fl = live(S, "field").length,
+    hands = S.hands[2] - inWoods(S),
+    fw = Math.min(hands, fl * 4) * (S.terms.lm_p ? 0.9 : 1),
+    // night soil is only worth something if somebody is bringing it
+    rot = live(S, "cart").length ? 1 + 0.2 * nightWork(S) : 1;
+  let grew = 0;
+  if (wet) {
+    S.crop += fw * 0.38 * S.m.f * rot * clamp(S.rain + 0.15, 0.5, 1.1);
+    if (hands > fw) grew += (hands - fw) * 0.05;
+  } else {
+    const drink = S.needW2,
+      use = Math.min(Math.max(0, st[2].w - drink * 9), fl * 0.09),
+      f = use / Math.max(0.01, fl * 0.09);
+    st[2].w -= use;
+    grew += fw * (0.03 + 0.22 * f) * S.m.f * rot;
+    S.irr = f;
+  }
+  st[2].f += grew;
+  return grew;
+}
+
 /* sim/day.js */
 // One day in the canyon, in order. Also a new game.
 
@@ -4222,21 +4568,21 @@ function start(seed) {
     cut: [],
     st: [
       {
-        f: 14,
+        f: 15,
         w: 0,
-        t: 14,
-        i: 8,
+        t: 16,
+        i: 9,
       },
       {
         f: 24,
         w: 8,
-        t: 34,
-        i: 4,
+        t: 30,
+        i: 6,
       },
       {
-        f: 88,
+        f: 100,
         w: 8,
-        t: 12,
+        t: 34,
         i: 3,
       },
     ],
@@ -4245,9 +4591,9 @@ function start(seed) {
     dams: 0,
     tr: [58, 56, 54],
     reg: [
-      [0, -0.3, -1.2],
+      [0, 0.2, -1.2],
       [0, 0, 0.5],
-      [-1, 0.5, 0],
+      [-0.4, 0.8, 0],
     ],
     aware: 22,
     bel: [
@@ -4256,6 +4602,7 @@ function start(seed) {
       [0.35, 0.4, 0.25],
     ],
     muck: [0.05, 0.1, 0.1],
+    soil: 0.05,
     foul: [0, 0.05, 0.08],
     hz: [0, 0, 0],
     th: [0, 0, 0],
@@ -4268,20 +4615,24 @@ function start(seed) {
       w: {
         lh_f: 1,
         lm_f: 2,
-        mh_t: 1,
+        lh_t: 1,
+        lm_t: 1,
         hm_i: 1,
         hl_i: 1,
-        ml_t: 1,
+        mh_m: 1,
+        ml_m: 2,
       },
       d: {
         lh_f: 2,
         lm_f: 2,
-        mh_t: 1,
+        lh_t: 1,
+        lm_t: 1,
         hm_w: 2,
         hl_w: 1,
         hm_i: 1,
         hl_i: 1,
-        ml_t: 1,
+        mh_m: 2,
+        ml_m: 2,
       },
     },
     kept: {},
@@ -4298,10 +4649,14 @@ function start(seed) {
       evap: 1,
       rain: 1,
       muck: 1,
+      soil: 1,
+      k: 1,
     },
     jobs: {
       care: 1,
       clean: 1,
+      night: 0,
+      wood: 1,
     },
     flood: 0,
     pools: 0,
@@ -4335,29 +4690,31 @@ function start(seed) {
   };
   P("gate", 33.9, 74.4);
   P("graves", 24, 53.6);
-  P("home", 25, 17);
-  P("mine", 21.6, 22);
+  P("home", 34, 20);
+  P("mine", 22, 21);
   P("terr", 41, 26);
-  P("home", 17, 39);
-  P("home", 29, 40);
-  P("privy", 21.6, 40);
-  P("saw", 29, 34);
-  P("home", 9, 58);
-  P("home", 24.4, 60.4);
-  P("well", 11.6, 60);
-  P("well", 22, 62.2);
-  P("privy", 27.6, 61);
-  P("gran", 16, 58);
-  P("field", 26, 67.4);
-  P("field", 29, 57);
-  P("field", 22.6, 71.4);
-  P("field", 6, 63);
+  P("home", 20, 34);
+  P("home", 30, 37);
+  P("pit", 28, 39);
+  P("saw", 27, 33);
+  P("home", 9, 56);
+  P("home", 25, 57);
+  P("home", 27, 47);
+  P("well", 11, 60);
+  P("well", 23, 59);
+  P("pit", 28, 59);
+  P("gran", 24, 54);
+  P("field", 28, 67);
+  P("field", 30, 56);
+  P("field", 23, 68);
+  P("field", 6, 62);
+  P("field", 31, 46);
   for (const [z, n] of [
     [0, 7],
-    [1, 13],
-    [2, 11],
+    [1, 12],
+    [2, 14],
   ]) {
-    const ages = [31, 28, 34, 30, 24, 22, 58, 40, 36, 19, 26, 45, 33],
+    const ages = [31, 28, 34, 30, 24, 22, 58, 40, 36, 19, 26, 45, 33, 27, 21],
       cpl = z ? 2 : 1;
     for (let i = 0; i < n; i++)
       soul(S, z, ages[i], {
@@ -4428,7 +4785,7 @@ function daily(S) {
       if (b.work <= 0 && B[b.k].beds) settleHomes(S);
     }
   // the reservoir
-  const inW = w ? 4.3 * S.rain : 0,
+  const inW = w ? 4.6 * S.rain : 0,
     own = needW(S, 0);
   S.R += inW - own - (w ? 0 : 0.1 * S.m.evap);
   const roof = S.cap * (w && S.terms.hl_k ? 0.6 : 1);
@@ -4464,6 +4821,8 @@ function daily(S) {
         st[a][g] -= h;
         st[b][g] += h;
         S.moved[k] = h;
+        // the wheels get more boards out of the same tree
+        if (g === "t" && b === 1 && S.turn && live(S, "saw").length) st[1].t += h * 0.5;
       }
     }
   }
@@ -4480,45 +4839,15 @@ function daily(S) {
     } else S.th[z] = Math.max(0, S.th[z] - 0.12);
   }
   // work
-  const turn = w || ((S.terms.hm_w || 0) >= 2 && S.R > 1);
-  S.turn = turn;
-  const cut = hd[1] * 0.21 * S.m.t * (live(S, "saw").length && turn ? 1.5 : 1),
-    dug = Math.min(hd[0], live(S, "mine").length * 6) * 0.062 * S.m.i;
-  st[1].t += cut;
-  st[0].i += dug;
-  const tc = 70 + P[1];
-  if (st[1].t > tc) st[1].t -= (st[1].t - tc) * 0.05;
-  if (st[0].i > 40) st[0].i -= (st[0].i - 40) * 0.03;
-  const forge = live(S, "forge").length ? 0.5 : 1;
-  for (let z = 0; z < 3; z++) {
-    const u = hd[z] * 0.0045 * forge;
-    if (st[z].i >= u) {
-      st[z].i -= u;
-      S.tool[z] = Math.min(1, S.tool[z] + 0.02);
-    } else S.tool[z] = Math.max(0, S.tool[z] - 0.009);
+  S.turn = w || ((S.terms.hm_w || 0) >= 2 && S.R > 1) ? 1 : 0;
+  S.needW2 = wn[2];
+  const { cut, dug } = work(S),
+    grew = farm(S, w);
+  if (w && n.left <= 1.01) {
+    say(S, `Harvest: ${Math.round(S.crop)} food into the Lowlands.`, "good");
+    st[2].f += S.crop;
+    S.crop = 0;
   }
-  // food
-  const fl = live(S, "field").length,
-    fw = Math.min(hd[2], fl * 4),
-    rot = live(S, "cart").length ? 1.18 : 1;
-  let grew = 0;
-  if (w) {
-    S.crop += fw * 0.3 * S.m.f * rot * clamp(S.rain + 0.15, 0.5, 1.1);
-    if (hd[2] > fw) grew += (hd[2] - fw) * 0.05;
-    if (n.left <= 1.01) {
-      say(S, `Harvest: ${Math.round(S.crop)} food into the Lowlands.`, "good");
-      st[2].f += S.crop;
-      S.crop = 0;
-    }
-  } else {
-    const spare = Math.max(0, st[2].w - wn[2] * 9),
-      use = Math.min(spare, fl * 0.09);
-    st[2].w -= use;
-    const f = use / Math.max(0.01, fl * 0.09);
-    grew += fw * (0.03 + 0.19 * f) * S.m.f * rot;
-    S.irr = f;
-  }
-  st[2].f += grew;
   const tr = live(S, "terr").length;
   st[0].f += tr * (w ? 0.11 : S.R > 20 ? 0.07 : 0);
   if (tr && !w) S.R = Math.max(0, S.R - tr * 0.04);
@@ -4538,47 +4867,7 @@ function daily(S) {
     grew,
   };
   // filth. In the dry it piles up. The first rain moves it
-  for (let z = 0; z < 3; z++) {
-    const pv = Math.min(P[z], live(S, "privy", z).length * 12),
-      loose = P[z] - pv + pv * 0.22;
-    S.muck[z] = clamp(
-      S.muck[z] +
-        loose * 0.00125 * [0.6, 1.25, 0.8][z] * S.m.muck * (beds(S, z) < P[z] ? 1.25 : 1) -
-        clean[z] * 0.009 -
-        (belief(S, z) === 2 ? 0.002 : 0) -
-        (z === 2 && live(S, "cart").length ? 0.004 : 0) -
-        (z === 1 && live(S, "drain").length ? 0.012 : 0) -
-        (z === 0 ? 0.002 : 0),
-      0,
-      1,
-    );
-  }
-  const hold = S.terms.ml_c && !S.fail.ml_c,
-    away = live(S, "out").length ? 0.3 : 1;
-  let inL = 0;
-  if (w && d < 6) {
-    const wash = S.muck[1] * 0.3;
-    if (!hold) {
-      S.muck[1] -= wash;
-      inL += wash * 1.15;
-    }
-    S.muck[2] *= 0.93;
-    inL += S.muck[2] * 0.05;
-  }
-  if (w && live(S, "drain").length) inL += (hold ? 0.004 : 0.016) * Math.min(1, P[1] / 20);
-  if (w && !hold) inL += P[1] * 0.00035;
-  S.foul[2] = clamp(
-    S.foul[2] +
-      inL * away +
-      (S.flood > S.day ? 0.035 * (0.4 + S.muck[2]) : 0) -
-      (w ? 0.022 : 0.012) -
-      live(S, "pond").length * 0.02 -
-      (S.spring ? 0.04 : 0),
-    0,
-    1,
-  );
-  S.foul[1] = clamp(S.foul[1] + S.muck[1] * 0.022 - (w ? 0.025 : 0.012), 0, 1);
-  S.foul[0] = clamp(S.muck[0] * 0.15, 0, 1);
+  filth(S, clean, w, d);
   // storms
   for (const s of S.storms) if (s.d === (S.day | 0)) flood(S, s.v);
   if (S.flood && S.flood <= S.day) {
@@ -4860,8 +5149,8 @@ function paint() {
         col = dry < 0.55 && n < 0.4 ? "#b9ab66" : SAND[pick];
       else if (dry > 0.02 && dn < dry * 1.6) col = ["#aeb05e", "#b7b866", "#a3a556"][pick];
       else if (wet > 0.04 && dn < wet * 3) col = ["#7f9f54", "#88a85c", "#76954d"][pick];
-      else if (k === 1 && m > 0.72) col = ["#6f6a52", "#7b765c", "#625e49"][pick];
-      else if (k === 0 && m > 0.7) col = ["#87838a", "#938f95", "#7a767d"][pick];
+      else if (k === 1 && stone(X, Y)) col = ["#6f6a52", "#7b765c", "#625e49"][pick];
+      else if (k === 0 && stone(X, Y)) col = ["#87838a", "#938f95", "#7a767d"][pick];
       else col = LAND[k].g[pick];
       px(col, i, j);
       if (d > hw && (face(X, Y - 0.3) || face(X, Y - 0.75))) {
@@ -4971,19 +5260,19 @@ const dryness = () => {
 
 /* the reservoir, redrawn only when it has moved */
 function basin() {
-  const full = 0.62 + 0.38 * Math.min(1, (ui.S.cap - 90) / 240),
+  const full = lakeV(ui.S.cap),
     v = Math.round(clamp(ui.S.R / ui.S.cap, 0, 1) * full * 40) / 40,
     k = v + "|" + Math.round(full * 20);
   if (k === ui.pondK) return;
   ui.pondK = k;
   ui.pond = document.createElement("canvas");
-  ui.pond.width = 24 * P;
-  ui.pond.height = 15 * P;
+  ui.pond.width = 36 * P;
+  ui.pond.height = 22 * P;
   const x = ui.pond.getContext("2d");
-  for (let j = 0; j < 60; j++)
-    for (let i = 0; i < 96; i++) {
-      const X = 14 + (i + 0.5) / 4,
-        Y = 16 + (j + 0.5) / 4;
+  for (let j = 0; j < 88; j++)
+    for (let i = 0; i < 144; i++) {
+      const X = 10 + (i + 0.5) / 4,
+        Y = 9 + (j + 0.5) / 4;
       const ch = Math.abs(X - riv(Y)) < half(Y) && Y < 29.6 && Y > 17;
       if (!ch && !lake(X, Y, full)) continue;
       const w = (ch && (Y > 26 ? v > 0.02 : v > 0)) || (v > 0.02 && lake(X, Y, v)),
@@ -5009,7 +5298,7 @@ const spots = Array.from(
     length: 26,
   },
   (_, i) => {
-    const y = 54 + hash(i, 5) * 19,
+    const y = 45 + hash(i, 5) * 28,
       x = riv(y) + (hash(i, 9) - 0.5) * 34;
     return {
       x,
@@ -5023,6 +5312,12 @@ const spots = Array.from(
 // Wrecks, rocks and plants.
 
 const JUNK = {
+  stump: () =>
+    spr("jstump", 9, 8, (r, o) => {
+      r("#5d3b28", 1, 3, 7, 4);
+      o("#c79a66", 4, 3, 4, 2);
+      o("#8a5e3f", 4, 3, 1.6, 0.8);
+    }),
   truck: () =>
     spr("jtruck", 54, 26, (r, o) => {
       r("#8a4a30", 0, 4, 34, 15);
@@ -5132,7 +5427,7 @@ for (let i = 0; i < 3; i++)
 const LOOKS = {
   well: () => wellA("well", 0),
   lined: () => wellA("lined", 1),
-  privy: () =>
+  pit: () =>
     spr("privy", 15, 24, (r) => {
       r("#7a5032", 1, 6, 13, 18);
       r("#99733f", 0, 3, 15, 4);
@@ -5592,7 +5887,7 @@ const ICON = {
 /* draw/frame.js */
 // One frame of the canyon.
 
-function work(b) {
+function workBar(b) {
   const X = sx(b.x),
     Y = sy(b.y) + 16;
   g.fillStyle = INK;
@@ -5628,7 +5923,7 @@ function frame() {
     ? 1
     : clamp(0.22 + 0.2 * ((ui.S.terms.hm_w || 0) + (ui.S.terms.hl_w || 0)) * (ui.S.R > 1 ? 1 : 0), 0.22, 0.85);
   for (let y = Math.floor(y0); y < Math.min(y1, 78); y++) {
-    const f = y < 34 ? 0 : y < 50 ? ui.S.foul[1] * 0.5 + ui.S.muck[1] * 0.2 * w : Math.min(1, ui.S.foul[2]),
+    const f = y < 30 ? 0 : y < 41 ? ui.S.foul[1] * 0.5 + ui.S.muck[1] * 0.2 * w : Math.min(1, ui.S.foul[2]),
       low = y < 30 ? (w ? 1 : 0.4) : 1 - (1 - run) * dr;
     for (let q = 0; q < 4; q++) {
       const Y = y + q / 4 + 0.125,
@@ -5665,7 +5960,7 @@ function frame() {
   }
   if (y0 < 32) {
     basin();
-    g.drawImage(ui.pond, sx(14), sy(16), 24 * z, 15 * z);
+    g.drawImage(ui.pond, sx(10), sy(9), 36 * z, 22 * z);
     const q = riv(29.2),
       hh = 1.1 + ui.S.dams * 0.22,
       hw = 3.1;
@@ -5722,7 +6017,7 @@ function frame() {
   if (ui.S.flood > ui.S.day) {
     const e = 4 + (ui.S.lastFlood || 0.5) * 11 * Math.min(1, (ui.S.flood - ui.S.day) / 4);
     g.fillStyle = "#58796fc4";
-    for (let y = Math.max(52, y0); y < Math.min(y1, 77); y += 0.5) {
+    for (let y = Math.max(42, y0); y < Math.min(y1, 77); y += 0.5) {
       const c = riv(y);
       for (let x = Math.max(0, c - e - 2); x < Math.min(W, c + e + 2); x += 0.5)
         if (
@@ -5752,7 +6047,7 @@ function frame() {
       g.strokeStyle = "#5d3b28";
       g.lineWidth = Math.max(1, k * 1.5);
       g.strokeRect(X, Y, W1, h);
-      if (b.work > 0) D.push([b.y, () => work(b)]);
+      if (b.work > 0) D.push([b.y, () => workBar(b)]);
       continue;
     }
     const hm = B[b.k].beds && !(b.work > 0);
@@ -5785,7 +6080,7 @@ function frame() {
         shade(b.x, b.y + 0.5, B[b.k].s * 0.9);
         if (b.work > 0) {
           put(ART.site(), b.x, b.y + 0.7, 1.3);
-          return work(b);
+          return workBar(b);
         }
         const ill = hm && ui.S.ppl.some((p) => p.home === b.id && p.ill && p.ill.up);
         put(b.k === "home" ? homeArt(b, 0, ill) : LOOKS[b.k](), b.x, b.y + 0.8, 1);
@@ -5797,7 +6092,14 @@ function frame() {
     ]);
   }
   for (const t of L.trees)
-    if (!ui.S.cut.includes(t.id) && t.y > y0 - 1 && t.y < y1 + 2 && t.x > x0 && t.x < x1 && !lake(t.x, t.y, 1.05))
+    if (
+      !ui.S.cut.includes(t.id) &&
+      t.y > y0 - 1 &&
+      t.y < y1 + 2 &&
+      t.x > x0 &&
+      t.x < x1 &&
+      !lake(t.x, t.y, lakeV(ui.S.cap) + 0.03)
+    )
       D.push([
         t.y,
         () => {
@@ -5811,7 +6113,7 @@ function frame() {
       t.y < y1 + 4 &&
       t.x > x0 - 1 &&
       t.x < x1 + 1 &&
-      !lake(t.x, t.y, 1.05) &&
+      !lake(t.x, t.y, lakeV(ui.S.cap) + 0.03) &&
       !ui.S.b.some((b) => Math.abs(b.x - t.x) < 1.6 && Math.abs(b.y - t.y) < 1.3)
     )
       D.push([
@@ -5825,7 +6127,7 @@ function frame() {
     if (
       t.y > y0 - 1 &&
       t.y < y1 + 1 &&
-      !lake(t.x, t.y, 1.05) &&
+      !lake(t.x, t.y, lakeV(ui.S.cap) + 0.03) &&
       !ui.S.b.some((b) => Math.abs(b.x - t.x) < 1.6 && Math.abs(b.y - t.y) < 1.4)
     )
       D.push([t.y, () => put(ART.bush(w ? (t.r ? 3 : 1) : 0), t.x, t.y, 0.9)]);
@@ -6005,6 +6307,7 @@ const NEED = {
   i: "iron",
   t: "timber",
   f: "food",
+  m: "tools",
 };
 
 const mood = (v) =>
@@ -6041,7 +6344,7 @@ function buildH() {
       .sort((a, b) => (B[a].z == null) - (B[b].z == null)),
     soon = ks.filter((k) => !okYear(k)).sort((a, b) => B[a].y - B[b].y)[0],
     s = ui.S.st[ui.tab];
-  return `<div class="tabs t3">${NM.map((n, z) => `<button data-tab="${z}" aria-pressed="${ui.tab === z}">${n}</button>`).join("")}</div><p>Built from what ${THE[ui.tab]} have: <b>${s.t | 0} timber</b> and <b>${s.i | 0} iron</b>. ${ui.tab === 1 ? "Iron comes from the Highlands." : ui.tab ? "Both come from deals." : "Timber comes from the Midlands."}</p><div class="picks">${ks
+  return `<div class="tabs t3">${NM.map((n, z) => `<button data-tab="${z}" aria-pressed="${ui.tab === z}">${n}</button>`).join("")}</div><p>Built from what ${THE[ui.tab]} have: <b>${s.t | 0} timber</b> and <b>${s.i | 0} iron</b>. ${ui.tab === 1 ? "Both come from deals." : ui.tab ? "Iron comes from the Highlands." : "Timber comes from the Lowlands."}</p><div class="picks">${ks
     .filter(okYear)
     .map((k) => {
       const no = cant(ui.S, k, ui.tab);
@@ -6050,19 +6353,25 @@ function buildH() {
           k,
           id: 1,
         }),
-      )}" style="max-width:44px;max-height:42px;margin:auto;image-rendering:pixelated"><span><b>${B[k].n}${B[k].no ? "" : ((n) => (n ? ` <span class="dim" style="display:inline">(${n})</span>` : ""))(ui.S.b.filter((b) => b.k === k && b.z === ui.tab).length)}</b><span class="dim">${B[k].d}</span><small>${/first/.test(no) ? no : price(k)}</small></span></button>`;
+      )}" style="max-width:44px;max-height:42px;margin:auto;image-rendering:pixelated"><span><b>${B[k].n}${B[k].no ? "" : ((n) => (n ? ` <span class="dim" style="display:inline">(${n})</span>` : ""))(ui.S.b.filter((b) => b.k === k && b.z === ui.tab).length)}</b><span class="dim">${B[k].d}${k === "dam" ? sinks() : ""}</span><small>${/first|walls/.test(no) ? no : price(k)}</small></span></button>`;
     })
     .join(
       "",
     )}</div>${soon ? `<p class="dim" style="margin-top:9px">Next here: ${B[soon].n.toLowerCase()}, in year ${Math.max(year(ui.S) + 1, Math.ceil(B[soon].y - (ui.S.ahead || 0)))}.</p>` : ""}`;
 }
 
+/* what goes under if the dam goes up again */
+const sinks = () => {
+  const l = drowns(ui.S).map((b) => B[b.k].n.toLowerCase());
+  return l.length ? ` <b style="display:inline;color:var(--bad)">It would put this under water: ${and(l)}.</b>` : "";
+};
+
 function workH() {
   const ill = ui.S.ppl.filter((p) => p.ill && p.ill.up).length,
-    row = (k, n, d) =>
-      `<div class="job"><div>${n}<small>${d}</small></div>${["none", "some", "many"].map((t, i) => `<button data-job="${k},${i}" aria-pressed="${ui.S.jobs[k] === i}">${t}</button>`).join("")}</div>`,
+    row = (k, n, d, l = ["none", "some", "many"]) =>
+      `<div class="job"><div>${n}<small>${d}</small></div>${l.map((t, i) => `<button data-job="${k},${i}" aria-pressed="${ui.S.jobs[k] === i}">${t}</button>`).join("")}</div>`,
     tl = (v) => (v > 0.8 ? "sharp" : v > 0.5 ? "wearing out" : "mostly handles");
-  return `<h2>Who does what</h2><p>Each level works its own trade. You decide how many are spared from it.</p>${row("care", "With the sick", ill ? `${ill} ill now` : "nobody ill")}${row("clean", "Clearing filth", "every level")}<h3>Tools</h3>${NM.map((n, z) => `<div class="rl"><span>${n}</span><b style="color:${ui.S.tool[z] > 0.5 ? "var(--ink)" : "var(--bad)"}">${cap(tl(ui.S.tool[z]))}${ui.S.st[z].i < 0.5 ? ", no iron to mend them" : ""}</b></div>`).join("")}<h3>Just do it</h3><div class="picks">${Object.entries(
+  return `<h2>Who does what</h2><p>Each level works its own trade. You decide how many are spared from it.</p>${row("care", "With the sick", ill ? `${ill} ill now` : "nobody ill")}${row("clean", "Clearing the streets", "every level")}${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("wood", "Lowland hands", "in the woods, not the fields", ["few", "some", "most"])}<h3>Tools</h3>${NM.map((n, z) => `<div class="rl"><span>${n}</span><b style="color:${ui.S.tool[z] > 0.5 ? "var(--ink)" : "var(--bad)"}">${cap(tl(ui.S.tool[z]))}</b></div>`).join("")}<h3>Just do it</h3><div class="picks">${Object.entries(
     DO,
   )
     .map(
@@ -6090,7 +6399,7 @@ function dealsH() {
               )
               .join("")
               .replace(
-                /(Keep the reservoir low for the flood|Open the high hall when it floods|Keep their waste out of the river|Take in families they have no beds for) to the \w+/g,
+                /(Keep the reservoir low for the flood|Open the high hall when it floods|Keep their waste out of the river|Take in families they have no beds for|Walk back from the field to go) to the \w+/g,
                 "$1",
               )
           : `<p class="dim">Nothing agreed.</p>`
@@ -6158,9 +6467,8 @@ function levelH(z) {
     bd = beds(ui.S, z),
     m = ui.S.muck[z],
     q = belief(ui.S, z),
-    pv = live(ui.S, "privy", z).length * 12,
     oth = [0, 1, 2].filter((x) => x !== z);
-  return `<h2>${cap(THE[z])}</h2><p>They ${tword(ui.S.tr[z])}. ${z === 0 ? awSay() : ""}</p><div class="facts"><div><b>${l.length}</b>people, ${bd} beds</div><div><b style="color:${D2(z, "f") < 10 ? "var(--bad)" : "inherit"}">${D2(z, "f")}</b>days of food</div><div><b style="color:${D2(z, "w") < 8 ? "var(--bad)" : "inherit"}">${D2(z, "w")}</b>days of water</div><div><b>${s.t | 0}</b>timber</div><div><b>${s.i | 0}</b>iron</div><div><b>${ill}</b>in bed</div></div>${ui.S.hz[z] > 0.15 ? `<p style="color:var(--bad)">They are going hungry.</p>` : ""}${ui.S.th[z] > 0.15 ? `<p style="color:var(--bad)">There is nothing to drink.</p>` : ""}<p>${m > 0.6 ? "You can smell it from the bridge." : m > 0.35 ? "Muck in the street, and flies on it." : m > 0.15 ? "A bit of a mess outside." : "Clean enough."}${pv < l.length ? ` ${cap(cnt(l.length - pv))} of them have no privy.` : ""}${z === 2 ? (ui.S.foul[2] > 0.5 ? " The river is foul." : ui.S.foul[2] > 0.22 ? " The river is cloudy." : " The river runs clear.") : ""}${z === 2 && ui.S.pools > 0.3 ? " The flood left pools standing, and gnats on them." : ""}</p><p><b>Mostly ${BEL[q][2]}.</b> ${BEL[q][1]}</p><p class="dim">${oth.map((o) => `They ${rg(ui.S.reg[z][o])} ${THE[o]}.`).join(" ")}</p>${facesOf(l)}`;
+  return `<h2>${cap(THE[z])}</h2><p>They ${tword(ui.S.tr[z])}. ${z === 0 ? awSay() : ""}</p><div class="facts"><div><b>${l.length}</b>people, ${bd} beds</div><div><b style="color:${D2(z, "f") < 10 ? "var(--bad)" : "inherit"}">${D2(z, "f")}</b>days of food</div><div><b style="color:${D2(z, "w") < 8 ? "var(--bad)" : "inherit"}">${D2(z, "w")}</b>days of water</div><div><b>${s.t | 0}</b>timber</div><div><b>${s.i | 0}</b>iron</div><div><b>${ill}</b>in bed</div></div>${ui.S.hz[z] > 0.15 ? `<p style="color:var(--bad)">They are going hungry.</p>` : ""}${ui.S.th[z] > 0.15 ? `<p style="color:var(--bad)">There is nothing to drink.</p>` : ""}<p>${m > 0.6 ? "You can smell it from the bridge." : m > 0.35 ? "Muck in the street, and flies on it." : m > 0.15 ? "A bit of a mess outside." : "Clean enough."}${z === 2 ? (ui.S.foul[2] > 0.5 ? " The river is foul." : ui.S.foul[2] > 0.22 ? " The river is cloudy." : " The river runs clear.") : ""}${z === 2 && ui.S.pools > 0.3 ? " The flood left pools standing, and gnats on them." : ""}</p><p><b>Mostly ${BEL[q][2]}.</b> ${BEL[q][1]}</p><p class="dim">${oth.map((o) => `They ${rg(ui.S.reg[z][o])} ${THE[o]}.`).join(" ")}</p>${facesOf(l)}`;
 }
 
 function peopleH() {
@@ -6202,13 +6510,29 @@ function bH(id) {
   else if (bd.beds)
     t = `${l.length} of ${bd.beds} beds taken.${l.some((p) => p.ill && p.ill.up) ? " Somebody is in bed, and it is not morning." : ""}`;
   else if (bd.water && !ui.S.turn) t = "The wheel has stopped. There is not enough water coming down.";
-  else if (b.k === "field")
+  else if (b.k === "field") {
     t = wet(ui.S)
       ? `${Math.round(ui.S.crop)} food standing in the fields. It comes in when the rain stops, unless the river takes it.`
       : ui.S.irr > 0.4
         ? "Watered, and still giving a little."
         : "Dust. It needs more water than they were given.";
-  else if (b.k === "graves") t = ui.S.dead.length ? `${cap(cnt(ui.S.dead.length))} so far.` : "Nobody yet.";
+    if (!ui.S.terms.lm_p) t += " The nearest pit is back by the houses.";
+  } else if (b.k === "pit") {
+    const f = b.fill || 0;
+    t =
+      f >= 1
+        ? [
+            "Full. They go behind the rocks.",
+            "Full. They use the alley behind it.",
+            "Full. They use the ditch behind it.",
+          ][b.z]
+        : f > 0.7
+          ? "Nearly full. People hold their breath."
+          : f > 0.35
+            ? "About half full."
+            : "Not bad yet.";
+    t += ui.S.jobs.night ? "" : " Emptying it is nobody's job.";
+  } else if (b.k === "graves") t = ui.S.dead.length ? `${cap(cnt(ui.S.dead.length))} so far.` : "Nobody yet.";
   else if (b.k === "gate" && ui.S.waiting) t = "There are people waiting.";
   return `<h2>${bd.n}</h2><p>${t}</p>${l.length ? facesOf(l) : ""}${bd.no || l.length ? "" : `<button data-raze="${id}" style="width:100%">${ui.rip === id ? "Tap again to pull it down" : "Pull it down"}</button>`}`;
 }
@@ -6457,11 +6781,11 @@ function tap(px, py) {
     ui.sheet = {
       b: b.id,
     };
-  else if (lake(x, y, 1)) mark(`Reservoir: ${ui.S.R | 0} of ${ui.S.cap}`, x, y);
+  else if (lake(x, y, lakeV(ui.S.cap))) mark(`Reservoir: ${ui.S.R | 0} of ${ui.S.cap}`, x, y);
   else if (at(x, y) === ROCK)
     mark(["Sand", "Nothing up there", "Hot wind", "You can see a very long way"][(Math.random() * 4) | 0], x, y);
   else if (at(x, y) === WATER) {
-    const f = y < 34 ? 0 : ui.S.foul[y < 50 ? 1 : 2];
+    const f = y < 30 ? 0 : ui.S.foul[y < 41 ? 1 : 2];
     mark(
       !wet(ui.S) && y > 30 && !(ui.S.moved && (ui.S.moved.hm_w || ui.S.moved.hl_w))
         ? "A trickle"
@@ -6490,9 +6814,9 @@ const keep = () => {
 
 const look = (z) => {
   [ui.cam.x, ui.cam.y] = [
-    [29, 20],
-    [24, 40],
-    [19, 62],
+    [28, 19],
+    [26, 34],
+    [20, 56],
   ][z];
   keep();
 };
@@ -6515,7 +6839,7 @@ function title() {
     sv = localStorage.getItem(KEY);
   } catch (e) {}
   full(
-    `<h1>Hearth & Humour</h1><p>The world above went to sand a long time ago. This canyon still has a river, and for half the year it still rains.</p><p>The Highlands have the water and the iron. The Midlands have the timber and the crowds. The Lowlands have the food and whatever washes down. None of them can live without the other two, and none of them will say so.</p><p>You own nothing. You are the one they all still talk to.</p><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Sit them down"}</button>${sv ? `<button data-act="new" style="width:100%;margin-top:9px">New canyon</button>` : ""}`,
+    `<h1>Hearth & Humour</h1><p>The world above went to sand a long time ago. This canyon still has a river, and for half the year it still rains.</p><p>The Highlands have the water and the iron. The Midlands have the workshops and the crowds. The Lowlands have the fields, the woods and whatever washes down. None of them can live without the other two, and none of them will say so.</p><p>You own nothing. You are the one they all still talk to.</p><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Sit them down"}</button>${sv ? `<button data-act="new" style="width:100%;margin-top:9px">New canyon</button>` : ""}`,
   );
 }
 
@@ -6535,6 +6859,15 @@ function turnH(t) {
   full(
     `<h2 style="color:${t.ok ? "var(--good)" : "var(--bad)"}">${t.was}: ${t.ok ? "done" : "not in time"}</h2><p>${t.ok ? "Every level thinks better of you for it." : "Every level noticed."}</p>${Q ? `<h1 style="font-size:25px;margin-top:14px">${Q.n}</h1><p>${Q.why}</p>${ticks(Q)}<p class="dim">${goalDays(Q)} days.</p>` : `<p>What is stored is stored. The rest is waiting.</p>`}<button class="go big" data-act="turned">Get to it</button>`,
   );
+}
+
+/* where it went, at the end, when it can be said out loud */
+function wentH() {
+  const d = ui.S.pitDays;
+  if (!d || !d.all) return "";
+  const share = Math.round((d.full / d.all) * 100),
+    by = d.by.indexOf(Math.max(...d.by));
+  return `<h3>Where it went</h3><p>${share > 5 ? `A pit you walked past was full ${share} days in every hundred.` : "The pits hardly ever stood full."} ${["Mostly nobody emptied them, because nobody was asked to.", "Mostly the newcomers emptied them.", "Mostly everyone took a turn, and never forgave you."][by]} ${ui.S.soil > 0.35 ? "In the fields they went where they stood. That went on the food, and the food went up the ramps." : ""} Nobody once brought any of it up at the table as the thing that was killing them.</p>`;
 }
 
 function ending() {
@@ -6589,7 +6922,7 @@ function ending() {
               "<br>",
             )}</p><p class="dim">They were right ${hit ? `${cnt(hit)} time${hit > 1 ? "s" : ""} out of ${cnt(bl.length)}` : "about none of it"}.</p>`
         : ""
-    }${
+    }${wentH()}${
       cu.length
         ? `<h3>What became custom</h3>${ui.S.hist
             .filter((h, i) => h.k && ui.S.custom[h.k] && !ui.S.hist.some((q, j) => j < i && q.k === h.k))
@@ -6630,7 +6963,9 @@ function voice(z, o, t) {
   const no = {
       w: low ? "They had water last week. How fast do they drink it?" : "That much, and we go thirsty with them.",
       i: low ? "What do they do with it all, eat it?" : "That is too much iron.",
-      t: "That is too much timber.",
+      t: "Who is meant to cut all that?",
+      m: "We would have to mend all night.",
+      p: "Half an hour there and back, for that?",
       f: "That is food off our own table.",
       k: low ? "Pour away good water, in case it rains?" : "An empty reservoir is a hard thing to look at.",
       r: low
@@ -6643,6 +6978,8 @@ function voice(z, o, t) {
       w: "We need more water than that.",
       i: "We want iron in it.",
       t: "We want timber in it.",
+      m: "Our tools are falling apart.",
+      p: "Tell them to stop going in the field.",
       f: "We cannot eat promises. More food.",
       k: "Leave room for the flood, or it comes to us.",
       r: "When the river comes up, open the hall.",
@@ -6674,8 +7011,8 @@ function tableH() {
     o = outlook(t);
   const has = [
       `${ui.S.st[0].i | 0} iron. Reservoir ${ui.S.R | 0} of ${ui.S.cap}`,
-      `${ui.S.st[1].t | 0} timber`,
-      `${ui.S.st[2].f | 0} food, ${D2(2, "f")} days`,
+      `${ui.S.st[1].i | 0} iron, ${ui.S.st[1].t | 0} timber`,
+      `${ui.S.st[2].f | 0} food, ${ui.S.st[2].t | 0} timber`,
     ],
     stk = (z) => ((z === 2 && b === 2 && a === 0) || z ? has[z] : has[0]);
   const row = (k) => {
@@ -6685,7 +7022,7 @@ function tableH() {
       cu = ui.S.custom[k],
       kp = ui.S.kept[k] || 0,
       cov =
-        NEED[q] && (q === "f" || q === "w")
+        NEED[q] && (q === "f" || q === "w" || q === "m")
           ? ["", "half of what they need", "all they need", "more than they need"][u]
           : q === "i" || q === "t"
             ? u
@@ -6752,11 +7089,11 @@ function openTable() {
 
 const side = (x, y) => (x < riv(y) ? -1 : 1);
 
-const BRX = [[13.5], [41.5], [64, 71.5]];
+const BRX = [[13.5], [37.5], [52.5, 64, 71.5]];
 
 const RAMP = [
-  [38.5, 35, 39.8],
-  [13.5, 45.5, 51.8],
+  [38.5, 34.5, 38.2],
+  [17.5, 38, 43],
 ];
 
 function route(a, b) {
@@ -6848,16 +7185,11 @@ function goal(p) {
     const sites = ui.S.b.filter((b) => b.work > 0 && b.z === p.z);
     if (r < 0.3 && sites.length) return out(near(sites));
     if (r < 0.7) {
+      if (p.z === 2 && r > 0.3 + [0.34, 0.26, 0.18][ui.S.jobs.wood]) {
+        const t = near(L.trees.filter((t) => !ui.S.cut.includes(t.id) && zone(t.x, t.y) === 2));
+        if (t) return { x: t.x + 0.7, y: t.y + 0.1, busy: 1 };
+      }
       if (p.z === 1) {
-        if (r < 0.5) {
-          const t = near(L.trees.filter((t) => !ui.S.cut.includes(t.id) && zone(t.x, t.y) === 1));
-          if (t)
-            return {
-              x: t.x + 0.7,
-              y: t.y + 0.1,
-              busy: 1,
-            };
-        }
         return (
           out(near(ui.S.b.filter((b) => ["saw", "kiln", "forge", "engine"].includes(b.k) && !(b.work > 0)))) || {
             x: h.x,
@@ -6878,8 +7210,7 @@ function goal(p) {
     if (r < 0.8) {
       const b = near(
         ui.S.b.filter(
-          (b) =>
-            ["well", "privy", "hall", "sick", "wash", "cist", "gran"].includes(b.k) && !(b.work > 0) && b.z === p.z,
+          (b) => ["well", "pit", "hall", "sick", "wash", "cist", "gran"].includes(b.k) && !(b.work > 0) && b.z === p.z,
         ),
       );
       if (b) return out(b);
@@ -6897,7 +7228,7 @@ function goal(p) {
   };
 }
 
-const dryAt = (x, y) => at(x, y) !== WATER && !lake(x, y, 1);
+const dryAt = (x, y) => at(x, y) !== WATER && !lake(x, y, lakeV(ui.S.cap));
 
 const inB = (q) => q && q.x > 0 && q.x < W && q.y > 0 && q.y < H;
 

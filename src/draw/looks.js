@@ -6,7 +6,7 @@ import { ui } from "../ui/state.js";
 export const LOOKS = {
   well: () => wellA("well", 0),
   lined: () => wellA("lined", 1),
-  privy: () =>
+  pit: () =>
     spr("privy", 15, 24, (r) => {
       r("#7a5032", 1, 6, 13, 18);
       r("#99733f", 0, 3, 15, 4);

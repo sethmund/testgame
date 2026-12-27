@@ -1,47 +1,47 @@
 // Everything the test players need, in one object. The interface imports from the modules directly.
 import { B } from "../data/buildings.js";
-import { FL, PAIR, AMT, CUST } from "../data/deals.js";
+import { AMT, CUST, FL, PAIR } from "../data/deals.js";
 import { REQ } from "../data/forks.js";
 import { GOALS } from "../data/goals.js";
-import { NM, THE, G } from "../data/levels.js";
-import { SK, BEL } from "../data/sicknesses.js";
-import { bad, cant, lvOf, build, raze } from "./building.js";
-import { YEARS, CAL, now, wet, year, END } from "./calendar.js";
-import { DO, walk, can, answer } from "./choices.js";
+import { G, NM, THE } from "../data/levels.js";
+import { BEL, SK } from "../data/sicknesses.js";
+import { bad, build, cant, lvOf, raze } from "./building.js";
+import { CAL, END, YEARS, now, wet, year } from "./calendar.js";
+import { DO, answer, can, walk } from "./choices.js";
 import { newGame, tick } from "./day.js";
 import {
-  W,
-  H,
-  L,
-  riv,
-  half,
-  zone,
-  at,
-  hi,
-  lev,
-  face,
-  damp,
-  arid,
-  soft,
-  hash,
-  lake,
-  GRASS,
-  MARSH,
-  SANDS,
-  WATER,
   BANK,
-  ROAD,
   BRIDGE,
   CLIFF,
   FALL,
+  GRASS,
+  H,
+  L,
+  MARSH,
+  ROAD,
   ROCK,
+  SANDS,
+  W,
+  WATER,
+  arid,
+  at,
+  damp,
+  face,
+  half,
+  hash,
+  hi,
+  lake,
+  lev,
+  riv,
+  soft,
+  zone,
 } from "./land.js";
-import { ppl, pop, grown } from "./people.js";
-import { pull, come, admit, party } from "./road.js";
-import { live, beds, days, heldBack, needF, needW, capW, capF, step, spare } from "./stores.js";
-import { want, hurt, legal, view, both, pairs, pk, shake, rise, plead, skip, dry, recall, goOn } from "./table.js";
+import { grown, pop, ppl } from "./people.js";
+import { admit, come, party, pull } from "./road.js";
+import { beds, capF, capW, days, heldBack, live, needF, needW, spare, step } from "./stores.js";
+import { both, dry, goOn, hurt, legal, pairs, pk, plead, recall, rise, shake, skip, view, want } from "./table.js";
 import { belief } from "./trust.js";
-import { clamp, far, cap, and } from "./util.js";
+import { and, cap, clamp, far } from "./util.js";
 
 export const CAN = {
   W,

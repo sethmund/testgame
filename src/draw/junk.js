@@ -2,6 +2,12 @@
 import { spr } from "./pixels.js";
 
 export const JUNK = {
+  stump: () =>
+    spr("jstump", 9, 8, (r, o) => {
+      r("#5d3b28", 1, 3, 7, 4);
+      o("#c79a66", 4, 3, 4, 2);
+      o("#8a5e3f", 4, 3, 1.6, 0.8);
+    }),
   truck: () =>
     spr("jtruck", 54, 26, (r, o) => {
       r("#8a4a30", 0, 4, 34, 15);
