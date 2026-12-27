@@ -1,8 +1,12 @@
 // Who falls ill, from what, and how it ends.
+import { FL } from "../data/deals.js";
 import { SK } from "../data/sicknesses.js";
 import { now, wet, year } from "./calendar.js";
+import { knowsIdea } from "./ideas.js";
+import { barred } from "./paths.js";
 import { die, grown } from "./people.js";
 import { beds, days, live } from "./stores.js";
+import { pk } from "./table.js";
 import { belief, say, witness } from "./trust.js";
 import { at3, clamp, rnd } from "./util.js";
 
@@ -17,7 +21,7 @@ export function deal(S) {
       k,
       pow: 0.8 + rnd(S) * 0.5,
       cfr: SK[k].cfr * (0.85 + rnd(S) * 0.4),
-      wake: [1, 2, 2, 4, 5][i] + (rnd(S) < 0.4 ? 1 : 0),
+      wake: [2, 2, 3, 4, 5][i] + (rnd(S) < 0.4 ? 1 : 0),
       had: 0,
       took: 0,
       seed: SK[k].road ? 0 : 1,
@@ -43,7 +47,7 @@ function risk(S, d, p, c) {
       r = w
         ? 0.012 * S.muck[z] + (S.flood > S.day && z === 2 ? 0.014 : 0) + 0.003 * inz * S.muck[z]
         : 0.004 * S.muck[z];
-      r += 0.005 * eats;
+      r = (r + 0.005 * eats) * (knowsIdea(S, "smoke") ? 0.75 : 1);
       break;
     case "rye":
       r = w && !c.gran[z] && S.st[z].f > 6 ? 0.0055 : w ? 0.0008 : 0;
@@ -75,6 +79,7 @@ function risk(S, d, p, c) {
       r =
         (z === 2 ? 0.01 * S.pools : z === 1 ? 0.003 * S.pools : 0) +
         (w ? 0 : 0.0011 * (c.cist[z] + (z === 2 ? c.pond : 0)));
+      if (knowsIdea(S, "nets")) r *= 0.45;
       break;
     case "lodger":
       r =
@@ -89,6 +94,8 @@ function risk(S, d, p, c) {
       r = near * 0.05 + inz * 0.012 + (all - inz) * 0.003;
       break;
   }
+  // the ones everybody walks past
+  if (/bell|moth|thorn|lodger|quick/.test(d.k)) r *= 1 + 0.9 * (c.busy[p.home] || 0);
   // the ones who empty the pits
   if (S.jobs.night === 1 && p.from === 3 && grown(p) && /glass|quick|ember|dregs/.test(d.k)) r = r * 2.5 + 0.002;
   return r;
@@ -102,7 +109,7 @@ export function illness(S, care, sickn, P) {
       d: now(S).d,
       n: P,
       crowd: at3((z) => {
-        const row = live(S, "row", z).length * 14,
+        const row = live(S, "row", z).length * 14 + live(S, "tall", z).length * 36,
           b = beds(S, z);
         return (
           clamp(P[z] / Math.max(1, b) - 0.55, 0, 1.6) + (b ? (row / b) * 0.5 : 0) + (S.ref > S.day && z === 0 ? 1.2 : 0)
@@ -112,10 +119,19 @@ export function illness(S, care, sickn, P) {
       cist: at3((z) => live(S, "cist", z).length),
       pond: live(S, "pond").length,
       wash: live(S, "wash").length,
+      busy: Object.fromEntries(S.b.filter((b) => b.busy).map((b) => [b.id, b.busy])),
     },
     house = at3((z) => live(S, "sick", z).length),
-    ramp = [0.45, 0.7, 0.95, 1.1, 1.25, 1.4, 1.55, 1.7, 1.85, 1.95, 2.05, 2.15][Math.min(11, y - 1)],
-    mix = 0.12 + 0.05 * Object.keys(S.moved || {}).length;
+    ramp = [0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7][Math.min(11, y - 1)],
+    // sickness walks. What two levels carry to each other is most of what they share
+    mix = (a, b) =>
+      barred(S, a, b)
+        ? 0.015
+        : 0.05 +
+          0.085 *
+            Object.keys(S.moved).filter(
+              (k) => FL[k][2] !== "w" && pk(...FL[k].slice(0, 2).sort()) === pk(...[a, b].sort()),
+            ).length;
   for (const d of S.sk) {
     if (y < d.wake) continue;
     const s = SK[d.k],
@@ -136,7 +152,8 @@ export function illness(S, care, sickn, P) {
     c.all = c.z[0] + c.z[1] + c.z[2];
     const z0 = [...c.z];
     for (let z = 0; z < 3; z++)
-      c.z[z] += (c.all - z0[z]) * mix * (z === 0 && S.ref > S.day ? 4 : z === 0 && S.stair ? 0.3 : 1);
+      for (let o = 0; o < 3; o++)
+        if (o !== z) c.z[z] += z0[o] * mix(z, o) * (z === 0 && S.ref > S.day ? 4 : z === 0 && S.stair ? 0.3 : 1);
     if (s.road && !d.in) continue;
     for (const p of S.ppl) {
       if (p.ill || p.held || p.im[d.k] > S.day) continue;

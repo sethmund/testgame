@@ -4,6 +4,9 @@ export const INK = "#1d1a24";
 
 export const cache = {};
 
+/* "#rrggbb" to [r, g, b] */
+export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
 function mk(w, h, draw, outline = true) {
   const c = document.createElement("canvas");
   c.width = w + 2;

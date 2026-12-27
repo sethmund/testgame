@@ -26,7 +26,7 @@ export const days = (S, z, g) =>
 
 export const capW = (S, z) => 8 + pop(S, z) * 0.5 + live(S, "cist", z).length * 14;
 
-export const capF = (S, z) => [18, 22, 50][z] + live(S, "gran", z).length * 45;
+export const capF = (S, z) => [12, 14, 80][z] + live(S, "shed", z).length * 30 + live(S, "gran", z).length * 90;
 
 export const beds = (S, z) => S.b.reduce((a, b) => a + ((b.z === z && !(b.work > 0) && B[b.k].beds) || 0), 0);
 
@@ -39,14 +39,16 @@ export const step = (S, k, u) => {
   return (
     u *
     (g === "f"
-      ? Math.max(0.12, needF(S, b) * 0.5)
+      ? Math.max(0.12, needF(S, b) * 0.68)
       : g === "w"
         ? needW(S, b) * 0.5
         : g === "i"
           ? 0.06 + pop(S, b) * 0.0022
           : g === "t"
-            ? 0.2 + pop(S, b) * 0.005
-            : 0)
+            ? 0.3 + pop(S, b) * 0.005
+            : 0) *
+    // a load only gets there as well as the track lets it
+    (g === "w" ? 1 : (S.haul[a < b ? `${a}${b}` : `${b}${a}`] ?? 1))
   );
 };
 

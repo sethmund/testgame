@@ -1,9 +1,13 @@
 // Dragging, pinching and tapping the map.
 import { B } from "../data/buildings.js";
+import { isOpen } from "../data/opening.js";
+import { dirtAt, upstream } from "../draw/river.js";
 import { wet } from "../sim/calendar.js";
-import { H, ROCK, W, WATER, at, lake, lakeV, riv } from "../sim/land.js";
+import { DAM, H, ROCK, W, WATER, alpine, at, lake, lakeV, riv } from "../sim/land.js";
+import { STEPS } from "../sim/paths.js";
 import { clamp } from "../sim/util.js";
 import { hud } from "./hud.js";
+import { endTour } from "./main.js";
 import { $, cv, ui } from "./state.js";
 
 const ptr = new Map();
@@ -89,6 +93,7 @@ function zoom(f, x, y) {
 }
 
 function tap(px, py) {
+  if (ui.tour != null) return endTour();
   const x = (px - ui.vw / 2) / ui.cam.z + ui.cam.x,
     y = (py - ui.vh / 2) / ui.cam.z + ui.cam.y;
   ui.rip = 0;
@@ -101,6 +106,11 @@ function tap(px, py) {
   }
   if (ui.sheet) {
     ui.sheet = null;
+    return;
+  }
+  const st = STEPS.findIndex((s) => s.tiles.some((i) => Math.hypot((i % W) + 0.5 - x, ((i / W) | 0) + 0.5 - y) < 1));
+  if (st >= 0 && isOpen(ui.S, "levels")) {
+    ui.sheet = { steps: st };
     return;
   }
   if (ui.S.waiting && Math.abs(x - 33.8) < 2.6 && Math.abs(y - 76) < 3.4) {
@@ -128,19 +138,24 @@ function tap(px, py) {
     };
   else if (lake(x, y, lakeV(ui.S.cap))) mark(`Reservoir: ${ui.S.R | 0} of ${ui.S.cap}`, x, y);
   else if (at(x, y) === ROCK)
-    mark(["Sand", "Nothing up there", "Hot wind", "You can see a very long way"][(Math.random() * 4) | 0], x, y);
-  else if (at(x, y) === WATER) {
-    const f = y < 30 ? 0 : ui.S.foul[y < 41 ? 1 : 2];
     mark(
-      !wet(ui.S) && y > 30 && !(ui.S.moved && (ui.S.moved.hm_w || ui.S.moved.hl_w))
+      (alpine(x, y) > 0.4
+        ? ["Snow", "Nobody goes up there", "Bare rock", "Wind"]
+        : ["Sand", "Hot wind", "You can see a very long way", "Nothing"])[(Math.random() * 4) | 0],
+      x,
+      y,
+    );
+  else if (at(x, y) === WATER) {
+    const f = y < DAM ? 0 : dirtAt(x, y),
+      from = upstream(y);
+    mark(
+      !wet(ui.S) && f <= 0.1 && y > DAM && !(ui.S.moved && (ui.S.moved.hm_w || ui.S.moved.hl_w))
         ? "A trickle"
-        : f > 0.5
-          ? "It stinks"
-          : f > 0.3
-            ? "Brown, with things in it"
-            : f > 0.12
-              ? "A bit cloudy"
-              : "Clear",
+        : f > 0.1 && from
+          ? `${f > 0.5 ? "It stinks" : f > 0.25 ? "Brown" : "A bit cloudy"}. Mostly ${from.why}`
+          : f > 0.1
+            ? "A bit cloudy"
+            : "Clear",
       x,
       y,
     );
@@ -149,7 +164,7 @@ function tap(px, py) {
 
 export const keep = () => {
   const a = ui.vw / 2 / ui.cam.z,
-    b = (ui.vh / 2 - 84) / ui.cam.z;
+    b = (ui.vh / 2 - (ui.tour != null || !ui.S || !ui.S.on ? 0 : 84)) / ui.cam.z;
   ui.cam.y = b * 2 > H ? H / 2 : clamp(ui.cam.y, b, H - b);
   const c = riv(clamp(ui.cam.y, 8, 76)),
     lo = Math.max(a, c - 14 + Math.max(0, a - 10)),
@@ -159,8 +174,8 @@ export const keep = () => {
 
 export const look = (z) => {
   [ui.cam.x, ui.cam.y] = [
-    [28, 19],
-    [26, 34],
+    [32, 17],
+    [25, 33],
     [20, 56],
   ][z];
   keep();

@@ -1,8 +1,26 @@
 // Where things can go, what they cost, putting them up and pulling them down.
 import { B } from "../data/buildings.js";
 import { THE } from "../data/levels.js";
-import { year } from "./calendar.js";
-import { BRIDGE, FALL, H, L, MARSH, ROAD, ROCK, SANDS, W, WATER, at, hi, lake, lakeV, stone, zone } from "./land.js";
+import { known } from "./ideas.js";
+import {
+  BRIDGE,
+  FALL,
+  H,
+  L,
+  MARSH,
+  ROAD,
+  ROCK,
+  SANDS,
+  W,
+  WATER,
+  at,
+  clay,
+  hi,
+  lake,
+  lakeV,
+  stone,
+  zone,
+} from "./land.js";
 import { settleHomes } from "./people.js";
 import { live } from "./stores.js";
 import { T, say } from "./trust.js";
@@ -24,7 +42,7 @@ export function bad(S, k, x, y) {
     const X = x + a,
       Y = y + b,
       t = at(X, Y);
-    if (t === BRIDGE || t === ROAD) return "Leave the road clear";
+    if (t === BRIDGE || t === ROAD) return "Leave the way clear";
     if (t === WATER || t === FALL) return "That is the river";
     if (lake(X, Y, lakeV(S.cap) + 0.03)) return "The reservoir comes up this far";
     if (t === MARSH) return "That is marsh";
@@ -32,6 +50,7 @@ export function bad(S, k, x, y) {
     if (t === ROCK) return "That is the desert, up top";
     if (hi(X, Y) >= 8 || (stone(X, Y) && k !== "terr" && k !== "mine")) return "That is bare rock";
   }
+  if (d.clay && !clay(x, y)) return "There is no clay here. It is in the red ground by the marsh";
   if (d.water) {
     let ok = 0;
     for (let i = -3; i <= 3; i++) if (at(x + i, y) === WATER) ok = 1;
@@ -47,14 +66,22 @@ export const lvOf = (k, x, y) => (B[k].z != null ? B[k].z : zone(x, y));
 
 /* what the water would cover if the dam went up one more course */
 export const drowns = (S) => {
-  const v = lakeV(S.cap + 75);
+  const v = lakeV(S.cap + 60);
   return S.b.filter((b) => b.z === 0 && !B[b.k].no && lake(b.x, b.y, v));
 };
 
+/* brick needs clay, and clay only comes up the ramp with the timber */
+const noClay = (S, d) =>
+  (d.need === "clay" || d.need === "kiln") &&
+  (!live(S, "clay").length
+    ? "Needs a clay pit in the Lowlands first"
+    : !S.terms.lm_t && "Needs clay first. The Lowlands send it up with the timber");
+
 export const cant = (S, k, z) => {
   const d = B[k];
-  if (k === "dam" && S.cap >= 465) return "The water is up to the walls";
-  return year(S) < d.y - (S.ahead || 0)
+  if (noClay(S, d)) return noClay(S, d);
+  if (k === "dam" && S.cap >= 420) return "The water is up to the walls";
+  return !known(S, k)
     ? "Not yet"
     : d.need && !live(S, d.need).length
       ? `Needs a ${B[d.need].n.toLowerCase()} first`
@@ -75,7 +102,7 @@ export function build(S, k, x, y, free) {
   }
   if (k === "dam") {
     const lost = drowns(S);
-    S.cap += 75;
+    S.cap += 60;
     S.dams++;
     T(S, 2, -2);
     T(S, 0, -2 - 3 * lost.length);

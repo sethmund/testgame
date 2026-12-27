@@ -5,7 +5,7 @@ import { now, wet, year } from "./calendar.js";
 import { storms } from "./flood.js";
 import { pop } from "./people.js";
 import { beds, days, live, needF, needW, step } from "./stores.js";
-import { T, belief, reg, say } from "./trust.js";
+import { T, reg, say } from "./trust.js";
 import { at3, cap } from "./util.js";
 
 /* how badly a level wants a thing, and how much it hurts to give one up. The Highlands guess from a long way off */
@@ -17,8 +17,6 @@ export function want(S, z, g, k) {
   if (g === "i") return z === 0 ? 0 : S.st[z].i < 1.5 ? 2.4 : S.st[z].i < 8 ? 1.5 : 0.6;
   if (g === "t") return z === 2 ? 0 : S.st[z].t < 10 ? 1.8 : S.st[z].t < 28 ? 1.2 : 0.5;
   if (g === "m") return S.tool[z] < 0.4 ? 2 : S.tool[z] < 0.7 ? 1.5 : 1.15;
-  // they only ask if they already think dirt is the trouble. Nobody asks because of what it does
-  if (g === "p") return belief(S, z) === 0 ? 1.2 : 0.15;
   if (g === "k") return w ? 1.2 + Math.min(1.6, (S.lastFlood || 0) * 1.6) : 0;
   if (g === "r") return w && live(S, "hall").length ? 1.4 + Math.min(1.4, (S.lastFlood || 0) * 1.4) : 0;
   if (g === "c") return 0.9 + S.foul[2] * 2.2;
@@ -38,7 +36,6 @@ export function hurt(S, z, g) {
   if (g === "i") return (S.st[0].i < 4 ? 1.7 : S.st[0].i < 14 ? 0.9 : 0.45) * (1.6 - S.aware / 85);
   if (g === "t") return S.st[2].t < 14 ? 1.5 : S.st[2].t < 45 ? 0.8 : 0.4;
   if (g === "m") return S.st[1].i < 2 ? 1.5 : 0.7;
-  if (g === "p") return 1.3;
   if (g === "k") return 0.9 * (1.7 - S.aware / 90);
   if (g === "r") return 1.7 * (1.7 - S.aware / 80);
   if (g === "c") return 0.9 + S.muck[1] * 1.3;
@@ -71,6 +68,8 @@ export function view(S, z, o, t) {
     if (b === z) {
       const w = want(S, z, g);
       get += up[u] * w;
+      // nobody shakes hands on going thirsty
+      if (g === "w" && !u && w && S.R > S.cap * 0.25 && days(S, z, "w") < now(S).left) v -= 2.6;
       if (w > 0.7 && u < (FL[k][5] || 3) && (!best || w * (up[u + 1] - up[u] || 1) > best[0]))
         best = [w * (up[u + 1] - up[u] || 1), k];
     } else {
@@ -180,6 +179,15 @@ export function shake(S, a, b) {
 export function skip(S, a, b) {
   if (!S.sit) return;
   S.sit.done[pk(a, b)] = 2;
+  if (pairs(S).every(([a, b]) => S.sit.done[pk(a, b)])) rise(S);
+}
+
+/* nobody sat down over this one. Last time's terms run on */
+export function carryOn(S, a, b) {
+  if (!S.sit) return;
+  for (const k in FL)
+    if (pk(...FL[k].slice(0, 2).sort()) === pk(a, b) && S.sit.terms[k] && legal(S, k)) S.terms[k] = S.sit.terms[k];
+  S.sit.done[pk(a, b)] = 1;
   if (pairs(S).every(([a, b]) => S.sit.done[pk(a, b)])) rise(S);
 }
 

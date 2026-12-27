@@ -30,7 +30,7 @@ export function pull(S) {
   if (S.jobs.night === 1) v += add("They hear what newcomers are put to doing here", -1);
   if (S.fame) v += add("They heard what you did", S.fame * 0.5);
   return {
-    rate: S.day < 40 ? 0 : clamp(v, 0, 5),
+    rate: S.day < 62 ? 0 : clamp(v, 0, 5),
     why: why.sort((a, b) => b[1] - a[1]),
   };
 }

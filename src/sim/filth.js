@@ -1,4 +1,8 @@
 // Where it goes. A pit is only a hole: it holds a while, then somebody has to empty it, and nobody wants to be them.
+import { B } from "../data/buildings.js";
+import { THE } from "../data/levels.js";
+import { knowsIdea } from "./ideas.js";
+import { riv } from "./land.js";
 import { grown, pop } from "./people.js";
 import { beds, live } from "./stores.js";
 import { T, belief, say } from "./trust.js";
@@ -27,6 +31,26 @@ export function filth(S, clean, wet, seasonDay) {
     work = nightWork(S),
     wells = live(S, "well");
   let river = 0;
+  // unless there is a pit at the end of it
+  const fields = live(S, "field"),
+    far = fields.filter((f) => !live(S, "pit").some((b) => Math.hypot(b.x - f.x, b.y - f.y) < 5.5)).length,
+    inField = fieldHands(S) * 0.7 * (fields.length ? far / fields.length : 0);
+  // where each part of it goes in, so that somebody could follow it back
+  S.src = S.src || {};
+  for (const k in S.src) if ((S.src[k].v *= 0.88) < 0.0008) delete S.src[k];
+  const into = (id, x, y, v, why) => {
+    if (v <= 0) return;
+    river += v;
+    const e = S.src[id] || (S.src[id] = { x, y, v: 0, why });
+    e.v += v;
+  };
+  const middle = (z) => {
+    const l = S.b.filter((b) => b.z === z && B[b.k].beds);
+    return l.length
+      ? l.reduce((a, b) => (Math.abs(b.x - riv(b.y)) < Math.abs(a.x - riv(a.y)) ? b : a))
+      : { x: 25, y: 34 };
+  };
+  const lidded = knowsIdea(S, "lid") ? 0.5 : 1;
 
   S.pitDays = S.pitDays || { all: 0, full: 0, by: [0, 0, 0] };
   S.pitDays.by[S.jobs.night]++;
@@ -34,7 +58,7 @@ export function filth(S, clean, wet, seasonDay) {
   for (let z = 0; z < 3; z++) {
     const pits = live(S, "pit", z),
       // nobody walks back from the field for this
-      out = z === 2 && !S.terms.lm_p ? fieldHands(S) * 0.7 : 0,
+      out = z === 2 ? inField : 0,
       home = Math.max(0, P[z] - out),
       open = pits.filter((b) => (b.fill || 0) < 1),
       caught = Math.min(home, open.length * HOLDS);
@@ -46,8 +70,8 @@ export function filth(S, clean, wet, seasonDay) {
         b.fill -= v;
         // out of the hole is not gone. It is somewhere else
         if (carted) S.soil = Math.min(1, S.soil + v * 0.05);
-        else if (z === 1 && !keep) river += v * 0.35;
-        else if (z === 2) river += v * 0.12;
+        else if (z === 1 && !keep) into("p" + b.id, b.x, b.y, v * 0.35, "what they tip out of a pit in the Midlands");
+        else if (z === 2) into("p" + b.id, b.x, b.y, v * 0.12, "what they tip out of a pit in the Lowlands");
       }
       S.pitDays.all++;
       if (b.fill >= 1) {
@@ -67,15 +91,18 @@ export function filth(S, clean, wet, seasonDay) {
       } else if (b.fill < 0.6) b.told = 0;
       // the first rain lifts whatever is in it
       if (wet && seasonDay < 5 && b.fill > 0.5) {
-        const v = b.fill * 0.09;
+        const v = b.fill * 0.09 * lidded;
         b.fill -= v;
         spill += v;
+        if (z) into("p" + b.id, b.x, b.y, v * (z === 1 ? 0.5 : 0.25), `a full pit in ${THE[z]}`);
       }
       // and the ground is not a wall
       if (z === 2 && b.fill > 0.35)
-        for (const w of wells) if (Math.hypot(w.x - b.x, w.y - b.y) < 6) river += b.fill * 0.004;
+        for (const w of wells)
+          if (Math.hypot(w.x - b.x, w.y - b.y) < 6)
+            into("p" + b.id, b.x, b.y, b.fill * 0.004, "a pit dug too near a well");
     }
-    const loose = home - caught + caught * 0.12;
+    const loose = home - caught + caught * 0.12 * lidded;
     S.muck[z] = clamp(
       S.muck[z] +
         loose * 0.00125 * [0.6, 1.25, 0.6][z] * S.m.muck * (beds(S, z) < P[z] ? 1.25 : 1) +
@@ -87,11 +114,9 @@ export function filth(S, clean, wet, seasonDay) {
       0,
       1,
     );
-    river += spill * (z === 1 ? 0.5 : 0.25);
   }
 
   // the fields. It is on the hands, and then it is on the food, and the food goes to every level
-  const inField = S.terms.lm_p ? 0 : fieldHands(S) * 0.7;
   S.soil = clamp(S.soil + inField * 0.0016 * S.m.soil - (wet ? 0.009 : 0.005), 0, 1);
 
   // nobody thanks you for this
@@ -110,16 +135,22 @@ export function filth(S, clean, wet, seasonDay) {
     const wash = S.muck[1] * 0.3;
     if (!keep) {
       S.muck[1] -= wash;
-      river += wash * 1.15;
+      const m = middle(1);
+      into("m", m.x, m.y, wash * 1.15, "the Midlands' streets");
     }
     S.muck[2] *= 0.93;
-    river += S.muck[2] * 0.05;
+    const l = middle(2);
+    into("l", l.x, l.y, S.muck[2] * 0.05, "the Lowlands' own yards");
   }
-  if (wet && live(S, "drain").length) river += (keep ? 0.004 : 0.016) * Math.min(1, P[1] / 20);
-  if (wet && !keep) river += P[1] * 0.00035;
+  const dr = live(S, "drain")[0];
+  if (wet && dr) into("d", dr.x, dr.y, (keep ? 0.004 : 0.016) * Math.min(1, P[1] / 20), "the Midlands' drains");
+  if (wet && !keep) {
+    const m = middle(1);
+    into("m", m.x, m.y, P[1] * 0.00035, "the Midlands' streets");
+  }
   S.foul[2] = clamp(
     S.foul[2] +
-      river * (live(S, "out").length ? 0.3 : 1) +
+      river * (live(S, "pond").length ? 0.45 : 1) +
       (S.flood > S.day ? 0.035 * (0.4 + S.muck[2]) : 0) -
       (wet ? 0.022 : 0.012) -
       live(S, "pond").length * 0.02 -

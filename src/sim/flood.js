@@ -1,5 +1,6 @@
 // Storms, floods and the dam.
 import { CAL } from "./calendar.js";
+import { knowsIdea } from "./ideas.js";
 import { die, ppl } from "./people.js";
 import { live } from "./stores.js";
 import { T, reg, say, see } from "./trust.js";
@@ -8,14 +9,14 @@ import { clamp, rnd } from "./util.js";
 export function storms(S) {
   const c = CAL[S.ci],
     y = c.y,
-    n = 1 + (y > 2 ? 1 : 0) + (y > 7 && rnd(S) < 0.5 ? 1 : 0);
+    n = y === 1 ? 0 : 1 + (y > 2 ? 1 : 0) + (y > 7 && rnd(S) < 0.5 ? 1 : 0);
   S.storms = Array.from(
     {
       length: n,
     },
     (_, i) => ({
       d: c.s + Math.round(c.n * (0.35 + (0.5 * (i + rnd(S) * 0.8)) / n)),
-      v: 16 + y * 5.5 + rnd(S) * 16,
+      v: 12 + y * 5 + rnd(S) * 14,
     }),
   );
   S.rain = S.m.rain * (0.85 + rnd(S) * 0.35) * (1 - 0.022 * y);
@@ -23,7 +24,7 @@ export function storms(S) {
 
 export function flood(S, v) {
   const free = Math.max(0, S.cap - S.R),
-    left = Math.max(0, v - free * 0.75) * Math.pow(0.75, Math.min(4, live(S, "levee").length));
+    left = Math.max(0, (knowsIdea(S, "marks") ? 0.72 : 1) * v - free * 0.75);
   S.R = Math.min(S.cap, S.R + v * 0.75);
   if (S.crack && rnd(S) < 0.45) {
     S.crack = 0;

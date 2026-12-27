@@ -959,3 +959,87 @@ h1 {
 .ask img {
   flex: none;
 }
+
+[hidden] {
+  display: none !important;
+}
+#acts {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+#full.bare {
+  background: none;
+  place-items: end center;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+}
+#full.bare .box {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+#full.bare h1 {
+  font-size: 52px;
+  line-height: 0.95;
+  color: #fff;
+  text-align: center;
+  margin-bottom: 26px;
+  text-shadow:
+    0 4px 0 var(--line),
+    0 0 26px #1d1a24;
+}
+.voice {
+  display: grid;
+  grid-template-columns: 50px 1fr;
+  gap: 4px 11px;
+  align-items: center;
+  padding: 10px 12px;
+}
+.voice img {
+  width: 50px;
+  height: 50px;
+  image-rendering: pixelated;
+}
+.voice p {
+  margin: 2px 0 4px;
+  font-size: 15.5px;
+}
+.voice button {
+  grid-column: 1 / -1;
+}
+
+.yard {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  color: var(--dim);
+}
+.yard b {
+  color: var(--ink);
+}
+.picks .want {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.picks .want img {
+  max-width: 52px;
+  max-height: 48px;
+  margin: auto;
+  image-rendering: pixelated;
+}
+.opts .no {
+  opacity: 0.5;
+}
+.opts button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#bar .ppl {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 2px 4px;
+  text-align: left;
+  min-height: 44px;
+}

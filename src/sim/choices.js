@@ -109,7 +109,7 @@ export function chapter(S) {
   const g = c.g(S).every((x) => x[1]),
     late = S.ci > c.ci || (S.ci === c.ci && now(S).left <= 1);
   if (!g && !late) return;
-  for (let z = 0; z < 3; z++) T(S, z, g ? 5 : -5);
+  for (let z = 0; z < 3; z++) T(S, z, g ? 5 : -3.5);
   if (g) S.ahead = Math.min(1, S.ahead + 0.5);
   (S.done = S.done || []).push(g ? 1 : 0);
   S.ch++;

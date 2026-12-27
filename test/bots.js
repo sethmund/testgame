@@ -89,9 +89,8 @@ function sit(S, st) {
           if (g === "t") v -= S.st[f[1]].t < 14 ? 2.5 : 0.5;
           if (g === "c") v -= 2.2;
           if (g === "m") v -= S.tool[f[1]] < 0.6 ? 4 : 2;
-          if (g === "p") v -= 0.8;
           if (g === "r") v -= 2;
-          if (g === "k") v -= 1.2;
+          if (g === "k") v -= S.lastFlood > 0.6 ? 1.2 : 0;
           if (g === "h") v -= C.pop(S, 1) > C.beds(S, 1) ? 1.5 : 0;
         } else {
           const nd =
@@ -110,7 +109,7 @@ function sit(S, st) {
                       ? 2
                       : 1
                     : 1;
-          v -= Math.abs(u - nd) * 0.8;
+          v -= Math.abs(u - nd) * 0.8 + (g === "k" && !(S.lastFlood > 0.6) ? 1.5 : 0);
         }
       }
       return v;
@@ -205,17 +204,19 @@ function play(seed, st) {
           L = [];
         if (C.beds(S, z) < P + (z === 2 ? 3 : 1))
           L.push(
-            z === 1 && C.year(S) > 1 && Math.random() < 0.5
-              ? "row"
-              : z === 2 && C.year(S) > 1 && S.st[2].t > 16
-                ? "stilt"
-                : "home",
+            z === 1 && c("kiln") && C.known(S, "tall") && Math.random() < 0.5
+              ? "tall"
+              : z === 1 && c("kiln") && C.known(S, "row")
+                ? "row"
+                : z === 2 && C.known(S, "stilt") && S.st[2].t > 32
+                  ? "stilt"
+                  : "home",
           );
         if (c("pit") * 12 < P) L.push("pit");
         if (z === 0) {
           if (C.grown && P > c("mine") * 8 + 4) L.push("mine");
           if (!c("hall")) L.push("hall");
-          if (S.cap < 90 + 75 * Math.floor(C.year(S) / 2.2)) L.push("dam");
+          if (S.cap < 60 + 60 * Math.floor(C.year(S) / 2.2)) L.push("dam");
           if (c("terr") < 2) L.push("terr");
         }
         if (z === 1) {
@@ -227,16 +228,17 @@ function play(seed, st) {
         if (z === 2) {
           if (c("field") * 4 < P * 0.62) L.push("field");
           if (c("well") < 4) L.push("well");
+          if (!c("shed") && !c("gran")) L.push("shed");
           if (!c("gran")) L.push("gran");
           if (!c("fire")) L.push("fire");
-          if (c("levee") < 2) L.push("levee");
+          if (!c("clay")) L.push("clay");
           if (!c("cart")) L.push("cart");
           if (smart && !c("pond")) L.push("pond");
-          if (!c("out") && smart) L.push("out");
           if (c("gran") < Math.floor(P / 9)) L.push("gran");
         }
         if (!c("sick")) L.push("sick");
         if (c("cist") < (z ? 3 : 0)) L.push("cist");
+        if (c("shed") + c("gran") < 1) L.push("shed");
         if (c("gran") < 1) L.push("gran");
         const M = smart ? L : L.sort(() => Math.random() - 0.5);
         for (const k of M) {
@@ -248,6 +250,11 @@ function play(seed, st) {
         }
       }
     if (st === "newbie" && Math.random() < 0.05) C.walk(S);
+    if (d > 43 && d % 3 === 0)
+      for (let z = 0; z < 3; z++) {
+        const l = C.wondering(S, z).filter((i) => !C.cantTry(S, i));
+        if (l.length && (smart || Math.random() < 0.3)) C.tryIdea(S, l[smart ? 0 : (Math.random() * l.length) | 0]);
+      }
     S.jobs.care = 2;
     const f = Math.min(C.days(S, 1, "f"), C.days(S, 2, "f"));
     if (smart) {

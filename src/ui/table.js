@@ -1,10 +1,11 @@
 // The bargaining table on screen.
 import { AMT, FL, PAIR } from "../data/deals.js";
 import { NM, THE } from "../data/levels.js";
+import { inPlay, onTable } from "../data/opening.js";
 import { portrait } from "../draw/looks.js";
 import { now } from "../sim/calendar.js";
 import { heldBack, step } from "../sim/stores.js";
-import { dry, legal, pairs, pk, rise, view } from "../sim/table.js";
+import { carryOn, dry, legal, pairs, pk, rise, view } from "../sim/table.js";
 import { cap } from "../sim/util.js";
 import { full } from "./screens.js";
 import { ui } from "./state.js";
@@ -18,15 +19,15 @@ function voice(z, o, t) {
       v.v > 1.1 ? "Done. Before you change your mind." : v.v > 0.45 ? "We can shake on that." : "All right. Just.",
       v,
     ];
-  const w = v.worst && FL[v.worst][2],
-    b = v.best && FL[v.best][2];
+  const seen = (k) => k && inPlay(ui.S, k, FL[k][2]),
+    w = seen(v.worst) && FL[v.worst][2],
+    b = seen(v.best) && FL[v.best][2];
   if (v.give > 0 && v.get === 0) return ["And what do we get?", v];
   const no = {
       w: low ? "They had water last week. How fast do they drink it?" : "That much, and we go thirsty with them.",
       i: low ? "What do they do with it all, eat it?" : "That is too much iron.",
       t: "Who is meant to cut all that?",
       m: "We would have to mend all night.",
-      p: "Half an hour there and back, for that?",
       f: "That is food off our own table.",
       k: low ? "Pour away good water, in case it rains?" : "An empty reservoir is a hard thing to look at.",
       r: low
@@ -40,14 +41,13 @@ function voice(z, o, t) {
       i: "We want iron in it.",
       t: "We want timber in it.",
       m: "Our tools are falling apart.",
-      p: "Tell them to stop going in the field.",
       f: "We cannot eat promises. More food.",
       k: "Leave room for the flood, or it comes to us.",
       r: "When the river comes up, open the hall.",
       c: "Stop putting it in the river.",
       h: "Take some of our families. We have no beds.",
     };
-  return [v.give > v.get * 0.8 && w ? no[w] : b ? yes[b] : "Not from them. Not this year.", v];
+  return [v.give > v.get * 0.8 && w ? no[w] : b ? yes[b] : "Not like that.", v];
 }
 
 const nextPair = () => pairs(ui.S).find(([a, b]) => !ui.S.sit.done[pk(a, b)]);
@@ -101,18 +101,23 @@ export function tableH() {
     )}</div>${cu && !u ? `<em style="color:var(--bad)">This ends a custom.</em>` : cov && (cu || kp >= 1) ? `<em>${cov}</em>` : ""}</div>`;
   };
   const give = (z, o) => {
-    const l = Object.keys(FL).filter((k) => FL[k][0] === z && FL[k][1] === o && legal(ui.S, k));
+    const l = Object.keys(FL).filter(
+      (k) => FL[k][0] === z && FL[k][1] === o && legal(ui.S, k) && inPlay(ui.S, k, FL[k][2]),
+    );
     return l.length
       ? `<div class="gv"><h3>${cap(THE[z])} give<span>${stk(z)}</span></h3>${l.map(row).join("")}</div>`
       : "";
   };
-  const tabs = PAIR.map(([x, y]) => {
-      const d = ui.S.sit.done[pk(x, y)],
-        aw = ui.S.away[x] || ui.S.away[y];
-      return `<button data-pair="${x},${y}" aria-pressed="${x === a && y === b}" ${d || aw ? "disabled" : ""}>${["High", "Mid", "Low"][x]}, ${["High", "Mid", "Low"][y]}${d === 1 ? " ✓" : d ? " ✗" : ""}</button>`;
-    }).join(""),
+  const open = PAIR.filter(([x, y]) => onTable(ui.S, x, y));
+  const tabs = open
+      .map(([x, y]) => {
+        const d = ui.S.sit.done[pk(x, y)],
+          aw = ui.S.away[x] || ui.S.away[y];
+        return `<button data-pair="${x},${y}" aria-pressed="${x === a && y === b}" ${d || aw ? "disabled" : ""}>${["High", "Mid", "Low"][x]}, ${["High", "Mid", "Low"][y]}${d === 1 ? " ✓" : d ? " ✗" : ""}</button>`;
+      })
+      .join(""),
     wat = !C.wet && a === 0;
-  return `<div class="tabs t3">${tabs}</div><div class="two">${A}${B1}</div>${wat ? `<p style="margin-bottom:3px;font-size:14.5px">With this, the sluice stays open <b style="color:${o.ok ? "var(--good)" : "var(--bad)"}">${o.d > 199 ? "all season" : o.d + " days"}</b>. The dry lasts ${o.left}. The Highlands will keep the last ${heldBack(ui.S) | 0} for themselves${ui.S.aware < 45 ? ". They do not think it is that bad down there" : ""}.</p><div class="res"><i style="width:${Math.min(100, (o.d / o.left) * 100)}%;background:${o.ok ? "var(--good)" : "var(--bad)"}"></i></div>` : ""}${[
+  return `${open.length > 1 ? `<div class="tabs t3" style="grid-template-columns:repeat(${open.length},1fr)">${tabs}</div>` : ""}<div class="two">${A}${B1}</div>${wat ? `<p style="margin-bottom:3px;font-size:14.5px">With this, the sluice stays open <b style="color:${o.ok ? "var(--good)" : "var(--bad)"}">${o.d > 199 ? "all season" : o.d + " days"}</b>. The dry lasts ${o.left}. The Highlands will keep the last ${heldBack(ui.S) | 0} for themselves${ui.S.aware < 45 ? ". They do not think it is that bad down there" : ""}.</p><div class="res"><i style="width:${Math.min(100, (o.d / o.left) * 100)}%;background:${o.ok ? "var(--good)" : "var(--bad)"}"></i></div>` : ""}${[
     a,
     b,
   ]
@@ -137,8 +142,10 @@ export function openTable() {
     full("");
     return;
   }
-  if (!nextPair()) {
-    rise(ui.S);
+  for (const [a, b] of pairs(ui.S))
+    if (ui.S.sit && !ui.S.sit.done[pk(a, b)] && !onTable(ui.S, a, b)) carryOn(ui.S, a, b);
+  if (!ui.S.sit || !nextPair()) {
+    if (ui.S.sit) rise(ui.S);
     full("");
     return;
   }

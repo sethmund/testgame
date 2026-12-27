@@ -8,12 +8,14 @@ import { CAL, END, now, wet, year } from "./calendar.js";
 import { cards, chapter } from "./choices.js";
 import { filth } from "./filth.js";
 import { flood, storms } from "./flood.js";
+import { knowsIdea, thinking } from "./ideas.js";
 import { deal, illness } from "./illness.js";
+import { barred, oldWays, traffic } from "./paths.js";
 import { folk, grown, pop, ppl, settleHomes, soul } from "./people.js";
 import { road } from "./road.js";
 import { capF, capW, heldBack, live, needF, needW, step } from "./stores.js";
 import { broke, endSeason, openSit, rise } from "./table.js";
-import { moods, say } from "./trust.js";
+import { T, belief, moods, say } from "./trust.js";
 import { at3, clamp, rnd } from "./util.js";
 import { farm, work } from "./work.js";
 
@@ -29,27 +31,12 @@ function start(seed) {
     b: [],
     cut: [],
     st: [
-      {
-        f: 15,
-        w: 0,
-        t: 16,
-        i: 9,
-      },
-      {
-        f: 24,
-        w: 8,
-        t: 30,
-        i: 6,
-      },
-      {
-        f: 100,
-        w: 8,
-        t: 34,
-        i: 3,
-      },
+      { f: 16, w: 0, t: 14, i: 5 },
+      { f: 14, w: 4, t: 18, i: 3 },
+      { f: 92, w: 5, t: 20, i: 1 },
     ],
-    R: 26,
-    cap: 90,
+    R: 18,
+    cap: 60,
     dams: 0,
     tr: [58, 56, 54],
     reg: [
@@ -75,7 +62,7 @@ function start(seed) {
     terms: {},
     last: {
       w: {
-        lh_f: 1,
+        lh_f: 2,
         lm_f: 2,
         lh_t: 1,
         lm_t: 1,
@@ -139,6 +126,10 @@ function start(seed) {
     said: [],
     hist: [],
     dry: 0,
+    moved: {},
+    haul: { "01": 0.7, "02": 0.7, 12: 0.7 },
+    shutR: [0, 0],
+    ideas: { done: [], on: [null, null, null], idle: [0, 0, 0], who: {} },
   };
   S.sk = deal(S);
   S.deck = Object.keys(REQ).sort(() => rnd(S) - 0.5);
@@ -151,33 +142,19 @@ function start(seed) {
       }
   };
   P("gate", 33.9, 74.4);
-  P("graves", 24, 53.6);
-  P("home", 34, 20);
-  P("mine", 22, 21);
-  P("terr", 41, 26);
-  P("home", 20, 34);
-  P("home", 30, 37);
-  P("pit", 28, 39);
-  P("saw", 27, 33);
-  P("home", 9, 56);
+  P("home", 34, 18);
+  P("home", 29.4, 37);
   P("home", 25, 57);
-  P("home", 27, 47);
-  P("well", 11, 60);
-  P("well", 23, 59);
-  P("pit", 28, 59);
-  P("gran", 24, 54);
-  P("field", 28, 67);
+  P("home", 27, 48);
   P("field", 30, 56);
-  P("field", 23, 68);
-  P("field", 6, 62);
-  P("field", 31, 46);
+  P("field", 28, 63);
   for (const [z, n] of [
-    [0, 7],
-    [1, 12],
-    [2, 14],
+    [0, 4],
+    [1, 7],
+    [2, 8],
   ]) {
     const ages = [31, 28, 34, 30, 24, 22, 58, 40, 36, 19, 26, 45, 33, 27, 21],
-      cpl = z ? 2 : 1;
+      cpl = 1;
     for (let i = 0; i < n; i++)
       soul(S, z, ages[i], {
         sex: i < cpl * 2 ? (i % 2 ? "f" : "m") : null,
@@ -188,7 +165,7 @@ function start(seed) {
         b = l[i * 2 + 1];
       a.sp = b.id;
       b.sp = a.id;
-      for (let j = 0; j < (z ? 1 : 2); j++)
+      for (let j = 0; j < 1; j++)
         soul(S, z, (3 + rnd(S) * 6) | 0, {
           ma: b.id,
           pa: a.id,
@@ -202,6 +179,7 @@ function start(seed) {
     p.y = h.y + 1;
   }
   storms(S);
+  oldWays(S);
   return S;
 }
 
@@ -247,7 +225,7 @@ function daily(S) {
       if (b.work <= 0 && B[b.k].beds) settleHomes(S);
     }
   // the reservoir
-  const inW = w ? 4.6 * S.rain : 0,
+  const inW = w ? 4.6 * S.rain : 0.2,
     own = needW(S, 0);
   S.R += inW - own - (w ? 0 : 0.1 * S.m.evap);
   const roof = S.cap * (w && S.terms.hl_k ? 0.6 : 1);
@@ -258,12 +236,16 @@ function daily(S) {
   } else S.th[0] = Math.max(0, S.th[0] - 0.15);
   // what was agreed goes up and down the ramps
   S.moved = {};
+  // closed steps: nothing is broken, it is only not coming, and everybody knows whose doing that is
+  S.shutR.forEach((v, n) => {
+    if (v) for (const z of n ? [1, 2] : [0, 1]) T(S, z, belief(S, z) === 1 ? 0.02 : -0.09);
+  });
   const wn = at3((z) => needW(S, z)),
     fn = at3((z) => needF(S, z));
   for (const k in S.terms) {
     const [a, b, g] = FL[k],
       u = S.terms[k];
-    if (!G[g]) continue;
+    if (!G[g] || (g !== "w" && barred(S, a, b))) continue;
     const m = step(S, k, u);
     if (g === "w") {
       const av = Math.max(0, S.R - heldBack(S)),
@@ -316,8 +298,9 @@ function daily(S) {
   for (let z = 0; z < 3; z++) {
     st[z].f -= fn[z];
     const c = capF(S, z);
-    if (st[z].f > c) st[z].f -= (st[z].f - c) * 0.06;
-    if (w && !live(S, "gran", z).length) st[z].f *= 0.9965;
+    if (st[z].f > c) st[z].f -= (st[z].f - c) * 0.035;
+    if (w && !live(S, "gran", z).length)
+      st[z].f *= 1 - (live(S, "shed", z).length ? 0.003 : 0.006) * (knowsIdea(S, "smoke") ? 0.4 : 1);
     if (st[z].f <= 0) {
       st[z].f = 0;
       S.hz[z] = Math.min(1, S.hz[z] + 0.06);
@@ -345,6 +328,8 @@ function daily(S) {
   folk(S);
   moods(S, P, sickn);
   road(S);
+  traffic(S);
+  thinking(S);
   chapter(S);
   if (!S.over) cards(S);
 }
@@ -369,7 +354,7 @@ export function tick(S, dt) {
       S.ci++;
       if (wasWet && S.tribute) {
         S.st[2].f = Math.max(0, S.st[2].f - 18);
-        say(S, "The convoy came for its share.", "bad");
+        say(S, "The riders came for their share.", "bad");
       }
       if (d >= END && !S.free) {
         S.over = "stood";

@@ -51,7 +51,7 @@ export function witness(S, p, d, v) {
 
 export function moods(S, P, sickn) {
   for (let z = 0; z < 3; z++) {
-    let g = (51 - S.tr[z]) * 0.0045;
+    let g = (51 - S.tr[z]) * 0.0068;
     if (S.hz[z] > 0.1) g -= 0.5 * S.hz[z];
     if (S.th[z] > 0.1) g -= 0.65 * S.th[z];
     g -= Math.min(0.2, (sickn[z] / Math.max(6, P[z])) * 0.8);

@@ -1,13 +1,17 @@
 // Buttons, saving, and the loop that runs it all.
 import { B } from "../data/buildings.js";
+import { beat } from "../data/opening.js";
 import { badHere, frame } from "../draw/frame.js";
 import { paint, scorch } from "../draw/ground.js";
-import { build, raze } from "../sim/building.js";
+import { build, cant, raze } from "../sim/building.js";
 import { DO, answer, walk } from "../sim/choices.js";
 import { newGame, tick } from "../sim/day.js";
+import { tryIdea } from "../sim/ideas.js";
 import { CAN } from "../sim/index.js";
+import { riv } from "../sim/land.js";
+import { closeSteps } from "../sim/paths.js";
 import { admit, party } from "../sim/road.js";
-import { goOn, plead, recall, shake, skip } from "../sim/table.js";
+import { carryOn, goOn, pairs, plead, recall, shake, skip } from "../sim/table.js";
 import { clamp } from "../sim/util.js";
 import { hud } from "./hud.js";
 import { keep, look, mark } from "./input.js";
@@ -15,6 +19,12 @@ import { ending, full, seasonH, title, turnH } from "./screens.js";
 import { $, KEY, cv, ui } from "./state.js";
 import { openTable, tableH } from "./table.js";
 import { walkers } from "./walkers.js";
+
+export function endTour() {
+  ui.tour = null;
+  look(1);
+  hud();
+}
 
 function begin(s) {
   ui.S = s;
@@ -28,6 +38,14 @@ function begin(s) {
   ui.pondK = "";
   full("");
   look(1);
+  // a new canyon: whatever they agreed before you came is already running
+  if (s.day === 0) {
+    s.open = {};
+    s.heard = [];
+    for (const [a, b] of pairs(s)) if (s.sit) carryOn(s, a, b);
+    ui.tab = 1;
+    ui.tour = 0;
+  }
   hud();
   save();
   if (ui.S.sit) seasonH();
@@ -60,6 +78,15 @@ document.addEventListener("click", (e) => {
       return openTable();
     }
     return;
+  }
+  if (a === "heard") {
+    if (!ui.S.voice) return hud();
+    const [open, z] = ui.S.voice.go;
+    ui.S.voice = null;
+    ui.tab = z;
+    look(z);
+    ui.sheet = open === "gate" && !ui.S.waiting ? null : open;
+    return hud();
   }
   if (a === "sit") return openTable();
   if (a === "peek") {
@@ -94,15 +121,23 @@ document.addEventListener("click", (e) => {
   else if (a === "turned") {
     ui.S.turnc = null;
     full("");
-  } else if (["build", "work", "deals", "road", "people", "goal", "gate", "fork", "story"].includes(a)) {
+  } else if (["build", "work", "ideas", "deals", "road", "people", "goal", "gate", "fork", "story"].includes(a)) {
     ui.sheet = ui.sheet === a ? null : a;
-    if (a === "build" && ui.sheet) look(ui.tab);
+    if (a === "build") {
+      ui.more = 0;
+      if (ui.sheet) look(ui.tab);
+    }
   } else if (d.tab) {
     ui.tab = +d.tab;
+    ui.more = 0;
     look(ui.tab);
   } else if (a === "walk") {
     walk(ui.S);
     ui.sheet = null;
+  } else if (d.idea) {
+    tryIdea(ui.S, d.idea);
+  } else if (d.steps) {
+    closeSteps(ui.S, +d.steps);
   } else if (d.plead) {
     if (plead(ui.S, +d.plead)) {
       ui.sheet = null;
@@ -131,7 +166,16 @@ document.addEventListener("click", (e) => {
       return begin(newGame((Math.random() * 1e9) | 0));
     }
     ui.rip = -1;
-  } else if (d.put) {
+  } else if (a === "more") ui.more = 1;
+  else if (d.put) {
+    const no = cant(ui.S, d.put, ui.tab);
+    if (no) {
+      ui.S.news.push({ text: `${B[d.put].n}: ${no}.`, kind: "bad", t: ui.S.day });
+      ui.sheet = null;
+      ui.more = 0;
+      return hud();
+    }
+    ui.more = 0;
     if (d.put === "dam") {
       if (build(ui.S, "dam", 0, 0)) {
         ui.sheet = null;
@@ -250,9 +294,20 @@ function turn(t) {
   const dt = Math.min(0.1, (t - ui.last) / 1000 || 0);
   ui.last = t;
   if (!ui.S) return;
+  // the first look: down the river from the spring to the marsh, and back to where the people are
+  if (ui.tour != null || (!ui.S.on && !$("full").hidden)) {
+    ui.tour = ui.S.on ? ui.tour + dt : null;
+    const u = ui.S.on ? Math.min(1, ui.tour / 11) : (1 - Math.cos(t / 9000)) / 2,
+      ease = (v) => v * v * (3 - 2 * v);
+    ui.cam.y = !ui.S.on || u < 0.8 ? 14 + 56 * ease(ui.S.on ? u / 0.8 : u) : 70 - 36 * ease((u - 0.8) / 0.2);
+    ui.cam.x = riv(Math.max(12, ui.cam.y)) + 1;
+    keep();
+    if (ui.S.on && u >= 1) endTour();
+  }
   const shut = $("full").hidden,
     stop =
       !shut ||
+      ui.tour != null ||
       ui.S.sit ||
       ui.placing ||
       (ui.sheet &&
@@ -261,8 +316,13 @@ function turn(t) {
         !ui.sheet.who &&
         !ui.sheet.b &&
         ui.sheet !== "work" &&
+        ui.sheet.steps == null &&
         ui.sheet !== "people");
   if (ui.S.on && !ui.S.over && shut) {
+    if (beat(ui.S)) hud();
+    if (ui.S.voice && ui.S.day > ui.S.voice.t + 14) ui.S.voice = null;
+    // the first goal just gives way to the second
+    if (ui.S.turnc && ui.S.ch === 1) ui.S.turnc = null;
     if (ui.S.turnc) {
       ui.sheet = null;
       ui.placing = null;
@@ -284,7 +344,10 @@ function turn(t) {
     if (now.length > ui.held.length && ui.speed > 1) ui.speed = 1;
     ui.held = now;
   }
-  if (ui.S.on && shut && !(ui.sheet && stop)) walkers(dt * (ui.speed ? Math.min(2.2, 0.55 + ui.speed * 0.35) : 0));
+  if (ui.dayN !== (ui.S.day | 0)) {
+    ui.dayN = ui.S.day | 0;
+  }
+  if (shut && !(ui.sheet && stop)) walkers(dt * (ui.speed ? Math.min(2.2, 0.55 + ui.speed * 0.35) : 0));
   if (ui.S.over && ui.S.on && !ui.S.told) {
     ui.S.told = 1;
     ui.sheet = null;
@@ -328,6 +391,7 @@ window.__c = {
   get sheet() {
     return ui.sheet;
   },
+  endTour,
   set speed(v) {
     ui.speed = v;
   },

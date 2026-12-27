@@ -1,65 +1,12 @@
-// Where people walk. Only for show: the rules never look at this.
+// The people you see. They follow the tracks; the wear itself is counted in sim/paths.js.
 import { B } from "../data/buildings.js";
 import { FL } from "../data/deals.js";
 import { wet } from "../sim/calendar.js";
-import { H, L, W, WATER, at, lake, lakeV, riv, zone } from "../sim/land.js";
+import { H, L, W, WATER, at, lake, lakeV, zone } from "../sim/land.js";
+import { way } from "../sim/paths.js";
 import { live } from "../sim/stores.js";
 import { far } from "../sim/util.js";
 import { ui } from "./state.js";
-
-const side = (x, y) => (x < riv(y) ? -1 : 1);
-
-const BRX = [[13.5], [37.5], [52.5, 64, 71.5]];
-
-const RAMP = [
-  [38.5, 34.5, 38.2],
-  [17.5, 38, 43],
-];
-
-function route(a, b) {
-  const out = [];
-  let x = a.x,
-    y = a.y;
-  const cross = (X, Y) => {
-    if (side(x, y) !== side(X, Y)) {
-      const by = BRX[zone(x, y)]
-          .slice()
-          .sort((m, n) => Math.abs(m - y) + Math.abs(m - Y) - Math.abs(n - y) - Math.abs(n - Y))[0],
-        s = side(x, y);
-      out.push(
-        {
-          x: riv(by) + s * 3.2,
-          y: by,
-        },
-        {
-          x: riv(by) - s * 3.2,
-          y: by,
-        },
-      );
-    }
-  };
-  for (let n = 0; n < 3 && zone(x, y) !== zone(b.x, b.y); n++) {
-    const dn = zone(b.x, b.y) > zone(x, y),
-      R = RAMP[dn ? zone(x, y) : zone(x, y) - 1],
-      top = {
-        x: R[0],
-        y: R[1],
-      },
-      bot = {
-        x: R[0],
-        y: R[2],
-      },
-      f = dn ? top : bot,
-      t = dn ? bot : top;
-    cross(f.x, f.y);
-    out.push(f, t);
-    x = t.x;
-    y = t.y;
-  }
-  cross(b.x, b.y);
-  out.push(b);
-  return out;
-}
 
 function goal(p) {
   const r = Math.random(),
@@ -117,7 +64,11 @@ function goal(p) {
           }
         );
       }
-      const b = near(ui.S.b.filter((b) => !(b.work > 0) && (p.z ? b.k === "field" : b.k === "mine" || b.k === "terr")));
+      const b = near(
+        ui.S.b.filter(
+          (b) => !(b.work > 0) && (p.z ? b.k === "field" || b.k === "clay" : b.k === "mine" || b.k === "terr"),
+        ),
+      );
       if (b)
         return b.k === "field"
           ? {
@@ -173,7 +124,18 @@ export function walkers(dt) {
       if (!inB(q) || !dryAt(q.x, q.y)) continue;
       a.in = 0;
       a.end = q;
-      a.path = route(a, q);
+      a.path = way(ui.S, a, q);
+      if (!a.path) {
+        // stranded: start again from the door
+        const h = ui.S.b.find((b) => b.id === p.home);
+        if (h) {
+          a.x = h.x;
+          a.y = h.y + 1.1;
+        }
+        a.w = 1;
+        a.to = null;
+        continue;
+      }
       a.to = a.path.shift();
       a.busy = 0;
     }
@@ -191,17 +153,8 @@ export function walkers(dt) {
         a.w = 2 + Math.random() * 6;
       }
     } else {
-      let X = a.x + (dx / d) * v,
-        Y = a.y + (dy / d) * v;
-      if (!dryAt(X, Y) && dryAt(a.x, a.y)) {
-        if (dryAt(a.x, a.y - v) && a.y < 31) {
-          X = a.x + side(a.x, a.y) * v * 0.5;
-          Y = a.y - v;
-          if (!dryAt(X, Y)) X = a.x;
-        } else X = riv(Y) + side(a.x, a.y) * 2.9;
-      }
-      a.x = X;
-      a.y = Y;
+      a.x += (dx / d) * v;
+      a.y += (dy / d) * v;
       a.go = 1;
       if (Math.abs(dx) > 0.1) a.dir = dx;
     }

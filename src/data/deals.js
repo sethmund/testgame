@@ -13,9 +13,8 @@ export const FL = {
   ml_m: [1, 2, "m", "Tools, and mending them"],
   ml_c: [1, 2, "c", "Keep their waste out of the river", "", 1],
   lm_f: [2, 1, "f", "Food"],
-  lm_t: [2, 1, "t", "Timber"],
+  lm_t: [2, 1, "t", "Timber, and clay with it"],
   lm_h: [2, 1, "h", "Take in families they have no beds for", "", 1],
-  lm_p: [2, 1, "p", "Walk back from the field to go", "", 1],
 };
 
 export const PAIR = [
@@ -37,7 +36,6 @@ export const CUST = {
   ml_m: "The Midlands mend for the Lowlands. It is custom.",
   lh_t: "Timber goes up the hill. It is custom.",
   lm_t: "Timber goes up to the wheels. It is custom.",
-  lm_p: "Nobody goes in the field. It is custom, and nobody can say why.",
   hl_w: "The sluice opens for the Lowlands by the calendar. The Highlands no longer think of it as a favor.",
   hm_w: "Water runs to the Midlands in the dry. It is custom.",
   lh_f: "The first cart always goes up the hill. It is custom.",

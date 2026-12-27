@@ -14,6 +14,12 @@ const mending = (S) => {
   );
 };
 
+/* the share of a day left after the walk there and back */
+const afterWalk = (S, k) => {
+  const l = live(S, k);
+  return l.length ? l.reduce((a, b) => a + (b.near ?? 1), 0) / l.length : 1;
+};
+
 /* the Lowlands have two trades and one lot of hands */
 const inWoods = (S) => S.hands[2] * [0.15, 0.35, 0.55][S.jobs.wood];
 
@@ -21,8 +27,8 @@ export function work(S) {
   const h = S.hands,
     st = S.st,
     P = pops(S);
-  const cut = inWoods(S) * 0.26 * S.m.t,
-    dug = Math.min(h[0], live(S, "mine").length * 6) * 0.062 * S.m.i;
+  const cut = inWoods(S) * 0.36 * S.m.t,
+    dug = Math.min(h[0], live(S, "mine").length * 6) * 0.066 * S.m.i * afterWalk(S, "mine");
   st[2].t += cut;
   st[0].i += dug;
   for (const z of [1, 2]) {
@@ -30,6 +36,9 @@ export function work(S) {
     if (st[z].t > room) st[z].t -= (st[z].t - room) * 0.05;
   }
   if (st[0].i > 40) st[0].i -= (st[0].i - 40) * 0.03;
+
+  // the kilns
+  st[1].t = Math.max(0, st[1].t - live(S, "kiln").length * 0.05);
 
   const can = mending(S),
     saved = live(S, "forge").length ? 0.6 : 1;
@@ -41,6 +50,7 @@ export function work(S) {
       if (share && deal) broke(S, deal);
       share = 0;
     } else st[1].i -= iron;
+    share *= deal ? S.haul[deal === "mh_m" ? "01" : "12"] : 1;
     if (share && deal) S.moved[deal] = share;
     // what tools drift toward, if this is how well they are looked after
     S.tool[z] += (0.12 + 0.88 * share * can - S.tool[z]) * 0.018;
@@ -52,12 +62,12 @@ export function farm(S, wet, left) {
   const st = S.st,
     fl = live(S, "field").length,
     hands = S.hands[2] - inWoods(S),
-    fw = Math.min(hands, fl * 4) * (S.terms.lm_p ? 0.9 : 1),
+    fw = Math.min(hands, fl * 4) * afterWalk(S, "field"),
     // night soil is only worth something if somebody is bringing it
     rot = live(S, "cart").length ? 1 + 0.2 * nightWork(S) : 1;
   let grew = 0;
   if (wet) {
-    S.crop += fw * 0.38 * S.m.f * rot * clamp(S.rain + 0.15, 0.5, 1.1);
+    S.crop += fw * 0.5 * S.m.f * rot * clamp(S.rain + 0.15, 0.5, 1.1);
     if (hands > fw) grew += (hands - fw) * 0.05;
   } else {
     const drink = S.needW2,
