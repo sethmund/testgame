@@ -21,10 +21,45 @@ const bank = (y, s) => (soft(y * 0.62, s * 9 + 20) - 0.5) * 0.75 + (soft(y * 2.3
 let waterImg = null,
   waterKey = "";
 
+/* how foul the water is at a spot. It starts at a bank and spreads until it is everybody's */
+export function dirtAt(x, y) {
+  const S = ui.S,
+    l = Object.values(S.src || {});
+  if (y < DAM || !l.length) return 0;
+  const sum = l.reduce((a, e) => a + e.v, 0),
+    worst = Math.min(1, Math.max(S.foul[2], S.foul[1] * 0.8)) * 1.15;
+  if (worst < 0.04) return 0;
+  let out = 0;
+  for (const e of l) {
+    const d = y - inAt(e);
+    if (d < 0) continue;
+    const side = e.x < riv(e.y) ? -1 : 1,
+      hw = half(y),
+      // 0 at the bank it came in by, 1 at the other
+      u = clamp(((x - riv(y)) * -side) / hw / 2 + 0.5, 0, 1),
+      mix = Math.min(1, d / 16),
+      reach = 0.16 + mix * 0.95,
+      here = clamp(1.25 - u / reach, 0, 1) * (1 - mix) * 3.6 + mix;
+    out += (e.v / sum) * here * Math.min(1, d * 1.6 + 0.2);
+  }
+  return Math.min(1, out * worst);
+}
+
+/* where a leak reaches the river */
+const inAt = (e) => Math.max(DAM + 0.5, e.y + Math.min(3, Math.abs(e.x - riv(e.y)) * 0.18));
+
+/* the biggest thing that has gone in above here */
+export const upstream = (y) =>
+  Object.values(ui.S.src || {})
+    .filter((e) => inAt(e) <= y)
+    .sort((a, b) => b.v - a.v)[0];
+
+const mixed = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
+
 /* how much of its bed the river fills, here */
 const fills = (y, run) => (y < DAM ? (now(ui.S).wet ? 1 : 0.55) : run);
 
-function paintRiver(run, dirt) {
+function paintRiver(run) {
   const S = ui.S,
     wet = now(S).wet;
   if (!ui.river) {
@@ -41,9 +76,8 @@ function paintRiver(run, dirt) {
       hw = half(Y),
       e = [hw + bank(Y, 0), hw + bank(Y, 1)],
       low = wet && Y < DAM ? 1 : fills(Y, run),
-      f = Y < DAM ? 0 : dirt[Y < FALLS + 2 ? 0 : 1],
       swing = Math.sin(Y * 0.33) * 0.32;
-    for (let c = Math.max(0, ((X0 - hw - 1) * CELL) | 0); c < Math.min(W * CELL, (X0 + hw + 1) * CELL); c++) {
+    for (let c = Math.max(0, ((X0 - hw - 2) * CELL) | 0); c < Math.min(W * CELL, (X0 + hw + 2) * CELL); c++) {
       const X = (c + 0.5) / CELL,
         d = X - X0,
         s = d < 0 ? 0 : 1,
@@ -56,19 +90,26 @@ function paintRiver(run, dirt) {
         al = 255;
       if (u < w) {
         const t = clamp(Math.abs(d / e[s] / low - swing * (1 - u / w)), 0, 1),
-          deep = (1 - t * t) * (2.2 + hw * 1.15) * (0.55 + 0.45 * low) + 0.5 + (((c + r) & 1) - 0.5) * 0.55;
-        col = u > w - 0.13 ? WATERS[n < 0.5 ? 0 : 1] : WATERS[clamp(Math.round(deep), 1, 5)];
-        if (f > 0.03) {
-          const m = Math.min(0.82, f * 0.95);
+          deep = clamp((1 - t * t) * (2.2 + hw * 1.15) * (0.55 + 0.45 * low) + (n - 0.5) * 0.35, 0, 4.99),
+          q = Math.floor(deep);
+        col = mixed(WATERS[q], WATERS[q + 1], Math.round((deep - q) * 4) / 4);
+        const f = dirtAt(X, Y) + (n - 0.5) * 0.05;
+        if (f > 0.04) {
+          const m = Math.min(0.9, Math.pow(f, 0.75) * 1.05);
           col = col.map((v, i) => v * (1 - m) + (MUD[i] + (v - 130) * 0.3) * m);
         }
+        // thin at the edge, so the bed shows through
+        const thin = clamp((w - u) / 0.34, 0, 1);
+        if (thin < 1) col = mixed(BED[zone(X, Y)][0], col, 0.35 + 0.65 * thin);
         if (Y > MOUTH - 3 && n < (Y - MOUTH + 3) / 3) continue;
-      } else if (u < e[s]) col = u < w + 0.14 ? [92, 80, 62] : BED[zone(X, Y)][n < 0.16 ? 1 : n < 0.3 ? 2 : 0];
-      else if (u < Math.max(e[s] + 0.13, hw + 0.06)) {
-        if (Y > 73) continue;
-        col = u < e[s] + 0.13 ? [66, 56, 62] : EDGES[zone(X, Y)];
-        al = u < e[s] + 0.13 ? 150 : 255;
-      } else continue;
+      } else {
+        // wet ground, drying out as it leaves the water
+        const wide = u < e[s] ? e[s] - w + 0.7 : 0.7,
+          off = clamp((u - w) / wide, 0, 1);
+        if (off >= 1 || Y > 74) continue;
+        col = mixed([96, 82, 62], BED[zone(X, Y)][n < 0.16 ? 1 : n < 0.3 ? 2 : 0], Math.min(1, off * 1.7));
+        al = 255 * clamp((1 - off) * 1.7 + (n - 0.5) * 0.25, 0, 1);
+      }
       const k = (r * W * CELL + c) * 4;
       a[k] = col[0];
       a[k + 1] = col[1];
@@ -76,6 +117,40 @@ function paintRiver(run, dirt) {
       a[k + 3] = al;
     }
   }
+  // what runs down to it, and from where
+  const sum = Object.values(S.src || {}).reduce((q, e) => q + e.v, 0);
+  if (Math.max(S.foul[1], S.foul[2]) > 0.06)
+    for (const e of Object.values(S.src || {})) {
+      const part = e.v / sum;
+      if (part < 0.06) continue;
+      const y1 = inAt(e),
+        side = e.x < riv(e.y) ? -1 : 1,
+        x1 = riv(y1) + side * half(y1) * 0.8,
+        y0 = e.y + 0.9,
+        n = Math.ceil(Math.hypot(x1 - e.x, y1 - y0) * CELL * 1.4),
+        fat = 0.17 + 0.34 * Math.sqrt(part);
+      for (let i = 0; i <= n; i++) {
+        const t = i / n,
+          X = e.x + (x1 - e.x) * t + Math.sin(t * 9 + e.x) * 0.35 * Math.sin(t * Math.PI),
+          Y = y0 + (y1 - y0) * t + Math.sin(t * 7 + e.y) * 0.3 * Math.sin(t * Math.PI),
+          h = fat * (0.6 + 0.7 * t);
+        for (let v = -h; v <= h; v += 1 / CELL)
+          for (let q = -h; q <= h; q += 1 / CELL) {
+            const c = ((X + q) * CELL) | 0,
+              r = ((Y + v) * CELL) | 0,
+              k = (r * W * CELL + c) * 4,
+              g1 = 1 - Math.hypot(q, v) / h;
+            if (g1 <= 0 || Math.abs((c + 0.5) / CELL - riv((r + 0.5) / CELL)) < half((r + 0.5) / CELL) * 0.7) continue;
+            const m = hash(c, r) < 0.5 ? 0 : 9,
+              al = Math.min(235, 90 + g1 * 260);
+            if (a[k + 3] > 200 && a[k + 2] > 90) continue;
+            a[k] = 92 + m;
+            a[k + 1] = 72 + m;
+            a[k + 2] = 38 + m;
+            a[k + 3] = Math.max(a[k + 3], al);
+          }
+      }
+    }
   ui.river.getContext("2d").putImageData(waterImg, 0, 0);
 }
 
@@ -112,11 +187,14 @@ export function river(run, y0, y1, ms) {
     z = ui.cam.z,
     C = now(S),
     q = (v) => Math.round(v * 12) / 12,
-    dirt = [q(S.foul[1] * 0.5 + S.muck[1] * 0.2 * C.wet), q(Math.min(1, S.foul[2]))],
-    k = `${q(run)}|${dirt}|${C.wet}`;
+    foul = [q(S.foul[1]), q(S.foul[2])],
+    leaks = Object.keys(S.src || {})
+      .filter((i) => S.src[i].v > 0.004)
+      .map((i) => i + Math.round(Math.log2(S.src[i].v) * 1.5)),
+    k = `${q(run)}|${foul}|${leaks}|${C.wet}`;
   if (k !== waterKey || !ui.river) {
     waterKey = k;
-    paintRiver(q(run), dirt);
+    paintRiver(q(run));
   }
   g.drawImage(ui.river, sx(0), sy(0), W * z, H * z);
 
@@ -129,7 +207,7 @@ export function river(run, y0, y1, ms) {
     if (y < y0 - 1 || y > y1 + 1 || (y > DAM - 1.5 && y < DAM + 3.6) || (y > FALLS - 0.6 && y < FALLS + 3.4)) continue;
     const lane = (hash(i, 5) - 0.5) * 1.5,
       w = half(y) * fills(y, run),
-      f = y < DAM ? 0 : dirt[y < FALLS ? 0 : 1];
+      f = dirtAt(riv(y) + lane * w, y);
     g.fillStyle = f > 0.4 ? "rgba(214,196,140,.42)" : i % 3 ? "rgba(188,234,238,.5)" : "rgba(255,255,255,.62)";
     for (let j = 0; j < 4 + (i % 4); j++) {
       const Y = y - j * 0.17;
@@ -166,13 +244,13 @@ export function river(run, y0, y1, ms) {
   if (y0 < FALLS + 5 && y1 > FALLS - 2) {
     const top = FALLS - 0.05,
       foot = FALLS + 3.05,
-      f = dirt[0],
       strands = 15;
     for (let i = 0; i < strands; i++) {
       const u = ((i + 0.5) / strands - 0.5) * 2;
       if (Math.abs(u) > run) continue;
       const X0 = riv(top) + u * half(top),
         X1 = riv(foot) + u * half(foot) * 1.05,
+        f = dirtAt(X0, FALLS),
         w = (half(foot) * 2.1 * z) / strands + 1;
       for (let j = 0; j < 12; j++) {
         const t = j / 12,

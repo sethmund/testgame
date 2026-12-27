@@ -6,14 +6,15 @@ import { paint, scorch } from "../draw/ground.js";
 import { build, cant, raze } from "../sim/building.js";
 import { DO, answer, walk } from "../sim/choices.js";
 import { newGame, tick } from "../sim/day.js";
+import { tryIdea } from "../sim/ideas.js";
 import { CAN } from "../sim/index.js";
 import { riv } from "../sim/land.js";
+import { closeSteps } from "../sim/paths.js";
 import { admit, party } from "../sim/road.js";
 import { carryOn, goOn, pairs, plead, recall, shake, skip } from "../sim/table.js";
 import { clamp } from "../sim/util.js";
 import { hud } from "./hud.js";
 import { keep, look, mark } from "./input.js";
-import { oldWays, regrow } from "./paths.js";
 import { ending, full, seasonH, title, turnH } from "./screens.js";
 import { $, KEY, cv, ui } from "./state.js";
 import { openTable, tableH } from "./table.js";
@@ -42,11 +43,9 @@ function begin(s) {
     s.open = {};
     s.heard = [];
     for (const [a, b] of pairs(s)) if (s.sit) carryOn(s, a, b);
-    s.b.find((b) => b.k === "pit" && b.z === 1).fill = 0.62;
     ui.tab = 1;
     ui.tour = 0;
   }
-  if (!s.wear) oldWays();
   hud();
   save();
   if (ui.S.sit) seasonH();
@@ -122,7 +121,7 @@ document.addEventListener("click", (e) => {
   else if (a === "turned") {
     ui.S.turnc = null;
     full("");
-  } else if (["build", "work", "deals", "road", "people", "goal", "gate", "fork", "story"].includes(a)) {
+  } else if (["build", "work", "ideas", "deals", "road", "people", "goal", "gate", "fork", "story"].includes(a)) {
     ui.sheet = ui.sheet === a ? null : a;
     if (a === "build") {
       ui.more = 0;
@@ -135,6 +134,10 @@ document.addEventListener("click", (e) => {
   } else if (a === "walk") {
     walk(ui.S);
     ui.sheet = null;
+  } else if (d.idea) {
+    tryIdea(ui.S, d.idea);
+  } else if (d.steps) {
+    closeSteps(ui.S, +d.steps);
   } else if (d.plead) {
     if (plead(ui.S, +d.plead)) {
       ui.sheet = null;
@@ -313,6 +316,7 @@ function turn(t) {
         !ui.sheet.who &&
         !ui.sheet.b &&
         ui.sheet !== "work" &&
+        ui.sheet.steps == null &&
         ui.sheet !== "people");
   if (ui.S.on && !ui.S.over && shut) {
     if (beat(ui.S)) hud();
@@ -342,7 +346,6 @@ function turn(t) {
   }
   if (ui.dayN !== (ui.S.day | 0)) {
     ui.dayN = ui.S.day | 0;
-    if (ui.S.wear) regrow();
   }
   if (shut && !(ui.sheet && stop)) walkers(dt * (ui.speed ? Math.min(2.2, 0.55 + ui.speed * 0.35) : 0));
   if (ui.S.over && ui.S.on && !ui.S.told) {
@@ -370,8 +373,6 @@ scorch();
 size();
 
 ui.S = newGame(7);
-
-oldWays();
 
 ui.S.sit = null;
 

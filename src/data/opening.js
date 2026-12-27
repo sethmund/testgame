@@ -1,8 +1,9 @@
 // The first year, a piece at a time. Nothing is explained. Somebody needs something, and that is when you get it.
 import { now, wet } from "../sim/calendar.js";
+import { known } from "../sim/ideas.js";
 import { pop } from "../sim/people.js";
 import { come } from "../sim/road.js";
-import { beds, live } from "../sim/stores.js";
+import { beds } from "../sim/stores.js";
 
 export const many = (n) =>
   [
@@ -31,57 +32,77 @@ export const many = (n) =>
 const BEATS = [
   {
     id: "roof",
-    when: (S) => S.day > 0.4,
+    when: (S) => S.day > 0.6,
     z: 1,
     say: (S) => `${many(pop(S, 1))} of us and ${many(beds(S, 1)).toLowerCase()} beds, and it is raining in.`,
     opens: ["build"],
-    builds: ["row"],
+    builds: ["home"],
     go: ["build", 1, "Find them room"],
   },
   {
     id: "store",
-    when: (S) => S.day > 12 || (S.day > 5 && beds(S, 1) >= pop(S, 1)),
-    z: 1,
-    say: () => "Food comes up the ramp and goes soft before we can eat it. We have nowhere dry to put it.",
-    builds: ["gran"],
-    go: ["build", 1, "Build them somewhere"],
+    when: (S) => S.day > 13,
+    z: 2,
+    say: () => "Last year's grain is in a heap under a blanket. The blanket is wet.",
+    builds: ["shed"],
+    go: ["build", 2, "Put a roof over it"],
+  },
+  {
+    id: "mine",
+    when: (S) => S.day > 24,
+    z: 0,
+    say: () => "There is iron in this hill. I keep tripping on it.",
+    builds: ["mine"],
+    go: ["build", 0, "Let them dig"],
   },
   {
     id: "pit",
-    when: (S) => live(S, "pit", 1).some((b) => b.fill > 0.92) || S.day > 27,
+    when: (S) => S.day > 34,
     z: 1,
-    say: () => "The pit is full. I am only saying so. Nobody has ever said whose job it is.",
+    say: () => "Everyone goes behind the same rock. It is getting hard to find somewhere to stand.",
     opens: ["work"],
     builds: ["pit"],
-    go: ["work", 1, "Decide whose job it is"],
+    go: ["build", 1, "Give them somewhere"],
+  },
+  {
+    id: "idea",
+    when: (S) => S.day > 43,
+    z: 1,
+    say: () => "I have been thinking. Do not laugh.",
+    opens: ["ideas"],
+    builds: ["field"],
+    go: ["ideas", 1, "Hear them out"],
   },
   {
     id: "wall",
-    when: (S) => S.day > 31,
+    when: (S) => S.day > 51,
     z: 0,
     say: (S) =>
       `It stops raining in ${Math.max(1, Math.ceil(now(S).left))} days. What is behind the wall by then is all there is.`,
     opens: ["levels", "people"],
-    builds: ["home", "mine", "terr", "hall", "saw", "clay", "kiln", "field", "well"],
-    go: ["goal", 0, "What is left to do"],
+    go: ["goal", 0, "See what is coming"],
   },
   {
     id: "gate",
-    when: (S) => !wet(S) && (S.waiting || now(S).d > 9),
+    when: (S) => !wet(S) && (S.waiting || now(S).d > 8),
     z: 2,
     run: (S) => {
       if (!S.waiting) come(S, 3, false);
     },
-    say: () => "There are people at the gate. They followed the road until they saw something green.",
+    say: () => "There are people at the gate. They walked until they saw something green.",
     opens: ["road"],
-    builds: ["fire"],
     go: ["gate", 2, "Go and look"],
   },
 ];
 
 export const isOpen = (S, what) => !S.open || S.ci > 1 || !!S.open[what];
 
-export const knows = (S, k) => !S.open || S.ci > 0 || !!(S.know && S.know.includes(k));
+export const knows = (S, k) =>
+  known(S, k) &&
+  (!S.open ||
+    S.ci > 0 ||
+    !!(S.know && S.know.includes(k)) ||
+    (k !== "home" && k !== "shed" && k !== "mine" && k !== "pit" && k !== "field"));
 
 /* the first tables are small. Whatever is not on them carries on the way it always has */
 export const onTable = (S, a, b) => !S.open || (S.ci === 1 ? a === 0 && b === 2 : S.ci === 2 ? a === 0 : true);

@@ -199,18 +199,6 @@ export const L = (() => {
         h[i] = k === 0 ? 5 : k === 1 ? 3 : d < 5.5 ? 0 : 1;
       }
     }
-  const road = (x, y) => {
-    const i = I(x, y);
-    if (t[i] === WATER || t[i] === FALL) t[i] = BRIDGE;
-    else {
-      t[i] = ROAD;
-      if (h[i] === 9) h[i] = 2;
-    }
-  };
-  for (let y = 63; y < H; y++) {
-    road(33, y);
-    road(34, y);
-  }
   // only what had to be built: bridges, and steps cut into the cliffs. Everything between them is up to people's feet
   const bridge = (y) => {
       for (let x = 0; x < W; x++) if (t[I(x, y)] === WATER) t[I(x, y)] = BRIDGE;
@@ -239,7 +227,7 @@ export const L = (() => {
       if (t[i] === ROCK) {
         if (alpine(X, Y) < 0.2 && a < 0.02 && y > 3)
           junk.push({
-            k: v < 0.3 ? "bones" : v < 0.6 ? "tyre" : v < 0.8 ? "cactus" : "slab",
+            k: v < 0.5 ? "bones" : v < 0.8 ? "cactus" : "slab",
             x: X,
             y: Y,
           });
@@ -258,7 +246,7 @@ export const L = (() => {
       if (t[i] === SANDS) {
         if (a < 0.035)
           junk.push({
-            k: v < 0.4 ? "cactus" : v < 0.7 ? "scrub" : "tyre",
+            k: v < 0.5 ? "cactus" : "scrub",
             x: X,
             y: Y,
           });
@@ -301,18 +289,6 @@ export const L = (() => {
           y: Y,
         });
     }
-  for (const [k, x, y] of [
-    ["truck", 37.6, 80],
-    ["car", 30.6, 82.4],
-    ["car2", 37.4, 73],
-    ["truck", 2.6, 41],
-    ["sign", 35.6, 84],
-  ])
-    junk.push({
-      k,
-      x,
-      y,
-    });
   return {
     t,
     h,
@@ -329,7 +305,7 @@ export const at = (x, y) => (inside(x | 0, y | 0) ? L.t[(y | 0) * W + (x | 0)] :
 export const hi = (x, y) => (inside(x | 0, y | 0) ? L.h[(y | 0) * W + (x | 0)] : 9);
 
 /* how far up the floor the water comes when the dam is this high and the reservoir is full */
-export const lakeV = (cap) => 0.38 + 0.62 * Math.min(1, (cap - 90) / 375);
+export const lakeV = (cap) => 0.36 + 0.64 * Math.min(1, (cap - 60) / 360);
 
 /* is this spot under water? v is how far up the water is: 0 empty, 1 the highest it can ever be */
 export const lake = (x, y, v) => {

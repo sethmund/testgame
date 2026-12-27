@@ -12,10 +12,10 @@ export const GOALS = [
     ci: 0,
     why: "The rain stops in a few weeks and does not come back for a while. What is in the reservoir, the barrels and the stores is what there is.",
     g: (S) => [
-      ["The reservoir at 75 or more", S.R >= 75, `${S.R | 0} now`],
+      ["The reservoir at 45 or more", S.R >= 45, `${S.R | 0} now`],
       [
-        "15 days of food on every level",
-        minD(S, "f") >= 15,
+        "12 days of food on every level",
+        minD(S, "f") >= 12,
         at3((z) => Math.min(99, days(S, z, "f") | 0)).join(", ") + " days",
       ],
       [
@@ -29,8 +29,8 @@ export const GOALS = [
   },
   {
     n: "The first real flood",
-    ci: 4,
-    why: "The river came up to the third step last year. The old marks on the rock are over your head.",
+    ci: 6,
+    why: "There are old marks scratched on the rock where the river has been. The top one is over your head.",
     g: (S) => [
       [
         "Brick houses in the Midlands",
@@ -38,12 +38,7 @@ export const GOALS = [
         "They are running out of ground for cabins",
         "row",
       ],
-      [
-        "A raised granary in the Midlands",
-        !!live(S, "gran", 1).length,
-        "They have nowhere to keep a season of food",
-        "gran",
-      ],
+      ["A raised granary", !!live(S, "gran").length, "On any level. The sheds stand in the wet", "gran"],
       [
         "Somewhere to go",
         !!live(S, "hall").length || live(S, "stilt").length > 1,
@@ -54,7 +49,7 @@ export const GOALS = [
   },
   {
     n: "A town that smells",
-    ci: 9,
+    ci: 11,
     why: "Every dry season leaves more behind than the last one. The rain does not make it go away. It makes it go somewhere.",
     g: (S) => [
       [
@@ -73,10 +68,10 @@ export const GOALS = [
   },
   {
     n: "Longer than last time",
-    ci: 14,
+    ci: 15,
     why: "The dry is a week longer every year or so. Nobody can say why. Nobody can say it is not.",
     g: (S) => [
-      ["A reservoir that holds 210", S.cap >= 210, `${S.cap} now`, "dam"],
+      ["A reservoir that holds 180", S.cap >= 180, `${S.cap} now`, "dam"],
       ["Three cisterns", live(S, "cist").length >= 3, `${live(S, "cist").length} of 3`, "cist"],
       [
         "Every level at the table",
@@ -90,7 +85,7 @@ export const GOALS = [
     ci: 20,
     why: "The old marks show it. Once in a long while the rain does not come when it should. There are no marks for how long.",
     g: (S) => [
-      ["190 in the reservoir", S.R >= 190, `${S.R | 0} now`],
+      ["170 in the reservoir", S.R >= 170, `${S.R | 0} now`],
       [
         "35 days of food on every level",
         minD(S, "f") >= 35,

@@ -3,12 +3,14 @@ import { B } from "../data/buildings.js";
 import { AMT, CUST, FL, PAIR } from "../data/deals.js";
 import { REQ } from "../data/forks.js";
 import { GOALS } from "../data/goals.js";
+import { IDEAS } from "../data/ideas.js";
 import { G, NM, THE } from "../data/levels.js";
 import { BEL, SK } from "../data/sicknesses.js";
 import { bad, build, cant, lvOf, raze } from "./building.js";
 import { CAL, END, YEARS, now, wet, year } from "./calendar.js";
 import { DO, answer, can, walk } from "./choices.js";
 import { newGame, tick } from "./day.js";
+import { cantTry, known, tryIdea, wondering } from "./ideas.js";
 import {
   BANK,
   BRIDGE,
@@ -36,6 +38,7 @@ import {
   soft,
   zone,
 } from "./land.js";
+import { closeSteps } from "./paths.js";
 import { grown, pop, ppl } from "./people.js";
 import { admit, come, party, pull } from "./road.js";
 import { beds, capF, capW, days, heldBack, live, needF, needW, spare, step } from "./stores.js";
@@ -44,6 +47,12 @@ import { belief } from "./trust.js";
 import { and, cap, clamp, far } from "./util.js";
 
 export const CAN = {
+  wondering,
+  tryIdea,
+  cantTry,
+  closeSteps,
+  known,
+  IDEAS,
   W,
   H,
   NM,

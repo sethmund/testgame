@@ -8,7 +8,21 @@ import { badHere } from "../draw/frame.js";
 import { ICON, portrait, url } from "../draw/looks.js";
 import { CAL, now, year } from "../sim/calendar.js";
 import { cap } from "../sim/util.js";
-import { bH, buildH, dealsH, forkH, gateH, goalH, levelH, peopleH, roadH, whoH, workH } from "./panels.js";
+import {
+  bH,
+  buildH,
+  dealsH,
+  forkH,
+  gateH,
+  goalH,
+  ideasH,
+  levelH,
+  peopleH,
+  roadH,
+  stepsH,
+  whoH,
+  workH,
+} from "./panels.js";
 import { $, snap, ui } from "./state.js";
 import { D2, cnt, outlook, seasonN, speaker, tcol } from "./words.js";
 
@@ -93,12 +107,15 @@ export function hud() {
   $("top").hidden = quiet;
   set(
     "acts",
-    quiet || ui.placing || (ui.S.sit && !ui.peek) ? "" : b("build", "Build") + b("work", "Work") + b("deals", "Deals"),
+    quiet || ui.placing || (ui.S.sit && !ui.peek)
+      ? ""
+      : b("build", "Build") + b("work", "Work") + b("ideas", "Ideas") + b("deals", "Deals"),
   );
   const f = ui.sheet;
   let h = "";
   if (f === "build") h = buildH();
   else if (f === "work") h = workH();
+  else if (f === "ideas") h = ideasH();
   else if (f === "deals") h = dealsH();
   else if (f === "goal") h = goalH();
   else if (f === "fork") h = forkH();
@@ -113,6 +130,7 @@ export function hud() {
         "",
       )}</ul><button data-act="restart" style="width:100%;margin-top:10px">${ui.rip ? "Tap again to leave this canyon" : "Start again"}</button>`;
   else if (f && f.lv != null) h = levelH(f.lv);
+  else if (f && f.steps != null) h = stepsH(f.steps);
   else if (f && f.who) h = whoH(f.who);
   else if (f && f.b) h = bH(f.b);
   $("sheet").hidden = !h;
@@ -123,5 +141,3 @@ export const goalDays = (Q) => {
   const c = CAL[Q.ci];
   return Math.max(0, Math.ceil(c.s + c.n - ui.S.day));
 };
-
-export const okYear = (k) => year(ui.S) >= B[k].y - (ui.S.ahead || 0);

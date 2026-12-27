@@ -1,7 +1,10 @@
 // Dragging, pinching and tapping the map.
 import { B } from "../data/buildings.js";
+import { isOpen } from "../data/opening.js";
+import { dirtAt, upstream } from "../draw/river.js";
 import { wet } from "../sim/calendar.js";
-import { DAM, FALLS, H, ROCK, W, WATER, alpine, at, lake, lakeV, riv } from "../sim/land.js";
+import { DAM, H, ROCK, W, WATER, alpine, at, lake, lakeV, riv } from "../sim/land.js";
+import { STEPS } from "../sim/paths.js";
 import { clamp } from "../sim/util.js";
 import { hud } from "./hud.js";
 import { endTour } from "./main.js";
@@ -105,6 +108,11 @@ function tap(px, py) {
     ui.sheet = null;
     return;
   }
+  const st = STEPS.findIndex((s) => s.tiles.some((i) => Math.hypot((i % W) + 0.5 - x, ((i / W) | 0) + 0.5 - y) < 1));
+  if (st >= 0 && isOpen(ui.S, "levels")) {
+    ui.sheet = { steps: st };
+    return;
+  }
   if (ui.S.waiting && Math.abs(x - 33.8) < 2.6 && Math.abs(y - 76) < 3.4) {
     ui.sheet = "gate";
     return;
@@ -138,17 +146,16 @@ function tap(px, py) {
       y,
     );
   else if (at(x, y) === WATER) {
-    const f = y < DAM ? 0 : ui.S.foul[y < FALLS ? 1 : 2];
+    const f = y < DAM ? 0 : dirtAt(x, y),
+      from = upstream(y);
     mark(
-      !wet(ui.S) && y > DAM && !(ui.S.moved && (ui.S.moved.hm_w || ui.S.moved.hl_w))
+      !wet(ui.S) && f <= 0.1 && y > DAM && !(ui.S.moved && (ui.S.moved.hm_w || ui.S.moved.hl_w))
         ? "A trickle"
-        : f > 0.5
-          ? "It stinks"
-          : f > 0.3
-            ? "Brown, with things in it"
-            : f > 0.12
-              ? "A bit cloudy"
-              : "Clear",
+        : f > 0.1 && from
+          ? `${f > 0.5 ? "It stinks" : f > 0.25 ? "Brown" : "A bit cloudy"}. Mostly ${from.why}`
+          : f > 0.1
+            ? "A bit cloudy"
+            : "Clear",
       x,
       y,
     );

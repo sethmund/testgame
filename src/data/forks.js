@@ -44,46 +44,6 @@ export const REQ = {
       ],
     ],
   },
-  rows: {
-    z: 2,
-    y: 2,
-    big: "Half an hour there and back",
-    q: "The pit is by the houses. The field is not. So we go where we are standing, same as our mothers did. Somebody in the Midlands has found out and is making a face about it.",
-    o: [
-      [
-        "Dig pits at the ends of the fields",
-        "It costs ground and 12 timber, and a week of the season. The Lowlands think it is a strange thing to spend it on.",
-        {
-          r: [2, "t", -12],
-          t: [0, 3, -4],
-          m: {
-            f: 0.95,
-            soil: 0.3,
-          },
-        },
-      ],
-      [
-        "The harvest will not wait",
-        "Nobody loses the half hour.",
-        {
-          t: [1, -2, 5],
-          m: {
-            f: 1.05,
-          },
-        },
-      ],
-      [
-        "Tell the Midlands to wash their food",
-        "Some of them will.",
-        {
-          t: [0, -4, 2],
-          m: {
-            soil: 0.8,
-          },
-        },
-      ],
-    ],
-  },
   spring: {
     z: 2,
     y: 3,
@@ -152,11 +112,11 @@ export const REQ = {
       ],
     ],
   },
-  trucks: {
+  riders: {
     z: 2,
     y: 5,
-    big: "Eleven trucks across the road",
-    q: "They are parked across the road and in no hurry. They say the road is theirs, and so is some of what we grow.",
+    big: "Eleven riders across the track",
+    q: "They are sitting their horses across the track and in no hurry. They say the way in is theirs, and so is some of what we grow.",
     o: [
       [
         "Pay them after every harvest",
@@ -167,12 +127,12 @@ export const REQ = {
             S.tribute = 1;
             S.fame = (S.fame || 0) + 0.6;
           },
-          at: ["lord", 31, 80],
+          at: ["lord", 31, 78],
         },
       ],
       [
         "Fight them for it",
-        "Not everyone comes back down the road. Nobody asks again.",
+        "Not everyone comes home. Nobody asks again.",
         {
           t: [1, 3, 4],
           x: (S) => {
@@ -205,8 +165,8 @@ export const REQ = {
   engine: {
     z: 1,
     y: 3,
-    big: "One engine that still turns",
-    q: "We got it running. It is one engine, so it can only sit in one place, and all three levels have already told me where.",
+    big: "One great wheel",
+    q: "We dug it out of the sand, taller than a house, and it still turns. There is only the one, and all three levels have already told me where it goes.",
     o: [
       [
         "In the Highlands, on the mine",

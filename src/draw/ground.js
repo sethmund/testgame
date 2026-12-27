@@ -125,7 +125,7 @@ export function paint() {
         dn = soft(X * 2.3 + 40, Y * 2.3);
       let col;
       if (d < hw && !(Y > 74 && wet > 0.62 && dn < (wet - 0.62) * 1.7))
-        col = d > hw - 0.28 && Y < 76 ? "#2f6880" : n < 0.06 ? "#4a92aa" : "#3f8199";
+        col = Y < 73 + (n - 0.5) * 3 ? LAND[k].b[pick] : n < 0.06 ? "#4a92aa" : "#3f8199";
       else if (wet > 0.18 && dn + (n - 0.5) * 0.25 < (wet - 0.18) * 1.15)
         col = m > 0.6 - wet * 0.1 ? (n < 0.1 ? "#55908f" : "#3d7075") : BOG[pick];
       else if (d < hw + 0.8 + (dn - 0.5) * 0.7 && Y < 77) col = LAND[k].b[pick];
@@ -167,44 +167,15 @@ export function paint() {
         }
       }
       if (t === ROAD) {
-        const ramp = [0, 1, 2, 3].some((n) => face(i + 0.5, j + n / 4)),
-          des = j > 65 && i > 31;
-        for (let n = 0; n < 16; n++) {
-          const e = hash(i * 4 + (n % 4), j * 4 + (n >> 2)),
-            ed =
-              (n % 4 === 0 && tt(i - 1, j) !== ROAD) ||
-              (n % 4 === 3 && tt(i + 1, j) !== ROAD) ||
-              (n < 4 && tt(i, j - 1) !== ROAD) ||
-              (n > 11 && tt(i, j + 1) !== ROAD);
-          if (ed && e < 0.35 && !ramp) continue;
-          x.fillStyle = des
-            ? e < 0.3
-              ? "#6c6670"
-              : e < 0.5
-                ? "#7d7680"
-                : "#746d77"
-            : e < 0.25
-              ? "#c3a980"
-              : e < 0.45
-                ? "#a88d64"
-                : "#b79c72";
-          x.fillRect(X + (n % 4) * 4, Y + (n >> 2) * 4, 4, 4);
+        for (let n = 0; n < 4; n++) {
+          x.fillStyle = "#d9c49a";
+          x.fillRect(X, Y + n * 4, P, 2);
+          x.fillStyle = "#7d6646";
+          x.fillRect(X, Y + n * 4 + 2, P, 2);
         }
-        if (des && i === 33 && j % 3 === 0) {
-          x.fillStyle = "#d9c27a";
-          x.fillRect(X + 15, Y + 2, 2, 9);
-        }
-        if (ramp) {
-          for (let n = 0; n < 4; n++) {
-            x.fillStyle = "#d9c49a";
-            x.fillRect(X, Y + n * 4, P, 2);
-            x.fillStyle = "#7d6646";
-            x.fillRect(X, Y + n * 4 + 2, P, 2);
-          }
-          x.fillStyle = INK;
-          if (tt(i - 1, j) !== ROAD) x.fillRect(X, Y, 1, P);
-          if (tt(i + 1, j) !== ROAD) x.fillRect(X + 15, Y, 1, P);
-        }
+        x.fillStyle = INK;
+        if (tt(i - 1, j) !== ROAD) x.fillRect(X, Y, 1, P);
+        if (tt(i + 1, j) !== ROAD) x.fillRect(X + 15, Y, 1, P);
       }
     }
 }

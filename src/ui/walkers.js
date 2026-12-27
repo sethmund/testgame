@@ -1,11 +1,11 @@
-// Where people walk. Only for show: the rules never look at this.
+// The people you see. They follow the tracks; the wear itself is counted in sim/paths.js.
 import { B } from "../data/buildings.js";
 import { FL } from "../data/deals.js";
 import { wet } from "../sim/calendar.js";
 import { H, L, W, WATER, at, lake, lakeV, zone } from "../sim/land.js";
+import { way } from "../sim/paths.js";
 import { live } from "../sim/stores.js";
 import { far } from "../sim/util.js";
-import { tread, way } from "./paths.js";
 import { ui } from "./state.js";
 
 function goal(p) {
@@ -124,7 +124,7 @@ export function walkers(dt) {
       if (!inB(q) || !dryAt(q.x, q.y)) continue;
       a.in = 0;
       a.end = q;
-      a.path = way(a, q);
+      a.path = way(ui.S, a, q);
       if (!a.path) {
         // stranded: start again from the door
         const h = ui.S.b.find((b) => b.id === p.home);
@@ -153,10 +153,8 @@ export function walkers(dt) {
         a.w = 2 + Math.random() * 6;
       }
     } else {
-      const was = ((a.y | 0) << 8) | (a.x | 0);
       a.x += (dx / d) * v;
       a.y += (dy / d) * v;
-      if ((((a.y | 0) << 8) | (a.x | 0)) !== was) tread(a.x, a.y, p.age < 12 ? 1 : 2.4);
       a.go = 1;
       if (Math.abs(dx) > 0.1) a.dir = dx;
     }

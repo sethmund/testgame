@@ -4,6 +4,7 @@ import { B } from "../data/buildings.js";
 import { AMT, CUST, FL, PAIR } from "../data/deals.js";
 import { REQ } from "../data/forks.js";
 import { GOALS } from "../data/goals.js";
+import { IDEAS } from "../data/ideas.js";
 import { NM, THE } from "../data/levels.js";
 import { isOpen, knows } from "../data/opening.js";
 import { BEL, SK } from "../data/sicknesses.js";
@@ -11,13 +12,14 @@ import { artOf, portrait, url } from "../draw/looks.js";
 import { cant, drowns } from "../sim/building.js";
 import { now, wet } from "../sim/calendar.js";
 import { DO, can } from "../sim/choices.js";
+import { cantTry, ideaDays, wondering } from "../sim/ideas.js";
 import { pop, ppl } from "../sim/people.js";
 import { pull } from "../sim/road.js";
-import { beds, heldBack, spare } from "../sim/stores.js";
+import { beds, heldBack, live, spare } from "../sim/stores.js";
 import { legal, pk } from "../sim/table.js";
 import { belief } from "../sim/trust.js";
 import { and, cap } from "../sim/util.js";
-import { goalDays, okYear } from "./hud.js";
+import { goalDays } from "./hud.js";
 import { ui } from "./state.js";
 import { D2, awSay, cnt, price, rg, tags, tcol, tword } from "./words.js";
 
@@ -26,9 +28,7 @@ export function buildH() {
   const S = ui.S,
     z = ui.tab,
     s = S.st[z],
-    can = Object.keys(B).filter(
-      (k) => !B[k].no && knows(S, k) && okYear(k) && B[k].not !== z && (B[k].z == null || B[k].z === z),
-    ),
+    can = Object.keys(B).filter((k) => !B[k].no && knows(S, k) && (B[k].z == null || B[k].z === z)),
     want = asks(S, z).filter((a) => can.includes(a.k)),
     rest = can.filter((k) => !want.some((a) => a.k === k)).sort((a, b) => (B[a].z == null) - (B[b].z == null)),
     pic = (k) => `<img alt="" src="${url(artOf({ k, id: 1, z }))}">`,
@@ -74,7 +74,7 @@ export function workH() {
     )
     .join(
       "",
-    )}${isOpen(ui.S, "road") ? `<button data-act="road"><b>The road</b><span class="dim">Who is coming, and who you could send.</span></button>` : ""}<button data-act="walk" ${ui.S.walked === ui.S.ci || ui.S.away[0] ? "disabled" : ""}><b>Bring a Highlander down to look</b><span class="dim">${ui.S.walked === ui.S.ci ? "One a season. They have been." : "The worse it is below, the more it changes minds up top. They might take something home."}</span></button></div>`;
+    )}${isOpen(ui.S, "road") ? `<button data-act="road"><b>The gate</b><span class="dim">Who is coming, and who you could send.</span></button>` : ""}<button data-act="walk" ${ui.S.walked === ui.S.ci || ui.S.away[0] ? "disabled" : ""}><b>Bring a Highlander down to look</b><span class="dim">${ui.S.walked === ui.S.ci ? "One a season. They have been." : "The worse it is below, the more it changes minds up top. They might take something home."}</span></button></div>`;
 }
 
 export function dealsH() {
@@ -93,7 +93,7 @@ export function dealsH() {
               )
               .join("")
               .replace(
-                /(Keep the reservoir low for the flood|Open the high hall when it floods|Keep their waste out of the river|Take in families they have no beds for|Walk back from the field to go) to the \w+/g,
+                /(Keep the reservoir low for the flood|Open the high hall when it floods|Keep their waste out of the river|Take in families they have no beds for) to the \w+/g,
                 "$1",
               )
           : `<p class="dim">Nothing agreed.</p>`
@@ -125,7 +125,7 @@ export function roadH() {
     d = p.rate > 0 ? Math.ceil((100 - ui.S.draw) / ((p.rate * 100) / need)) : 0,
     pt = ui.S.party,
     ok = !pt && ui.S.st[2].f >= 8;
-  return `<h2>The road</h2><p>${ui.S.waiting ? "There are people at the gate now." : p.rate <= 0 ? (ui.S.day < 40 ? "Nobody out there knows about this place yet." : "Nobody is coming. What puts them off outweighs what brings them.") : `Somebody should reach the gate in about <b>${d} days</b>.`}</p><div class="tb" style="height:9px;margin:0 0 10px"><i style="width:${Math.round(ui.S.draw)}%;background:var(--gold)"></i></div><h3>What they hear about you</h3>${p.why
+  return `<h2>The way in</h2><p>${ui.S.waiting ? "There are people at the gate now." : p.rate <= 0 ? (ui.S.day < 40 ? "Nobody out there knows about this place yet." : "Nobody is coming. What puts them off outweighs what brings them.") : `Somebody should reach the gate in about <b>${d} days</b>.`}</p><div class="tb" style="height:9px;margin:0 0 10px"><i style="width:${Math.round(ui.S.draw)}%;background:var(--gold)"></i></div><h3>What they hear about you</h3>${p.why
     .filter((a) => a[0])
     .map(
       ([t, v]) =>
@@ -147,7 +147,7 @@ export const ticks = (Q) =>
 export function goalH() {
   const Q = GOALS[ui.S.ch];
   return Q
-    ? `<h2>${Q.n}</h2><p>${Q.why}</p>${ticks(Q)}<p class="dim" style="margin-top:9px">${goalDays(Q)} days. Do it and every level thinks better of you, and new buildings come half a year sooner. Miss it and they all think worse.</p>`
+    ? `<h2>${Q.n}</h2><p>${Q.why}</p>${ticks(Q)}<p class="dim" style="margin-top:9px">${goalDays(Q)} days. Do it and every level thinks better of you, and people get on with their ideas faster. Miss it and they all think worse.</p>`
     : "";
 }
 
@@ -204,7 +204,7 @@ export function bH(id) {
   let t = bd.d;
   if (b.work > 0) t = "Being built.";
   else if (bd.beds)
-    t = `${l.length} of ${bd.beds} beds taken.${l.some((p) => p.ill && p.ill.up) ? " Somebody is in bed, and it is not morning." : ""}`;
+    t = `${l.length} of ${bd.beds} beds taken.${b.busy > 0.45 ? " Everyone walks past this door." : ""}${l.some((p) => p.ill && p.ill.up) ? " Somebody is in bed, and it is not morning." : ""}`;
   else if (bd.water && !ui.S.turn) t = "The wheel has stopped. There is not enough water coming down.";
   else if (b.k === "field") {
     t = wet(ui.S)
@@ -212,7 +212,8 @@ export function bH(id) {
       : ui.S.irr > 0.4
         ? "Watered, and still giving a little."
         : "Dust. It needs more water than they were given.";
-    if (!ui.S.terms.lm_p) t += " The nearest pit is back by the houses.";
+    const pd = Math.min(99, ...live(ui.S, "pit").map((p) => Math.hypot(p.x - b.x, p.y - b.y)));
+    t += pd < 5.5 ? "" : pd > 60 ? " There is no pit anywhere." : " The nearest pit is back by the houses.";
   } else if (b.k === "pit") {
     const f = b.fill || 0;
     t =
@@ -230,6 +231,15 @@ export function bH(id) {
     t += ui.S.jobs.night ? "" : " Emptying it is nobody's job.";
   } else if (b.k === "graves") t = ui.S.dead.length ? `${cap(cnt(ui.S.dead.length))} so far.` : "Nobody yet.";
   else if (b.k === "gate" && ui.S.waiting) t = "There are people waiting.";
+  if (b.near && !(b.work > 0))
+    t +=
+      b.near < 0.6
+        ? " It is a very long walk from anyone's bed."
+        : b.near < 0.85
+          ? " It is a fair walk to get here."
+          : "";
+  const went = ui.S.src && Object.entries(ui.S.src).find(([k, e]) => k === "p" + b.id && e.v > 0.01);
+  if (went) t += " There is a brown line from here down to the river.";
   return `<h2>${bd.n}</h2><p>${t}</p>${l.length ? facesOf(l) : ""}${bd.no || l.length ? "" : `<button data-raze="${id}" style="width:100%">${ui.rip === id ? "Tap again to pull it down" : "Pull it down"}</button>`}`;
 }
 
@@ -249,4 +259,53 @@ export function gateH() {
     .join(
       "",
     )}</div><p>${hood ? "One of them stands apart and keeps a hood up." : w.sign > 0.5 ? "They have walked a long way and they look it." : "They say they can work."} Whichever level takes them gets their hands, and their mouths.</p><div class="deal three">${[0, 1, 2].map((z) => `<button data-gate="${z}">${NM[z]}<small style="${sp[z] >= w.n ? "" : "color:var(--bad)"}">${sp[z]} bed${sp[z] === 1 ? "" : "s"} free</small></button>`).join("")}</div><button class="slim" data-gate="-1">Send them back into the sand</button>`;
+}
+
+/* one thing being tried on each level, and at most two others somebody is muttering about */
+export function ideasH() {
+  const S = ui.S;
+  return `<h2>What they are trying</h2>${NM.map((n, z) => {
+    if (!isOpen(S, "levels") && z !== 1) return "";
+    const on = S.ideas.on[z],
+      say = (id) => `${IDEAS[id].say}`,
+      l = on ? [] : wondering(S, z).slice(0, 2),
+      s = S.st[z];
+    return `<div class="set"><b class="f${z}">${n}</b>${
+      on
+        ? `<p><b>${IDEAS[on.id].n}</b></p><div class="res"><i style="width:${Math.round((1 - Math.max(0, on.left) / on.all) * 100)}%;background:var(--gold)"></i></div><p class="dim">About ${Math.max(1, Math.ceil(on.left))} days.</p>`
+        : l.length
+          ? `<p class="dim">They have ${s.t | 0} timber and ${s.i | 0} iron.</p><div class="picks">${l
+              .map((id) => {
+                const no = cantTry(S, id),
+                  d = IDEAS[id];
+                return `<button data-idea="${id}" ${no ? "disabled" : ""}><b>“${say(id)}”</b><span class="dim">${no || `Let them try. ${ideaDays(S, id)} days, ${d.t} timber${d.i ? `, ${d.i} iron` : ""}`}</span></button>`;
+              })
+              .join("")}</div>`
+          : `<p class="dim">Nobody up here has seen anything new to wonder about.</p>`.replace(
+              "up here",
+              z ? "here" : "up here",
+            )
+    }</div>`;
+  }).join("")}${
+    S.ideas.done.length
+      ? `<h3>What they worked out</h3>${S.ideas.done
+          .slice()
+          .reverse()
+          .map((id) => {
+            const d = IDEAS[id],
+              w = S.ideas.who[id];
+            return `<div class="rl"><span><b>${d.n}</b><br><span class="dim">${d.does || `Now they can build: ${and(d.gives.map((k) => B[k].n.toLowerCase()))}.`}</span></span><span class="dim">${w.n}, year ${w.y}</span></div>`;
+          })
+          .join("")}`
+      : ""
+  }`;
+}
+
+/* the flights of steps: everything that goes between two levels goes up and down these */
+export function stepsH(n) {
+  const S = ui.S,
+    [a, b] = n ? [1, 2] : [0, 1],
+    shut = S.shutR[n],
+    q = S.haul[`${a}${b}`];
+  return `<h2>The steps</h2><p>${shut ? `Closed. Nothing on foot goes between ${THE[a]} and ${THE[b]}. Water still does.` : `${q > 1 ? "Worn smooth. The carts hardly slow down." : q > 0.85 ? "A decent track, top and bottom." : q > 0.65 ? "Rough going. Some of every load is lost on the way." : "Hardly a track at all. Half of what they send never gets there."}`}</p><p class="dim">${shut ? "No food, no iron, no visitors, and nothing they were carrying. Both sides like you less every day it lasts." : "Whatever one level has, the other gets it by these."}</p><button data-steps="${n}" style="width:100%">${shut ? "Open them again" : "Close the steps"}</button>`;
 }

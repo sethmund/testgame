@@ -1,15 +1,15 @@
-// The roads people have made, painted from how worn the ground is.
+// The tracks people have made, painted from how worn the ground is.
 import { rgb } from "./pixels.js";
 import { BRIDGE, H, L, ROAD, W, WATER, hash, soft, zone } from "../sim/land.js";
-import { worn } from "../ui/paths.js";
+import { worn } from "../sim/paths.js";
+import { clamp } from "../sim/util.js";
 import { ui } from "../ui/state.js";
 
 const PACKED = [
-  ["#a8a196", "#b4ada1", "#978f84"],
+  ["#b3a78f", "#bfb39b", "#a2967e"],
   ["#c3b190", "#cdbc9c", "#b2a07f"],
   ["#c0a478", "#cbb087", "#ae9269"],
 ].map((l) => l.map(rgb));
-const BRICK = ["#9c6350", "#a96d58", "#8a5545"].map(rgb);
 const FINE = 4;
 let roadImg = null,
   roadDue = 0;
@@ -52,17 +52,14 @@ export function roads(ms) {
           X = (c + 0.5) / FINE,
           Y = (r + 0.5) / FINE,
           n = hash(c, r),
-          v = worn(X, Y) + (soft(X * 2.6, Y * 2.6) - 0.5) * 46 + (n - 0.5) * 16;
+          v = worn(ui.S, X, Y) + (soft(X * 2.6, Y * 2.6) - 0.5) * 46 + (n - 0.5) * 16;
         if (v < 34) continue;
         const k = (r * W * FINE + c) * 4,
-          bricks = z === 1 && v > 238,
-          col = bricks
-            ? BRICK[(r + ((c >> 1) & 1)) % 2 ? (n < 0.4 ? 1 : 0) : 2]
-            : PACKED[z][n < 0.22 ? 1 : n < 0.42 ? 2 : 0];
+          col = PACKED[z][n < 0.22 ? 1 : n < 0.42 ? 2 : 0];
         a[k] = col[0];
         a[k + 1] = col[1];
         a[k + 2] = col[2];
-        a[k + 3] = v > 88 ? 255 : v > 58 ? 165 : 75;
+        a[k + 3] = clamp((v - 26) * 2.6, 30, 255);
       }
     }
   ui.roads.getContext("2d").putImageData(roadImg, 0, 0);

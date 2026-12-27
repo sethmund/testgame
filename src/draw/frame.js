@@ -12,6 +12,7 @@ import { roads } from "./roads.js";
 import { bad } from "../sim/building.js";
 import { now } from "../sim/calendar.js";
 import { DAM, H, L, SPRING, W, clay, hi, lake, lakeV, riv, zone } from "../sim/land.js";
+import { STEPS } from "../sim/paths.js";
 import { live } from "../sim/stores.js";
 import { clamp } from "../sim/util.js";
 import { g, ui } from "../ui/state.js";
@@ -113,6 +114,23 @@ export function frame() {
           );
       }
     }
+  STEPS.forEach((s, n) => {
+    if (!ui.S.shutR[n]) return;
+    for (const Y of [s.y0 + 0.3, s.y1 - 0.3]) {
+      const X = sx(s.x - 1.3),
+        w1 = 2.6 * z;
+      g.fillStyle = INK;
+      g.fillRect(X, sy(Y) - 7 * k, w1, 5 * k);
+      g.fillRect(X, sy(Y) - 1 * k, w1, 5 * k);
+      g.fillStyle = "#a87a4e";
+      g.fillRect(X, sy(Y) - 6 * k, w1, 3 * k);
+      g.fillRect(X, sy(Y), w1, 3 * k);
+      for (const u of [0, 1.25, 2.4]) {
+        g.fillStyle = INK;
+        g.fillRect(X + u * z, sy(Y) - 10 * k, 4 * k, 15 * k);
+      }
+    }
+  });
   const D = [];
   for (const b of ui.S.b) {
     if (b.y < y0 - 4 || b.y > y1 + 4) continue;
@@ -203,7 +221,7 @@ export function frame() {
       D.push([
         t.y,
         () => {
-          if (/truck|car|sign|cactus/.test(t.k)) shade(t.x, t.y, t.k === "truck" ? 1.6 : 0.6);
+          if (t.k === "cactus") shade(t.x, t.y, 0.6);
           put(JUNK[t.k](), t.x, t.y + 0.1, 1.05);
         },
       ]);

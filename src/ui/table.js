@@ -28,7 +28,6 @@ function voice(z, o, t) {
       i: low ? "What do they do with it all, eat it?" : "That is too much iron.",
       t: "Who is meant to cut all that?",
       m: "We would have to mend all night.",
-      p: "Half an hour there and back, for that?",
       f: "That is food off our own table.",
       k: low ? "Pour away good water, in case it rains?" : "An empty reservoir is a hard thing to look at.",
       r: low
@@ -42,7 +41,6 @@ function voice(z, o, t) {
       i: "We want iron in it.",
       t: "We want timber in it.",
       m: "Our tools are falling apart.",
-      p: "Tell them to stop going in the field.",
       f: "We cannot eat promises. More food.",
       k: "Leave room for the flood, or it comes to us.",
       r: "When the river comes up, open the hall.",
