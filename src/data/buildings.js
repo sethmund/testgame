@@ -7,6 +7,7 @@ export const B = {
     t: 10,
     y: 1,
     beds: 6,
+    not: 1,
     d: "Six beds.",
   },
   pit: {
@@ -89,10 +90,10 @@ export const B = {
     n: "Clay pit",
     s: 1.3,
     t: 6,
-    z: 1,
+    z: 2,
     y: 1,
     clay: 1,
-    d: "Dug into one of the red banks. The kilns have nothing to fire without it.",
+    d: "Dug out of the red ground by the marsh. It goes up to the kilns with the timber.",
   },
   kiln: {
     n: "Kiln",
@@ -102,7 +103,7 @@ export const B = {
     z: 1,
     y: 1,
     need: "clay",
-    d: "Clay goes in, brick and pipe come out. It eats a little timber every day.",
+    d: "Lowland clay goes in, brick and pipe come out. It eats a little timber every day.",
   },
   row: {
     n: "Brick row",
@@ -171,14 +172,6 @@ export const B = {
     y: 1,
     d: "A little water even in the dry. Floods get into it.",
   },
-  levee: {
-    n: "Levee",
-    s: 1,
-    t: 8,
-    z: 2,
-    y: 2,
-    d: "Takes a quarter off any flood.",
-  },
   stilt: {
     n: "Stilt house",
     s: 1.3,
@@ -205,17 +198,7 @@ export const B = {
     z: 2,
     y: 3,
     need: "kiln",
-    d: "Water stands a week and comes out clean. Gnats think so too.",
-  },
-  out: {
-    n: "Marsh outfall",
-    s: 1,
-    t: 12,
-    i: 5,
-    z: 2,
-    y: 5,
-    need: "kiln",
-    d: "Carries what comes downriver past the Lowlands and into the marsh.",
+    d: "The river stands in them a week and comes out clean. Gnats think so too.",
   },
   fire: {
     n: "Signal fire",

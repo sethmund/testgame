@@ -155,8 +155,7 @@ function start(seed) {
   P("home", 34, 18);
   P("mine", 24, 16);
   P("terr", 41, 23);
-  P("clay", 19.4, 31.6);
-  P("kiln", 22.6, 32);
+  P("kiln", 21, 31.4);
   P("saw", 30, 31);
   P("home", 21, 37);
   P("home", 29.4, 37);
@@ -164,13 +163,14 @@ function start(seed) {
   P("home", 9, 56);
   P("home", 25, 57);
   P("home", 27, 47);
+  P("clay", 22.6, 68.4);
   P("well", 11, 60);
   P("well", 23, 59);
   P("pit", 28, 59);
   P("gran", 24, 54);
   P("field", 28, 67);
   P("field", 30, 56);
-  P("field", 23, 68);
+  P("field", 28, 72);
   P("field", 6, 62);
   P("field", 31, 46);
   for (const [z, n] of [

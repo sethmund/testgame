@@ -146,14 +146,14 @@ export const arid = (x, y) =>
 export const stone = (x, y) =>
   zone(x, y) === 0 && soft(x * 0.3 + 11, y * 0.3 + 4) + (soft(x * 1.3, y * 1.3) - 0.5) * 0.2 > 0.56;
 
-/* red clay in the Midland banks: x, y, half width, half height */
+/* clay the river has laid down at the edge of the marsh: x, y, half width, half height */
 const CLAYS = [
-  [19.4, 31.6, 2.9, 1.7],
-  [32.4, 35.6, 2.7, 1.6],
-  [11.6, 31.4, 2.3, 1.4],
+  [22.6, 68.4, 2.8, 1.7],
+  [6.2, 66.6, 2.5, 1.5],
+  [26.6, 73, 2.6, 1.4],
 ];
 export const clay = (x, y) =>
-  zone(x, y) === 1 &&
+  zone(x, y) === 2 &&
   CLAYS.some(([a, b, p, q]) => ((x - a) / p) ** 2 + ((y - b) / q) ** 2 + (soft(x * 1.7, y * 1.7) - 0.5) * 0.7 < 1);
 
 export const L = (() => {
@@ -211,21 +211,20 @@ export const L = (() => {
     road(33, y);
     road(34, y);
   }
-  const across = (y, a, b) => {
-      for (let x = a; x <= b; x++) road(x, y);
+  // only what had to be built: bridges, and steps cut into the cliffs. Everything between them is up to people's feet
+  const bridge = (y) => {
+      for (let x = 0; x < W; x++) if (t[I(x, y)] === WATER) t[I(x, y)] = BRIDGE;
     },
-    down = (x, a, b) => {
-      for (let y = a; y <= b; y++) road(x, y);
+    steps = (x, a, b) => {
+      for (let y = a; y <= b; y++)
+        if (t[I(x, y)] === CLIFF || h[I(x, y)] >= 8) {
+          t[I(x, y)] = ROAD;
+          h[I(x, y)] = 2;
+        }
     };
-  // the road in from the gate, over the river and up two ramps to the Highlands
-  across(63, 13, 34);
-  across(64, 13, 34);
-  down(13, 52, 63);
-  across(52, 13, 32);
-  down(17, 34, 52);
-  across(34, 17, 38);
-  down(38, 13, 34);
-  across(13, 30, 38);
+  for (const y of [13, 34, 52, 63, 64]) bridge(y);
+  for (const x of [33, 34]) steps(x, 24, 33);
+  for (const x of [17, 18]) steps(x, 34, 45);
   for (let x = 0; x < W; x++) if (t[I(x, 71)] === WATER) t[I(x, 71)] = BRIDGE;
   const nearRoad = (i) => [0, 1, -1, W, 2 * W].some((o) => t[i + o] === ROAD);
   for (let y = 2; y < H; y++)

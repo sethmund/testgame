@@ -1007,3 +1007,39 @@ h1 {
 .voice button {
   grid-column: 1 / -1;
 }
+
+.yard {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  color: var(--dim);
+}
+.yard b {
+  color: var(--ink);
+}
+.picks .want {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.picks .want img {
+  max-width: 52px;
+  max-height: 48px;
+  margin: auto;
+  image-rendering: pixelated;
+}
+.opts .no {
+  opacity: 0.5;
+}
+.opts button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#bar .ppl {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 2px 4px;
+  text-align: left;
+  min-height: 44px;
+}

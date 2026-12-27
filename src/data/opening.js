@@ -4,7 +4,7 @@ import { pop } from "../sim/people.js";
 import { come } from "../sim/road.js";
 import { beds, live } from "../sim/stores.js";
 
-const many = (n) =>
+export const many = (n) =>
   [
     "No",
     "One",
@@ -35,7 +35,7 @@ const BEATS = [
     z: 1,
     say: (S) => `${many(pop(S, 1))} of us and ${many(beds(S, 1)).toLowerCase()} beds, and it is raining in.`,
     opens: ["build"],
-    builds: ["home", "row"],
+    builds: ["row"],
     go: ["build", 1, "Find them room"],
   },
   {
@@ -62,7 +62,7 @@ const BEATS = [
     say: (S) =>
       `It stops raining in ${Math.max(1, Math.ceil(now(S).left))} days. What is behind the wall by then is all there is.`,
     opens: ["levels", "people"],
-    builds: ["mine", "terr", "hall", "saw", "clay", "kiln", "field", "well", "forge"],
+    builds: ["home", "mine", "terr", "hall", "saw", "clay", "kiln", "field", "well"],
     go: ["goal", 0, "What is left to do"],
   },
   {

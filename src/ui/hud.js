@@ -2,7 +2,7 @@
 import { B } from "../data/buildings.js";
 import { REQ } from "../data/forks.js";
 import { GOALS } from "../data/goals.js";
-import { NM, THE } from "../data/levels.js";
+import { NM } from "../data/levels.js";
 import { isOpen } from "../data/opening.js";
 import { badHere } from "../draw/frame.js";
 import { ICON, portrait, url } from "../draw/looks.js";
@@ -26,7 +26,7 @@ export function hud() {
     dw = !C.wet && (!o.ok || ui.S.shutAt === ui.S.ci);
   set(
     "bar",
-    `<div><b>Year ${year(ui.S)}</b><small>${seasonN()}, ${Math.ceil(C.left)} days</small><div style="height:5px;border-radius:3px;background:#0007;margin-top:2px;max-width:96px"><i style="display:block;height:100%;border-radius:3px;background:${C.wet ? "#5fb0c4" : "var(--gold)"};width:${Math.round((C.d / C.n) * 20) * 5}%"></i></div></div>${isOpen(ui.S, "levels") ? `<div><b class="${dw || ui.S.R < ui.S.cap * 0.15 ? "lo" : ""}">${ui.S.R | 0}<span class="dim" style="font-size:13px;font-weight:500">/${ui.S.cap}</span></b><small class="${dw ? "lo" : ""}">${C.wet ? "reservoir" : ui.S.shutAt === ui.S.ci ? "sluice shut" : `${Math.min(99, o.d)} days left`}</small></div>` : ""}<div><b>${n}</b><small>people</small></div><div id="speed"><button data-act="pause" aria-label="${ui.speed ? "Pause" : "Play"}" aria-pressed="${!ui.speed}">${ui.speed ? "❚❚" : "▶"}</button><button data-act="fast" aria-label="Speed">${ui.speed > 1 ? ui.speed : 1}×</button></div>`,
+    `<div><b>Year ${year(ui.S)}</b><small>${seasonN()}, ${Math.ceil(C.left)} days</small><div style="height:5px;border-radius:3px;background:#0007;margin-top:2px;max-width:96px"><i style="display:block;height:100%;border-radius:3px;background:${C.wet ? "#5fb0c4" : "var(--gold)"};width:${Math.round((C.d / C.n) * 20) * 5}%"></i></div></div>${isOpen(ui.S, "levels") ? `<div><b class="${dw || ui.S.R < ui.S.cap * 0.15 ? "lo" : ""}">${ui.S.R | 0}<span class="dim" style="font-size:13px;font-weight:500">/${ui.S.cap}</span></b><small class="${dw ? "lo" : ""}">${C.wet ? "reservoir" : ui.S.shutAt === ui.S.ci ? "sluice shut" : `${Math.min(99, o.d)} days left`}</small></div>` : ""}${isOpen(ui.S, "people") ? `<button data-act="people" class="ppl"><b>${n}</b><small>people</small></button>` : `<div><b>${n}</b><small>people</small></div>`}<div id="speed"><button data-act="pause" aria-label="${ui.speed ? "Pause" : "Play"}" aria-pressed="${!ui.speed}">${ui.speed ? "❚❚" : "▶"}</button><button data-act="fast" aria-label="Speed">${ui.speed > 1 ? ui.speed : 1}×</button></div>`,
   );
   set(
     "lv",
@@ -54,7 +54,7 @@ export function hud() {
   if (ui.placing) {
     const no = ui.spot && badHere();
     c.push(
-      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || "Tap somewhere else to move it." : `Tap the ground in ${THE[ui.placing.z]}.`}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
+      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || "Tap somewhere else to move it." : `${B[ui.placing.k].d}`}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
     );
   } else if (!ui.sheet) {
     const Q = GOALS[ui.S.ch];
@@ -93,9 +93,7 @@ export function hud() {
   $("top").hidden = quiet;
   set(
     "acts",
-    quiet || ui.placing || (ui.S.sit && !ui.peek)
-      ? ""
-      : b("build", "Build") + b("work", "Work") + b("deals", "Deals") + b("road", "Road") + b("people", "People"),
+    quiet || ui.placing || (ui.S.sit && !ui.peek) ? "" : b("build", "Build") + b("work", "Work") + b("deals", "Deals"),
   );
   const f = ui.sheet;
   let h = "";

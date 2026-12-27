@@ -24,5 +24,7 @@ Edit `src/`, then:
 
 `src/sim/day.js` is one day in order, and the best place to start reading.
 `src/data/opening.js` is the first year: who speaks, when, and which buttons appear.
+`src/ui/paths.js` is how people find their way, and the roads that wears into the ground.
+`src/data/asks.js` decides which one to three buildings a level asks for.
 `src/sim/land.js` is the shape of the canyon: the spring, the levels, the clay banks.
 Every top-level name in `src/` has to be unique. The build stops if one is not.

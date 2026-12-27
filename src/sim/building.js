@@ -50,7 +50,8 @@ export function bad(S, k, x, y) {
     if (t === ROCK) return "That is the desert, up top";
     if (hi(X, Y) >= 8 || (stone(X, Y) && k !== "terr" && k !== "mine")) return "That is bare rock";
   }
-  if (d.clay && !clay(x, y)) return "There is no clay here. It is in the red banks";
+  if (d.clay && !clay(x, y)) return "There is no clay here. It is in the red ground by the marsh";
+  if (S.day > 0 && d.not === zone(x, y)) return "No room for cabins here. They build in brick";
   if (d.water) {
     let ok = 0;
     for (let i = -3; i <= 3; i++) if (at(x + i, y) === WATER) ok = 1;
@@ -70,8 +71,16 @@ export const drowns = (S) => {
   return S.b.filter((b) => b.z === 0 && !B[b.k].no && lake(b.x, b.y, v));
 };
 
+/* brick needs clay, and clay only comes up the ramp with the timber */
+const noClay = (S, d) =>
+  (d.need === "clay" || d.need === "kiln") &&
+  (!live(S, "clay").length
+    ? "Needs a clay pit in the Lowlands first"
+    : !S.terms.lm_t && "Needs clay first. The Lowlands send it up with the timber");
+
 export const cant = (S, k, z) => {
   const d = B[k];
+  if (noClay(S, d)) return noClay(S, d);
   if (k === "dam" && S.cap >= 465) return "The water is up to the walls";
   return year(S) < d.y - (S.ahead || 0)
     ? "Not yet"

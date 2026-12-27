@@ -24,7 +24,6 @@ export const GOALS = [
         at3((z) => (pop(S, z) > beds(S, z) ? `${NM[z]} short ${pop(S, z) - beds(S, z)}` : ""))
           .filter(Boolean)
           .join(", ") || "Everyone has one",
-        "home",
       ],
     ],
   },

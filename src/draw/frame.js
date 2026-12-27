@@ -2,33 +2,16 @@
 import { B } from "../data/buildings.js";
 import { THE } from "../data/levels.js";
 import { label, put, shade, sx, sy } from "./camera.js";
-import { LAND, SAND, basin, dryness, spots } from "./ground.js";
+import { dam } from "./dam.js";
+import { SAND, basin, dryness, spots } from "./ground.js";
 import { JUNK } from "./junk.js";
 import { LOOKS, artOf, homeArt } from "./looks.js";
 import { ART, INK, person } from "./pixels.js";
+import { bridges, flooded, river } from "./river.js";
+import { roads } from "./roads.js";
 import { bad } from "../sim/building.js";
 import { now } from "../sim/calendar.js";
-import {
-  BRIDGE,
-  DAM,
-  FALLS,
-  H,
-  L,
-  SPRING,
-  W,
-  WATER,
-  at,
-  clay,
-  face,
-  half,
-  hash,
-  hi,
-  lake,
-  lakeV,
-  riv,
-  soft,
-  zone,
-} from "../sim/land.js";
+import { DAM, H, L, SPRING, W, clay, hi, lake, lakeV, riv, zone } from "../sim/land.js";
 import { live } from "../sim/stores.js";
 import { clamp } from "../sim/util.js";
 import { g, ui } from "../ui/state.js";
@@ -71,42 +54,11 @@ export function frame() {
   const run = w
     ? 1
     : clamp(0.22 + 0.2 * ((ui.S.terms.hm_w || 0) + (ui.S.terms.hl_w || 0)) * (ui.S.R > 1 ? 1 : 0), 0.22, 0.85);
-  for (let y = Math.floor(y0); y < Math.min(y1, 78); y++) {
-    const f = y < DAM ? 0 : y < FALLS ? ui.S.foul[1] * 0.5 + ui.S.muck[1] * 0.2 * w : Math.min(1, ui.S.foul[2]),
-      low = y < DAM ? (w ? 1 : 0.4) : 1 - (1 - run) * dr;
-    for (let q = 0; q < 4; q++) {
-      const Y = y + q / 4 + 0.125,
-        X = riv(Y),
-        hw = half(Y);
-      if (X + hw < x0 || X - hw > x1 || at(X, y) === BRIDGE) continue;
-      const box = (c, a, b) => {
-        g.fillStyle = c;
-        g.fillRect(sx(a), sy(Y - 0.125), (b - a) * z, z * 0.25 + 0.7);
-      };
-      if (f > 0.05) box(`rgba(112,96,38,${Math.min(0.75, f * 0.85)})`, X - hw, X + hw);
-      if (face(X, Y) > 0) {
-        for (let n = 0; n < 7; n++) {
-          if (Math.abs(n - 3) > 3.4 * low) continue;
-          g.fillStyle = n % 3 === 0 ? "#eefbff" : n % 3 === 1 ? "#a9dbe4" : "#5fa9bd";
-          const t = (ms / 240 + n * 0.37 + q * 0.25) % 1;
-          g.globalAlpha = 0.55 + t * 0.45;
-          g.fillRect(sx(X - hw + (n * hw * 2) / 7), sy(Y - 0.125), z * hw * 0.26, z * 0.25 + 0.7);
-        }
-        g.globalAlpha = 1;
-      } else if (low < 0.98 && Y < 74) {
-        const c = LAND[zone(X, Y)].b[hash((Y * 4) | 0, 3) < 0.3 ? 1 : 0];
-        box(c, X - hw, X - hw * low);
-        box(c, X + hw * low, X + hw);
-      }
-    }
-    if (at(riv(y), y) === WATER && y < 74)
-      for (let n = 0; n < 2; n++) {
-        const F = (ms / 900 + y * 0.37 + n * 0.5) % 1,
-          q = ((y * 7 + n * 5) % 10) / 6 - 0.9;
-        g.fillStyle = f > 0.45 ? "#a89a5a88" : "#8fd0dc88";
-        g.fillRect(sx(riv(y + F) + q * half(y) * 0.8 * low), sy(y + F), z * 0.3, Math.max(2, z * 0.07));
-      }
-  }
+  const low = 1 - (1 - run) * dr,
+    trod = roads(ms);
+  if (trod) g.drawImage(trod, sx(0), sy(0), W * z, H * z);
+  if (ui.S.flood > ui.S.day) flooded(y0, y1);
+  river(low, y0, y1, ms);
   // the spring
   if (y0 < SPRING + 2) {
     const X = riv(SPRING + 0.4),
@@ -135,41 +87,9 @@ export function frame() {
   if (y0 < DAM + 3) {
     basin();
     g.drawImage(ui.pond, sx(10), sy(6), 36 * z, 22 * z);
-    const q = riv(DAM + 0.5),
-      hh = 1.1 + ui.S.dams * 0.22,
-      hw = 3.1;
-    g.fillStyle = INK;
-    g.fillRect(sx(q - hw - 0.1), sy(DAM + 1.25 - hh) - 2, z * (hw * 2 + 0.2), z * hh + 4);
-    g.fillStyle = "#8d8893";
-    g.fillRect(sx(q - hw), sy(DAM + 1.25 - hh), z * hw * 2, z * hh);
-    g.fillStyle = "#b5b1ba";
-    g.fillRect(sx(q - hw), sy(DAM + 1.25 - hh), z * hw * 2, z * 0.28);
-    g.fillStyle = "#6f6a76";
-    for (let n = 0; n < 8; n++)
-      g.fillRect(sx(q - hw + 0.4 + n * 0.75), sy(DAM + 1.25 - hh + 0.4), Math.max(1, z * 0.07), z * (hh - 0.5));
-    if (ui.S.crack) {
-      g.fillStyle = INK;
-      for (let n = 0; n < 6; n++)
-        g.fillRect(
-          sx(q + 1.2 + (n % 2) * 0.16),
-          sy(DAM + 1.25 - hh + (n * hh) / 6),
-          Math.max(2, z * 0.09),
-          (z * hh) / 6,
-        );
-    }
-    if (run > 0.25 && ui.S.R > 1) {
-      g.fillStyle = "#cfeef4";
-      g.fillRect(sx(q - run * 0.8), sy(DAM + 1.25 - hh + 0.35), z * run * 1.6, z * (hh - 0.3));
-      g.fillStyle = "#5fa9bd";
-      for (let n = 0; n < 3; n++)
-        g.fillRect(
-          sx(q - run * 0.7 + n * run * 0.5),
-          sy(DAM + 1.25 - hh + 0.35 + ((ms / 260 + n * 0.3) % 1) * (hh - 0.7)),
-          z * 0.16,
-          z * 0.35,
-        );
-    }
+    dam(low, ms);
   }
+  bridges();
   if (ui.S.pools > 0.15)
     for (let i = 0; i < Math.min(spots.length, ui.S.pools * 20); i++) {
       const p = spots[i],
@@ -193,21 +113,6 @@ export function frame() {
           );
       }
     }
-  if (ui.S.flood > ui.S.day) {
-    const e = 4 + (ui.S.lastFlood || 0.5) * 11 * Math.min(1, (ui.S.flood - ui.S.day) / 4);
-    g.fillStyle = "#58796fc4";
-    for (let y = Math.max(42, y0); y < Math.min(y1, 77); y += 0.5) {
-      const c = riv(y);
-      for (let x = Math.max(0, c - e - 2); x < Math.min(W, c + e + 2); x += 0.5)
-        if (
-          Math.abs(x - c) < e + soft(x * 0.5, y * 0.5) * 4 - 2 &&
-          Math.abs(x - c) > half(y) &&
-          !hi(x, y) &&
-          at(x, y) !== BRIDGE
-        )
-          g.fillRect(sx(x), sy(y), z * 0.5 + 1, z * 0.5 + 1);
-    }
-  }
   const D = [];
   for (const b of ui.S.b) {
     if (b.y < y0 - 4 || b.y > y1 + 4) continue;
@@ -380,8 +285,8 @@ export function frame() {
   }
   if (ui.placing && B[ui.placing.k].clay) {
     g.fillStyle = `rgba(255,214,120,${0.25 + 0.15 * Math.sin(ms / 260)})`;
-    for (let y = 26; y < 40; y += 0.5)
-      for (let x = 6; x < 40; x += 0.5) if (clay(x, y)) g.fillRect(sx(x), sy(y), z * 0.5 + 1, z * 0.5 + 1);
+    for (let y = 60; y < 78; y += 0.5)
+      for (let x = 2; x < 34; x += 0.5) if (clay(x, y)) g.fillRect(sx(x), sy(y), z * 0.5 + 1, z * 0.5 + 1);
   }
   if (ui.placing && ui.spot) {
     const no = badHere(),

@@ -2,6 +2,10 @@
 
 export const ui = {
   tour: null,
+  river: null,
+  roads: null,
+  more: 0,
+  dayN: 0,
   S: null,
   speed: 1,
   held: "",
@@ -36,7 +40,7 @@ export const ui = {
 
 export const $ = (id) => document.getElementById(id);
 
-export const KEY = "hearth-canyon-8";
+export const KEY = "hearth-canyon-9";
 
 export const cv = $("view");
 

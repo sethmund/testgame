@@ -119,7 +119,7 @@ export function filth(S, clean, wet, seasonDay) {
   if (wet && !keep) river += P[1] * 0.00035;
   S.foul[2] = clamp(
     S.foul[2] +
-      river * (live(S, "out").length ? 0.3 : 1) +
+      river * (live(S, "pond").length ? 0.45 : 1) +
       (S.flood > S.day ? 0.035 * (0.4 + S.muck[2]) : 0) -
       (wet ? 0.022 : 0.012) -
       live(S, "pond").length * 0.02 -

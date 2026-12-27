@@ -23,7 +23,7 @@ export function storms(S) {
 
 export function flood(S, v) {
   const free = Math.max(0, S.cap - S.R),
-    left = Math.max(0, v - free * 0.75) * Math.pow(0.75, Math.min(4, live(S, "levee").length));
+    left = Math.max(0, v - free * 0.75);
   S.R = Math.min(S.cap, S.R + v * 0.75);
   if (S.crack && rnd(S) < 0.45) {
     S.crack = 0;

@@ -211,7 +211,9 @@ function play(seed, st) {
                 : "row"
               : z === 2 && C.year(S) > 1 && S.st[2].t > 16
                 ? "stilt"
-                : "home",
+                : z === 1
+                  ? "row"
+                  : "home",
           );
         if (c("pit") * 12 < P) L.push("pit");
         if (z === 0) {
@@ -221,7 +223,6 @@ function play(seed, st) {
           if (c("terr") < 2) L.push("terr");
         }
         if (z === 1) {
-          if (!c("clay")) L.push("clay");
           if (!c("kiln")) L.push("kiln");
           if (!c("drain") && smart) L.push("drain");
           if (!c("forge")) L.push("forge");
@@ -232,10 +233,9 @@ function play(seed, st) {
           if (c("well") < 4) L.push("well");
           if (!c("gran")) L.push("gran");
           if (!c("fire")) L.push("fire");
-          if (c("levee") < 2) L.push("levee");
+          if (!c("clay")) L.push("clay");
           if (!c("cart")) L.push("cart");
           if (smart && !c("pond")) L.push("pond");
-          if (!c("out") && smart) L.push("out");
           if (c("gran") < Math.floor(P / 9)) L.push("gran");
         }
         if (!c("sick")) L.push("sick");

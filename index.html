@@ -1014,6 +1014,42 @@ h1 {
 .voice button {
   grid-column: 1 / -1;
 }
+
+.yard {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  color: var(--dim);
+}
+.yard b {
+  color: var(--ink);
+}
+.picks .want {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.picks .want img {
+  max-width: 52px;
+  max-height: 48px;
+  margin: auto;
+  image-rendering: pixelated;
+}
+.opts .no {
+  opacity: 0.5;
+}
+.opts button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#bar .ppl {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 2px 4px;
+  text-align: left;
+  min-height: 44px;
+}
 </style>
 </head>
 <body>
@@ -1033,6 +1069,7 @@ const B = {
     t: 10,
     y: 1,
     beds: 6,
+    not: 1,
     d: "Six beds.",
   },
   pit: {
@@ -1115,10 +1152,10 @@ const B = {
     n: "Clay pit",
     s: 1.3,
     t: 6,
-    z: 1,
+    z: 2,
     y: 1,
     clay: 1,
-    d: "Dug into one of the red banks. The kilns have nothing to fire without it.",
+    d: "Dug out of the red ground by the marsh. It goes up to the kilns with the timber.",
   },
   kiln: {
     n: "Kiln",
@@ -1128,7 +1165,7 @@ const B = {
     z: 1,
     y: 1,
     need: "clay",
-    d: "Clay goes in, brick and pipe come out. It eats a little timber every day.",
+    d: "Lowland clay goes in, brick and pipe come out. It eats a little timber every day.",
   },
   row: {
     n: "Brick row",
@@ -1197,14 +1234,6 @@ const B = {
     y: 1,
     d: "A little water even in the dry. Floods get into it.",
   },
-  levee: {
-    n: "Levee",
-    s: 1,
-    t: 8,
-    z: 2,
-    y: 2,
-    d: "Takes a quarter off any flood.",
-  },
   stilt: {
     n: "Stilt house",
     s: 1.3,
@@ -1231,17 +1260,7 @@ const B = {
     z: 2,
     y: 3,
     need: "kiln",
-    d: "Water stands a week and comes out clean. Gnats think so too.",
-  },
-  out: {
-    n: "Marsh outfall",
-    s: 1,
-    t: 12,
-    i: 5,
-    z: 2,
-    y: 5,
-    need: "kiln",
-    d: "Carries what comes downriver past the Lowlands and into the marsh.",
+    d: "The river stands in them a week and comes out clean. Gnats think so too.",
   },
   fire: {
     n: "Signal fire",
@@ -1362,7 +1381,7 @@ const FL = {
   ml_m: [1, 2, "m", "Tools, and mending them"],
   ml_c: [1, 2, "c", "Keep their waste out of the river", "", 1],
   lm_f: [2, 1, "f", "Food"],
-  lm_t: [2, 1, "t", "Timber"],
+  lm_t: [2, 1, "t", "Timber, and clay with it"],
   lm_h: [2, 1, "h", "Take in families they have no beds for", "", 1],
   lm_p: [2, 1, "p", "Walk back from the field to go", "", 1],
 };
@@ -2099,7 +2118,7 @@ const BEATS = [
     z: 1,
     say: (S) => `${many(pop(S, 1))} of us and ${many(beds(S, 1)).toLowerCase()} beds, and it is raining in.`,
     opens: ["build"],
-    builds: ["home", "row"],
+    builds: ["row"],
     go: ["build", 1, "Find them room"],
   },
   {
@@ -2126,7 +2145,7 @@ const BEATS = [
     say: (S) =>
       `It stops raining in ${Math.max(1, Math.ceil(now(S).left))} days. What is behind the wall by then is all there is.`,
     opens: ["levels", "people"],
-    builds: ["mine", "terr", "hall", "saw", "clay", "kiln", "field", "well", "forge"],
+    builds: ["home", "mine", "terr", "hall", "saw", "clay", "kiln", "field", "well"],
     go: ["goal", 0, "What is left to do"],
   },
   {
@@ -2173,6 +2192,10 @@ function beat(S) {
 
 const ui = {
   tour: null,
+  river: null,
+  roads: null,
+  more: 0,
+  dayN: 0,
   S: null,
   speed: 1,
   held: "",
@@ -2207,7 +2230,7 @@ const ui = {
 
 const $ = (id) => document.getElementById(id);
 
-const KEY = "hearth-canyon-8";
+const KEY = "hearth-canyon-9";
 
 const cv = $("view");
 
@@ -2267,12 +2290,517 @@ const label = (t, x, y, col = "#f4ecd8", bg = "#1d1a24d9") => {
   g.fillText(t, X, Y + 5);
 };
 
+/* sim/land.js */
+// The canyon: where the river, cliffs, levels, roads and reservoir are.
+
+const W = 46;
+
+const H = 86;
+
+const GRASS = 0;
+
+const WOODS = 1;
+
+const MARSH = 2;
+
+const WATER = 3;
+
+const FORD = 4;
+
+const BANK = 5;
+
+const SOIL = 6;
+
+const ROAD = 7;
+
+const TRAIL = 8;
+
+const BRIDGE = 9;
+
+const CLIFF = 10;
+
+const FALL = 11;
+
+const ROCK = 12;
+
+const SANDS = 13;
+
+const smooth = (a, b, v) => {
+  v = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return v * v * (3 - 2 * v);
+};
+
+const hash = (x, y) => {
+  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+};
+
+const soft = (x, y) => {
+  const i = Math.floor(x),
+    j = Math.floor(y),
+    a = smooth(0, 1, x - i),
+    b = smooth(0, 1, y - j);
+  return (
+    (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b
+  );
+};
+
+const riv = (y) => 37.5 - 0.33 * y + 1.6 * Math.sin(y * 0.16) + 0.6 * Math.sin(y * 0.41 + 1);
+
+/* the river comes out of the foot of the mountains here. Above it there is no river */
+const SPRING = 10.8;
+
+/* where one level drops to the next, measured down the slope */
+const SHELF = 22;
+const VALLEY = 40;
+
+const half = (y) =>
+  y < SPRING
+    ? 0
+    : y < 15
+      ? 0.55 + (y - SPRING) * 0.12
+      : y < 26
+        ? 1.05
+        : y < 41
+          ? 1.4
+          : y < 72
+            ? 1.9
+            : 1.9 + (y - 72) * 0.3;
+
+/* the land falls from the north-east corner to the south-west: three floors cut into a dead plateau */
+const slope = (x, y) => y - 0.5 * (x - 23) + 1.2 * Math.sin(x * 0.3) + 0.4 * Math.sin(x * 0.8);
+
+const zone = (x, y) => {
+  const u = slope(x, y);
+  return u < SHELF ? 0 : u < VALLEY ? 1 : 2;
+};
+
+/* the river row where each level begins: the dam stands on the first, the falls are at the second */
+const starts = (k) => {
+  let y = SPRING;
+  while (zone(riv(y), y) < k) y += 0.1;
+  return y;
+};
+const DAM = starts(1);
+const FALLS = starts(2);
+
+/* 1 up in the high mountains, 0 where the rock above the canyon has turned to desert */
+const alpine = (x, y) => 1 - smooth(21, 35, slope(x, y) + (soft(x * 0.35, y * 0.35) - 0.5) * 6);
+
+/* bare rock standing up out of the floor: x, y, half width, half height */
+const CRAGS = [
+  [21.4, 15.8, 1.8, 1.2],
+  [27.4, 12.6, 1.4, 0.9],
+  [41.4, 19.6, 1.5, 1.1],
+  [8.6, 33.6, 1.5, 1],
+  [42.4, 36.4, 1.6, 1.1],
+  [38.6, 49.6, 1.8, 1.1],
+  [5.4, 45.2, 1.6, 1],
+  [36.8, 57.4, 1.5, 1],
+];
+
+const lev = (x, y) => {
+  const u = slope(x, y),
+    k = u < SHELF ? 0 : u < VALLEY ? 1 : 2,
+    d = Math.abs(x - riv(y)),
+    rag = 1.5 * Math.sin(y * 0.28 + (x < riv(y) ? 0 : 2)) + 0.5 * Math.sin(y * 0.8 + x * 0.2),
+    w = (k === 0 ? (x < riv(y) ? 15 : 9) : k === 1 ? 21.5 : 22.5 + (u - VALLEY) * 1.6) + rag;
+  if (d > w || (k === 0 && y < 7.4 + 0.9 * Math.sin(x * 0.4) + 0.3 * Math.sin(x * 1.1))) return 4;
+  for (const [a, b, p, q] of CRAGS)
+    if (((x - a) / p) ** 2 + ((y - b) / q) ** 2 + 0.35 * Math.sin(x * 2.7 + y * 2) < 1) return 3.4 - k;
+  return 3 - k;
+};
+
+const drop = (d) => (d < 0.6 ? 1.1 : d < 1.2 ? 2.8 : 3.4);
+
+/* how far down a rock face a spot is: 0 when it is open ground */
+const face = (x, y) => {
+  const h = lev(x, y);
+  if (h >= 4) return 0;
+  for (let q = 0.125; q <= 3.4; q += 0.25) {
+    const t = lev(x, y - q);
+    if (t > h + 0.1 && q <= drop(t - h)) return q / drop(t - h);
+  }
+  return 0;
+};
+
+const damp = (x, y) =>
+  smooth(69.5, 80, y + (soft(x * 0.45, y * 0.45) - 0.5) * 8) *
+  (1 - smooth(11, 21, Math.abs(x - riv(y)) + (soft(x * 0.5 + 3, y * 0.5) - 0.5) * 6));
+
+const arid = (x, y) =>
+  zone(x, y) < 2
+    ? 0
+    : smooth(27, 46, Math.abs(x - riv(y)) - Math.max(0, 66 - y) * 0.25 + (soft(x * 0.4 + 9, y * 0.4) - 0.5) * 8);
+
+/* bare rock, where nothing can be dug in. Only the Highlands have it */
+const stone = (x, y) =>
+  zone(x, y) === 0 && soft(x * 0.3 + 11, y * 0.3 + 4) + (soft(x * 1.3, y * 1.3) - 0.5) * 0.2 > 0.56;
+
+/* clay the river has laid down at the edge of the marsh: x, y, half width, half height */
+const CLAYS = [
+  [22.6, 68.4, 2.8, 1.7],
+  [6.2, 66.6, 2.5, 1.5],
+  [26.6, 73, 2.6, 1.4],
+];
+const clay = (x, y) =>
+  zone(x, y) === 2 &&
+  CLAYS.some(([a, b, p, q]) => ((x - a) / p) ** 2 + ((y - b) / q) ** 2 + (soft(x * 1.7, y * 1.7) - 0.5) * 0.7 < 1);
+
+const L = (() => {
+  const t = new Uint8Array(W * H),
+    h = new Uint8Array(W * H),
+    trees = [],
+    bushes = [],
+    junk = [],
+    q = rng(41),
+    I = (x, y) => y * W + x;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const X = x + 0.5,
+        Y = y + 0.5,
+        i = I(x, y),
+        d = Math.abs(X - riv(Y)),
+        k = zone(X, Y),
+        v = lev(X, Y),
+        f = face(X, Y);
+      if (f && d < half(Y)) {
+        t[i] = FALL;
+        h[i] = 9;
+      } else if (v >= 4) {
+        t[i] = ROCK;
+        h[i] = 9;
+      } else if (f) {
+        t[i] = CLIFF;
+        h[i] = 9;
+      } else if (v % 1) {
+        t[i] = CLIFF;
+        h[i] = 8;
+      } else {
+        t[i] =
+          d < half(Y)
+            ? WATER
+            : d < half(Y) + 0.9 && Y < 74
+              ? BANK
+              : damp(X, Y) > 0.5
+                ? MARSH
+                : arid(X, Y) > 0.6
+                  ? SANDS
+                  : GRASS;
+        h[i] = k === 0 ? 5 : k === 1 ? 3 : d < 5.5 ? 0 : 1;
+      }
+    }
+  const road = (x, y) => {
+    const i = I(x, y);
+    if (t[i] === WATER || t[i] === FALL) t[i] = BRIDGE;
+    else {
+      t[i] = ROAD;
+      if (h[i] === 9) h[i] = 2;
+    }
+  };
+  for (let y = 63; y < H; y++) {
+    road(33, y);
+    road(34, y);
+  }
+  // only what had to be built: bridges, and steps cut into the cliffs. Everything between them is up to people's feet
+  const bridge = (y) => {
+      for (let x = 0; x < W; x++) if (t[I(x, y)] === WATER) t[I(x, y)] = BRIDGE;
+    },
+    steps = (x, a, b) => {
+      for (let y = a; y <= b; y++)
+        if (t[I(x, y)] === CLIFF || h[I(x, y)] >= 8) {
+          t[I(x, y)] = ROAD;
+          h[I(x, y)] = 2;
+        }
+    };
+  for (const y of [13, 34, 52, 63, 64]) bridge(y);
+  for (const x of [33, 34]) steps(x, 24, 33);
+  for (const x of [17, 18]) steps(x, 34, 45);
+  for (let x = 0; x < W; x++) if (t[I(x, 71)] === WATER) t[I(x, 71)] = BRIDGE;
+  const nearRoad = (i) => [0, 1, -1, W, 2 * W].some((o) => t[i + o] === ROAD);
+  for (let y = 2; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = I(x, y),
+        X = x + 0.25 + q() * 0.5,
+        Y = y + 0.4 + q() * 0.5,
+        k = zone(X, Y),
+        a = q(),
+        v = q();
+      if (nearRoad(i)) continue;
+      if (t[i] === ROCK) {
+        if (alpine(X, Y) < 0.2 && a < 0.02 && y > 3)
+          junk.push({
+            k: v < 0.3 ? "bones" : v < 0.6 ? "tyre" : v < 0.8 ? "cactus" : "slab",
+            x: X,
+            y: Y,
+          });
+        continue;
+      }
+      if (h[i] === 8) {
+        if (a < (k === 1 ? 0.1 : 0.4) && k > 0)
+          trees.push({
+            id: trees.length,
+            x: X,
+            y: Y,
+            v: 2,
+          });
+        continue;
+      }
+      if (t[i] === SANDS) {
+        if (a < 0.035)
+          junk.push({
+            k: v < 0.4 ? "cactus" : v < 0.7 ? "scrub" : "tyre",
+            x: X,
+            y: Y,
+          });
+        continue;
+      }
+      if (t[i] !== GRASS) continue;
+      const dry = arid(X, Y),
+        wet = damp(X, Y),
+        // the woods are in the Lowlands, in stands away from the river. The Midlands cut theirs down long ago
+        wood = smooth(0.42, 0.66, soft(X * 0.17 + 5, Y * 0.17)) * smooth(5, 9, Math.abs(X - riv(Y)));
+      if (k === 1 ? a < 0.01 : k === 0 ? a < 0.045 : a < (0.03 + 0.5 * wood) * (1 - dry) * (1 - wet))
+        trees.push({
+          id: trees.length,
+          x: X,
+          y: Y,
+          v: k < 2 ? 2 : v < 0.35 ? 0 : 1,
+        });
+      else if (k === 0 && a < 0.13)
+        bushes.push({
+          x: X,
+          y: Y,
+          r: v < 0.5,
+        });
+      else if (k === 1 && a < 0.05)
+        junk.push({
+          k: "stump",
+          x: X,
+          y: Y,
+        });
+      else if (k < 2 && a > (k ? 0.97 : 0.86))
+        junk.push({
+          k: "rock" + ((v * 3) | 0),
+          x: X,
+          y: Y,
+        });
+      else if (k === 2 && wet > 0.12 && a < 0.12 + wet * 0.5)
+        junk.push({
+          k: "reeds",
+          x: X,
+          y: Y,
+        });
+    }
+  for (const [k, x, y] of [
+    ["truck", 37.6, 80],
+    ["car", 30.6, 82.4],
+    ["car2", 37.4, 73],
+    ["truck", 2.6, 41],
+    ["sign", 35.6, 84],
+  ])
+    junk.push({
+      k,
+      x,
+      y,
+    });
+  return {
+    t,
+    h,
+    trees,
+    bushes,
+    junk,
+  };
+})();
+
+const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+
+const at = (x, y) => (inside(x | 0, y | 0) ? L.t[(y | 0) * W + (x | 0)] : ROCK);
+
+const hi = (x, y) => (inside(x | 0, y | 0) ? L.h[(y | 0) * W + (x | 0)] : 9);
+
+/* how far up the floor the water comes when the dam is this high and the reservoir is full */
+const lakeV = (cap) => 0.38 + 0.62 * Math.min(1, (cap - 90) / 375);
+
+/* is this spot under water? v is how far up the water is: 0 empty, 1 the highest it can ever be */
+const lake = (x, y, v) => {
+  const foot = DAM + 1,
+    top = foot - 3 - 8.4 * v;
+  if (y < top || y > foot || lev(x, y) !== 3) return false;
+  const q = (y - top) / (foot - top),
+    d = x - riv(y),
+    wide = (1.2 + 8 * v) * Math.sin(Math.min(1, q * 1.15) * 1.9) + 0.35 * Math.sin(y * 2.3 + (d > 0 ? 2 : 0));
+  return d > 0 ? d < 0.8 + wide * 0.72 && x < 37.4 : -d < 0.8 + wide * 1.05;
+};
+
+/* draw/dam.js */
+// The dam: a stone wall built along the browAt of the Highlands, with one gate in it.
+
+const GRAIN = 8;
+const MID = riv(DAM + 0.6);
+const WIDE = 4.3;
+const X0 = MID - WIDE - 0.6;
+const Y0 = DAM - 5;
+const COLS = Math.ceil((WIDE * 2 + 1.2) * GRAIN);
+const ROWS = 10 * GRAIN;
+const DROP = 2.95;
+
+/* where the Highlands end, under each foot of wall */
+const BROW = Array.from({ length: COLS }, (_, i) => {
+  const x = X0 + (i + 0.5) / GRAIN;
+  let y = DAM - 5;
+  while (zone(x, y) === 0 && y < DAM + 6) y += 0.04;
+  return y;
+});
+const BAY = 1.45;
+/* the courses step down with the ground, a block at a time */
+const browAt = (i) => {
+  const c = Math.min(COLS - 3, Math.floor(i / 3) * 3 + 1);
+  return (BROW[c] + BROW[Math.max(0, c - 3)] + BROW[Math.min(COLS - 1, c + 3)]) / 3;
+};
+
+let wallArt = null,
+  damKey = "";
+
+function buildWall(open, dams, crack) {
+  wallArt = document.createElement("canvas");
+  wallArt.width = COLS;
+  wallArt.height = ROWS;
+  const x = wallArt.getContext("2d"),
+    px = (c, i, j) => {
+      x.fillStyle = c;
+      x.fillRect(i, j, 1, 1);
+    },
+    rise = 0.45 + dams * 0.24;
+  for (let i = 0; i < COLS; i++) {
+    const X = X0 + (i + 0.5) / GRAIN - MID,
+      u = Math.abs(X);
+    if (u > WIDE) continue;
+    const tower = u > WIDE - 0.95,
+      gate = u < 0.95,
+      top = browAt(i) - rise - (tower ? 0.62 : 0),
+      foot = browAt(i) + DROP,
+      a = Math.round((top - Y0) * GRAIN),
+      b = Math.round((foot - Y0) * GRAIN),
+      part = ((((X + BAY / 2) % BAY) + BAY) % BAY) - BAY / 2,
+      rib = !gate && !tower && Math.abs(Math.abs(part) - BAY / 2) < 0.2;
+    for (let j = a; j <= b; j++) {
+      const r = (j - a) / GRAIN,
+        d = (j - a) / (b - a),
+        n = hash(i, j),
+        edge = j === a || j === b || u > WIDE - 1 / GRAIN || (tower && u < WIDE - 0.95 + 1 / GRAIN);
+      if (edge) {
+        px("#1d1a24", i, j);
+        continue;
+      }
+      // the walkway along the top
+      if (r < (tower ? 0.3 : 0.42)) {
+        px(tower ? (r < 0.17 ? "#6d7386" : "#565b6d") : r < 0.16 ? "#f8f3e4" : n < 0.2 ? "#d8cfb8" : "#e9e1cc", i, j);
+        continue;
+      }
+      if (r < (tower ? 0.42 : 0.56)) {
+        px("#6b6252", i, j);
+        continue;
+      }
+      if (gate) {
+        const post = u > 0.72,
+          shutAt = 0.56 + (1 - open) * 1.75;
+        if (post) px(n < 0.3 ? "#5d3b28" : "#6f4930", i, j);
+        else if (r < shutAt)
+          px(
+            (j - a) % 4 === 0 ? "#4d3124" : Math.abs(u - 0.36) < 0.08 ? "#8d8a96" : n < 0.3 ? "#94683f" : "#a5764a",
+            i,
+            j,
+          );
+        else px(d > 0.9 ? "#4a6a70" : "#2c2a37", i, j);
+        continue;
+      }
+      // cut stone, laid in courses
+      const course = Math.floor(r / 0.38),
+        seam = Math.floor((r % 0.38) * GRAIN) === 0,
+        block = Math.floor((X + 20) * 1.55 + (course % 2) * 0.5),
+        joint = Math.floor((((X + 20) * 1.55 + (course % 2) * 0.5) % 1) * 5) === 0,
+        tone = hash(block, course + 50);
+      let c = tone < 0.25 ? "#bdb196" : tone < 0.55 ? "#d0c5aa" : tone < 0.8 ? "#c7bb9f" : "#b0a489";
+      if (seam || joint) c = "#8d8169";
+      if (rib) c = part > 0 === BAY / 2 > Math.abs(part) ? "#e2d8bf" : "#a2967b";
+      if (rib && part < 0) c = "#9b8f75";
+      if (d > 0.66 && n < (d - 0.6) * 1.7) c = n < 0.2 ? "#768259" : "#94966f";
+      if (d > 0.93) c = "#5f6a5c";
+      px(c, i, j);
+      if (tower && r > 0.95 && r < 1.45 && Math.abs(u - (WIDE - 0.48)) < 0.14) px("#f2c14e", i, j);
+      if (crack && Math.abs(X - 1.9 - Math.sin(r * 5) * 0.18 - r * 0.12) < 0.07 && r > 0.6) px("#1d1a24", i, j);
+      if (crack && d > 0.55 && Math.abs(X - 2.15) < 0.12 && n < 0.6) px("#7cc6d3", i, j);
+    }
+    // the wall throws a shadow on the ground below it
+    if (!gate)
+      for (let j = b + 1; j < b + 4; j++) {
+        x.fillStyle = "rgba(29,26,36,.3)";
+        x.fillRect(i, j, 1, 1);
+      }
+  }
+}
+
+function dam(run, ms) {
+  const S = ui.S,
+    z = ui.cam.z,
+    // a gate that is wide open in the rains, and wound down to what was agreed in the dry
+    open = S.R < 1 ? 0 : Math.round(run * 6) / 6,
+    k = `${open}|${S.dams}|${S.crack}`;
+  if (k !== damKey || !wallArt) {
+    damKey = k;
+    buildWall(open, S.dams, S.crack);
+  }
+  g.drawImage(wallArt, sx(X0), sy(Y0), (COLS / GRAIN) * z, (ROWS / GRAIN) * z);
+  const rise = 0.45 + S.dams * 0.24,
+    L0 = BROW[Math.round((MID - X0) * GRAIN)],
+    top = L0 - rise + 0.56 + (1 - open) * 1.75,
+    foot = L0 + DROP + 0.1;
+  if (open > 0.1) {
+    for (let i = 0; i < 8; i++)
+      for (let j = 0; j < 9; j++) {
+        const m = (ms / 420 + hash(i, 9) - j * 0.1 + 2) % 1,
+          Y = top + ((foot - top) * j) / 9;
+        g.fillStyle = m < 0.36 ? "#eefafb" : hash(i, (j / 3) | 0) < 0.6 ? "#8fd0da" : "#5dadc1";
+        g.fillRect(sx(MID - 0.7 + i * 0.175), sy(Y), 0.18 * z + 1, ((foot - top) / 9) * z + 1);
+      }
+    for (let i = 0; i < 16; i++) {
+      const t = (ms / 800 + hash(i, 41)) % 1,
+        s = z * (0.14 + t * 0.2);
+      g.fillStyle = `rgba(244,252,253,${0.8 * (1 - t)})`;
+      g.fillRect(sx(MID + (hash(i, 42) - 0.5) * 2.3) - s / 2, sy(foot - t * 0.5 + hash(i, 43) * 0.25), s, s * 0.7);
+    }
+  }
+  // the windlass
+  const wy = L0 - rise - 0.05,
+    a = open * 7,
+    e = Math.max(1.5, z * 0.09);
+  g.fillStyle = "#4d3124";
+  g.fillRect(sx(MID - 0.62), sy(wy - 0.62), e * 1.6, z * 0.75);
+  g.fillRect(sx(MID + 0.5), sy(wy - 0.62), e * 1.6, z * 0.75);
+  g.fillStyle = "#8a5e3f";
+  g.fillRect(sx(MID - 0.62), sy(wy - 0.5), z * 1.25, e * 2);
+  g.strokeStyle = "#5d3b28";
+  g.lineWidth = e;
+  g.beginPath();
+  g.arc(sx(MID), sy(wy - 0.42), z * 0.36, 0, 7);
+  for (let i = 0; i < 3; i++) {
+    g.moveTo(sx(MID) - Math.cos(a + i * 1.05) * z * 0.36, sy(wy - 0.42) - Math.sin(a + i * 1.05) * z * 0.36);
+    g.lineTo(sx(MID) + Math.cos(a + i * 1.05) * z * 0.36, sy(wy - 0.42) + Math.sin(a + i * 1.05) * z * 0.36);
+  }
+  g.stroke();
+}
+
 /* draw/pixels.js */
 // The pixel brush, people, trees and generic buildings.
 
 const INK = "#1d1a24";
 
 const cache = {};
+
+/* "#rrggbb" to [r, g, b] */
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
 function mk(w, h, draw, outline = true) {
   const c = document.createElement("canvas");
@@ -2826,351 +3354,6 @@ const wellA = (K, n) =>
     r(n ? "#c8553d" : "#c9a25a", 0, 1, c * 2, 5);
   });
 
-/* sim/land.js */
-// The canyon: where the river, cliffs, levels, roads and reservoir are.
-
-const W = 46;
-
-const H = 86;
-
-const GRASS = 0;
-
-const WOODS = 1;
-
-const MARSH = 2;
-
-const WATER = 3;
-
-const FORD = 4;
-
-const BANK = 5;
-
-const SOIL = 6;
-
-const ROAD = 7;
-
-const TRAIL = 8;
-
-const BRIDGE = 9;
-
-const CLIFF = 10;
-
-const FALL = 11;
-
-const ROCK = 12;
-
-const SANDS = 13;
-
-const smooth = (a, b, v) => {
-  v = Math.max(0, Math.min(1, (v - a) / (b - a)));
-  return v * v * (3 - 2 * v);
-};
-
-const hash = (x, y) => {
-  let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-};
-
-const soft = (x, y) => {
-  const i = Math.floor(x),
-    j = Math.floor(y),
-    a = smooth(0, 1, x - i),
-    b = smooth(0, 1, y - j);
-  return (
-    (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b
-  );
-};
-
-const riv = (y) => 37.5 - 0.33 * y + 1.6 * Math.sin(y * 0.16) + 0.6 * Math.sin(y * 0.41 + 1);
-
-/* the river comes out of the foot of the mountains here. Above it there is no river */
-const SPRING = 10.8;
-
-/* where one level drops to the next, measured down the slope */
-const SHELF = 22;
-const VALLEY = 40;
-
-const half = (y) =>
-  y < SPRING
-    ? 0
-    : y < 15
-      ? 0.55 + (y - SPRING) * 0.12
-      : y < 26
-        ? 1.05
-        : y < 41
-          ? 1.4
-          : y < 72
-            ? 1.9
-            : 1.9 + (y - 72) * 0.3;
-
-/* the land falls from the north-east corner to the south-west: three floors cut into a dead plateau */
-const slope = (x, y) => y - 0.5 * (x - 23) + 1.2 * Math.sin(x * 0.3) + 0.4 * Math.sin(x * 0.8);
-
-const zone = (x, y) => {
-  const u = slope(x, y);
-  return u < SHELF ? 0 : u < VALLEY ? 1 : 2;
-};
-
-/* the river row where each level begins: the dam stands on the first, the falls are at the second */
-const starts = (k) => {
-  let y = SPRING;
-  while (zone(riv(y), y) < k) y += 0.1;
-  return y;
-};
-const DAM = starts(1);
-const FALLS = starts(2);
-
-/* 1 up in the high mountains, 0 where the rock above the canyon has turned to desert */
-const alpine = (x, y) => 1 - smooth(21, 35, slope(x, y) + (soft(x * 0.35, y * 0.35) - 0.5) * 6);
-
-/* bare rock standing up out of the floor: x, y, half width, half height */
-const CRAGS = [
-  [21.4, 15.8, 1.8, 1.2],
-  [27.4, 12.6, 1.4, 0.9],
-  [41.4, 19.6, 1.5, 1.1],
-  [8.6, 33.6, 1.5, 1],
-  [42.4, 36.4, 1.6, 1.1],
-  [38.6, 49.6, 1.8, 1.1],
-  [5.4, 45.2, 1.6, 1],
-  [36.8, 57.4, 1.5, 1],
-];
-
-const lev = (x, y) => {
-  const u = slope(x, y),
-    k = u < SHELF ? 0 : u < VALLEY ? 1 : 2,
-    d = Math.abs(x - riv(y)),
-    rag = 1.5 * Math.sin(y * 0.28 + (x < riv(y) ? 0 : 2)) + 0.5 * Math.sin(y * 0.8 + x * 0.2),
-    w = (k === 0 ? (x < riv(y) ? 15 : 9) : k === 1 ? 21.5 : 22.5 + (u - VALLEY) * 1.6) + rag;
-  if (d > w || (k === 0 && y < 7.4 + 0.9 * Math.sin(x * 0.4) + 0.3 * Math.sin(x * 1.1))) return 4;
-  for (const [a, b, p, q] of CRAGS)
-    if (((x - a) / p) ** 2 + ((y - b) / q) ** 2 + 0.35 * Math.sin(x * 2.7 + y * 2) < 1) return 3.4 - k;
-  return 3 - k;
-};
-
-const drop = (d) => (d < 0.6 ? 1.1 : d < 1.2 ? 2.8 : 3.4);
-
-/* how far down a rock face a spot is: 0 when it is open ground */
-const face = (x, y) => {
-  const h = lev(x, y);
-  if (h >= 4) return 0;
-  for (let q = 0.125; q <= 3.4; q += 0.25) {
-    const t = lev(x, y - q);
-    if (t > h + 0.1 && q <= drop(t - h)) return q / drop(t - h);
-  }
-  return 0;
-};
-
-const damp = (x, y) =>
-  smooth(69.5, 80, y + (soft(x * 0.45, y * 0.45) - 0.5) * 8) *
-  (1 - smooth(11, 21, Math.abs(x - riv(y)) + (soft(x * 0.5 + 3, y * 0.5) - 0.5) * 6));
-
-const arid = (x, y) =>
-  zone(x, y) < 2
-    ? 0
-    : smooth(27, 46, Math.abs(x - riv(y)) - Math.max(0, 66 - y) * 0.25 + (soft(x * 0.4 + 9, y * 0.4) - 0.5) * 8);
-
-/* bare rock, where nothing can be dug in. Only the Highlands have it */
-const stone = (x, y) =>
-  zone(x, y) === 0 && soft(x * 0.3 + 11, y * 0.3 + 4) + (soft(x * 1.3, y * 1.3) - 0.5) * 0.2 > 0.56;
-
-/* red clay in the Midland banks: x, y, half width, half height */
-const CLAYS = [
-  [19.4, 31.6, 2.9, 1.7],
-  [32.4, 35.6, 2.7, 1.6],
-  [11.6, 31.4, 2.3, 1.4],
-];
-const clay = (x, y) =>
-  zone(x, y) === 1 &&
-  CLAYS.some(([a, b, p, q]) => ((x - a) / p) ** 2 + ((y - b) / q) ** 2 + (soft(x * 1.7, y * 1.7) - 0.5) * 0.7 < 1);
-
-const L = (() => {
-  const t = new Uint8Array(W * H),
-    h = new Uint8Array(W * H),
-    trees = [],
-    bushes = [],
-    junk = [],
-    q = rng(41),
-    I = (x, y) => y * W + x;
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const X = x + 0.5,
-        Y = y + 0.5,
-        i = I(x, y),
-        d = Math.abs(X - riv(Y)),
-        k = zone(X, Y),
-        v = lev(X, Y),
-        f = face(X, Y);
-      if (f && d < half(Y)) {
-        t[i] = FALL;
-        h[i] = 9;
-      } else if (v >= 4) {
-        t[i] = ROCK;
-        h[i] = 9;
-      } else if (f) {
-        t[i] = CLIFF;
-        h[i] = 9;
-      } else if (v % 1) {
-        t[i] = CLIFF;
-        h[i] = 8;
-      } else {
-        t[i] =
-          d < half(Y)
-            ? WATER
-            : d < half(Y) + 0.9 && Y < 74
-              ? BANK
-              : damp(X, Y) > 0.5
-                ? MARSH
-                : arid(X, Y) > 0.6
-                  ? SANDS
-                  : GRASS;
-        h[i] = k === 0 ? 5 : k === 1 ? 3 : d < 5.5 ? 0 : 1;
-      }
-    }
-  const road = (x, y) => {
-    const i = I(x, y);
-    if (t[i] === WATER || t[i] === FALL) t[i] = BRIDGE;
-    else {
-      t[i] = ROAD;
-      if (h[i] === 9) h[i] = 2;
-    }
-  };
-  for (let y = 63; y < H; y++) {
-    road(33, y);
-    road(34, y);
-  }
-  const across = (y, a, b) => {
-      for (let x = a; x <= b; x++) road(x, y);
-    },
-    down = (x, a, b) => {
-      for (let y = a; y <= b; y++) road(x, y);
-    };
-  // the road in from the gate, over the river and up two ramps to the Highlands
-  across(63, 13, 34);
-  across(64, 13, 34);
-  down(13, 52, 63);
-  across(52, 13, 32);
-  down(17, 34, 52);
-  across(34, 17, 38);
-  down(38, 13, 34);
-  across(13, 30, 38);
-  for (let x = 0; x < W; x++) if (t[I(x, 71)] === WATER) t[I(x, 71)] = BRIDGE;
-  const nearRoad = (i) => [0, 1, -1, W, 2 * W].some((o) => t[i + o] === ROAD);
-  for (let y = 2; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const i = I(x, y),
-        X = x + 0.25 + q() * 0.5,
-        Y = y + 0.4 + q() * 0.5,
-        k = zone(X, Y),
-        a = q(),
-        v = q();
-      if (nearRoad(i)) continue;
-      if (t[i] === ROCK) {
-        if (alpine(X, Y) < 0.2 && a < 0.02 && y > 3)
-          junk.push({
-            k: v < 0.3 ? "bones" : v < 0.6 ? "tyre" : v < 0.8 ? "cactus" : "slab",
-            x: X,
-            y: Y,
-          });
-        continue;
-      }
-      if (h[i] === 8) {
-        if (a < (k === 1 ? 0.1 : 0.4) && k > 0)
-          trees.push({
-            id: trees.length,
-            x: X,
-            y: Y,
-            v: 2,
-          });
-        continue;
-      }
-      if (t[i] === SANDS) {
-        if (a < 0.035)
-          junk.push({
-            k: v < 0.4 ? "cactus" : v < 0.7 ? "scrub" : "tyre",
-            x: X,
-            y: Y,
-          });
-        continue;
-      }
-      if (t[i] !== GRASS) continue;
-      const dry = arid(X, Y),
-        wet = damp(X, Y),
-        // the woods are in the Lowlands, in stands away from the river. The Midlands cut theirs down long ago
-        wood = smooth(0.42, 0.66, soft(X * 0.17 + 5, Y * 0.17)) * smooth(5, 9, Math.abs(X - riv(Y)));
-      if (k === 1 ? a < 0.01 : k === 0 ? a < 0.045 : a < (0.03 + 0.5 * wood) * (1 - dry) * (1 - wet))
-        trees.push({
-          id: trees.length,
-          x: X,
-          y: Y,
-          v: k < 2 ? 2 : v < 0.35 ? 0 : 1,
-        });
-      else if (k === 0 && a < 0.13)
-        bushes.push({
-          x: X,
-          y: Y,
-          r: v < 0.5,
-        });
-      else if (k === 1 && a < 0.05)
-        junk.push({
-          k: "stump",
-          x: X,
-          y: Y,
-        });
-      else if (k < 2 && a > (k ? 0.97 : 0.86))
-        junk.push({
-          k: "rock" + ((v * 3) | 0),
-          x: X,
-          y: Y,
-        });
-      else if (k === 2 && wet > 0.12 && a < 0.12 + wet * 0.5)
-        junk.push({
-          k: "reeds",
-          x: X,
-          y: Y,
-        });
-    }
-  for (const [k, x, y] of [
-    ["truck", 37.6, 80],
-    ["car", 30.6, 82.4],
-    ["car2", 37.4, 73],
-    ["truck", 2.6, 41],
-    ["sign", 35.6, 84],
-  ])
-    junk.push({
-      k,
-      x,
-      y,
-    });
-  return {
-    t,
-    h,
-    trees,
-    bushes,
-    junk,
-  };
-})();
-
-const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
-
-const at = (x, y) => (inside(x | 0, y | 0) ? L.t[(y | 0) * W + (x | 0)] : ROCK);
-
-const hi = (x, y) => (inside(x | 0, y | 0) ? L.h[(y | 0) * W + (x | 0)] : 9);
-
-/* how far up the floor the water comes when the dam is this high and the reservoir is full */
-const lakeV = (cap) => 0.38 + 0.62 * Math.min(1, (cap - 90) / 375);
-
-/* is this spot under water? v is how far up the water is: 0 empty, 1 the highest it can ever be */
-const lake = (x, y, v) => {
-  const foot = DAM + 1,
-    top = foot - 3 - 8.4 * v;
-  if (y < top || y > foot || lev(x, y) !== 3) return false;
-  const q = (y - top) / (foot - top),
-    d = x - riv(y),
-    wide = (1.2 + 8 * v) * Math.sin(Math.min(1, q * 1.15) * 1.9) + 0.35 * Math.sin(y * 2.3 + (d > 0 ? 2 : 0));
-  return d > 0 ? d < 0.8 + wide * 0.72 && x < 37.4 : -d < 0.8 + wide * 1.05;
-};
-
 /* draw/peaks.js */
 // The high mountains the river comes out of.
 
@@ -3235,6 +3418,256 @@ function peaks(x) {
           j,
         );
       }
+    }
+  }
+}
+
+/* draw/river.js */
+// The river: how deep, how low, how dirty, and which way it is going.
+
+const WATERS = ["#a5dfe0", "#6bbdca", "#4a9fb8", "#37859f", "#2b6f8c", "#235d79"].map(rgb);
+const BED = [
+  ["#8d8a88", "#a19e9a", "#777470"],
+  ["#85796a", "#978a79", "#6f6457"],
+  ["#a88c62", "#ba9f75", "#8f7550"],
+].map((l) => l.map(rgb));
+const EDGES = ["#b5b6b3", "#a59c8a", "#d9c188"].map(rgb);
+const MUD = [106, 92, 42];
+const CELL = 8;
+const MOUTH = 75.5;
+/* the banks are not parallel */
+const bank = (y, s) => (soft(y * 0.62, s * 9 + 20) - 0.5) * 0.75 + (soft(y * 2.3, s * 5 + 40) - 0.5) * 0.26;
+let waterImg = null,
+  waterKey = "";
+
+/* how much of its bed the river fills, here */
+const fills = (y, run) => (y < DAM ? (now(ui.S).wet ? 1 : 0.55) : run);
+
+function paintRiver(run, dirt) {
+  const S = ui.S,
+    wet = now(S).wet;
+  if (!ui.river) {
+    ui.river = document.createElement("canvas");
+    ui.river.width = W * CELL;
+    ui.river.height = H * CELL;
+    waterImg = ui.river.getContext("2d").createImageData(W * CELL, H * CELL);
+  }
+  const a = waterImg.data;
+  a.fill(0);
+  for (let r = (SPRING * CELL) | 0; r < MOUTH * CELL; r++) {
+    const Y = (r + 0.5) / CELL,
+      X0 = riv(Y),
+      hw = half(Y),
+      e = [hw + bank(Y, 0), hw + bank(Y, 1)],
+      low = wet && Y < DAM ? 1 : fills(Y, run),
+      f = Y < DAM ? 0 : dirt[Y < FALLS + 2 ? 0 : 1],
+      swing = Math.sin(Y * 0.33) * 0.32;
+    for (let c = Math.max(0, ((X0 - hw - 1) * CELL) | 0); c < Math.min(W * CELL, (X0 + hw + 1) * CELL); c++) {
+      const X = (c + 0.5) / CELL,
+        d = X - X0,
+        s = d < 0 ? 0 : 1,
+        u = Math.abs(d),
+        w = e[s] * low,
+        n = hash(c, r);
+      if (L.t[(Y | 0) * W + (X | 0)] === BRIDGE && u > e[s]) continue;
+      if (face(X, Y) > 0) continue;
+      let col,
+        al = 255;
+      if (u < w) {
+        const t = clamp(Math.abs(d / e[s] / low - swing * (1 - u / w)), 0, 1),
+          deep = (1 - t * t) * (2.2 + hw * 1.15) * (0.55 + 0.45 * low) + 0.5 + (((c + r) & 1) - 0.5) * 0.55;
+        col = u > w - 0.13 ? WATERS[n < 0.5 ? 0 : 1] : WATERS[clamp(Math.round(deep), 1, 5)];
+        if (f > 0.03) {
+          const m = Math.min(0.82, f * 0.95);
+          col = col.map((v, i) => v * (1 - m) + (MUD[i] + (v - 130) * 0.3) * m);
+        }
+        if (Y > MOUTH - 3 && n < (Y - MOUTH + 3) / 3) continue;
+      } else if (u < e[s]) col = u < w + 0.14 ? [92, 80, 62] : BED[zone(X, Y)][n < 0.16 ? 1 : n < 0.3 ? 2 : 0];
+      else if (u < Math.max(e[s] + 0.13, hw + 0.06)) {
+        if (Y > 73) continue;
+        col = u < e[s] + 0.13 ? [66, 56, 62] : EDGES[zone(X, Y)];
+        al = u < e[s] + 0.13 ? 150 : 255;
+      } else continue;
+      const k = (r * W * CELL + c) * 4;
+      a[k] = col[0];
+      a[k + 1] = col[1];
+      a[k + 2] = col[2];
+      a[k + 3] = al;
+    }
+  }
+  ui.river.getContext("2d").putImageData(waterImg, 0, 0);
+}
+
+/* boulders in the fast water */
+const ROCKS = [14.6, 17.4, 29.8, 32.6, 36.2, 47.5, 60.4].map((y, i) => ({
+  y,
+  x: riv(y) + (hash(i, 77) - 0.5) * half(y) * 1.1,
+  r: 0.6 + hash(i, 31) * 0.3,
+}));
+
+const SPANS = (() => {
+  const out = [];
+  for (let y = 0; y < H; y++) {
+    let a = -1;
+    for (let x = 0; x <= W; x++) {
+      const on = x < W && L.t[y * W + x] === BRIDGE;
+      if (on && a < 0) a = x;
+      if (!on && a >= 0) {
+        const p = out.find((s) => s.y + s.h === y);
+        if (p) {
+          p.h++;
+          p.a = Math.min(p.a, a);
+          p.b = Math.max(p.b, x);
+        } else out.push({ y, h: 1, a, b: x });
+        a = -1;
+      }
+    }
+  }
+  return out;
+})();
+
+function river(run, y0, y1, ms) {
+  const S = ui.S,
+    z = ui.cam.z,
+    C = now(S),
+    q = (v) => Math.round(v * 12) / 12,
+    dirt = [q(S.foul[1] * 0.5 + S.muck[1] * 0.2 * C.wet), q(Math.min(1, S.foul[2]))],
+    k = `${q(run)}|${dirt}|${C.wet}`;
+  if (k !== waterKey || !ui.river) {
+    waterKey = k;
+    paintRiver(q(run), dirt);
+  }
+  g.drawImage(ui.river, sx(0), sy(0), W * z, H * z);
+
+  // the current: short strokes that ride the bends
+  const quick = C.wet ? 1.7 : 0.8,
+    e = Math.max(1.4, z * 0.07);
+  for (let i = 0; i < 150; i++) {
+    const span = MOUTH - 4 - SPRING - 1,
+      y = SPRING + 1 + ((hash(i, 3) * span + (ms / 1000) * quick * (0.8 + hash(i, 4) * 0.7)) % span);
+    if (y < y0 - 1 || y > y1 + 1 || (y > DAM - 1.5 && y < DAM + 3.6) || (y > FALLS - 0.6 && y < FALLS + 3.4)) continue;
+    const lane = (hash(i, 5) - 0.5) * 1.5,
+      w = half(y) * fills(y, run),
+      f = y < DAM ? 0 : dirt[y < FALLS ? 0 : 1];
+    g.fillStyle = f > 0.4 ? "rgba(214,196,140,.42)" : i % 3 ? "rgba(188,234,238,.5)" : "rgba(255,255,255,.62)";
+    for (let j = 0; j < 4 + (i % 4); j++) {
+      const Y = y - j * 0.17;
+      g.fillRect(Math.round(sx(riv(Y) + lane * w)), Math.round(sy(Y)), e, Math.ceil(z * 0.17));
+    }
+  }
+  for (const r of ROCKS) {
+    if (r.y < y0 - 2 || r.y > y1 + 2) continue;
+    const m = spr("riverrock", 17, 12, (R, o) => {
+        o("#5f5c68", 8, 7, 8, 4.5);
+        o("#84818e", 7, 6, 6, 3.4);
+        o("#a5a2ad", 6, 5, 3.4, 1.8);
+      }),
+      s = (z / 16) * r.r;
+    if (Math.abs(r.x - riv(r.y)) < half(r.y) * fills(r.y, run)) {
+      g.fillStyle = "rgba(240,252,253,.8)";
+      for (let i = 0; i < 9; i++) {
+        const a = 3.5 + (i / 8) * 2.5 + Math.sin(ms / 300 + i) * 0.06;
+        g.fillRect(
+          sx(r.x + Math.cos(a) * 0.62 * r.r),
+          sy(r.y - 0.1 - Math.abs(Math.sin(a)) * -0.36 * r.r) - 4 * s,
+          e * 1.5,
+          e,
+        );
+      }
+      for (const u of [-0.45, 0.45])
+        for (let i = 0; i < 3; i++)
+          g.fillRect(sx(r.x + u * r.r * (1 + i * 0.18)), sy(r.y + 0.12 + i * 0.22), e, z * 0.16);
+    }
+    g.drawImage(m, sx(r.x) - (m.width * s) / 2, sy(r.y) - m.height * s * 0.6, m.width * s, m.height * s);
+  }
+
+  // the falls
+  if (y0 < FALLS + 5 && y1 > FALLS - 2) {
+    const top = FALLS - 0.05,
+      foot = FALLS + 3.05,
+      f = dirt[0],
+      strands = 15;
+    for (let i = 0; i < strands; i++) {
+      const u = ((i + 0.5) / strands - 0.5) * 2;
+      if (Math.abs(u) > run) continue;
+      const X0 = riv(top) + u * half(top),
+        X1 = riv(foot) + u * half(foot) * 1.05,
+        w = (half(foot) * 2.1 * z) / strands + 1;
+      for (let j = 0; j < 12; j++) {
+        const t = j / 12,
+          m = (ms / 520 + hash(i, 9) - j * 0.09 + 2) % 1,
+          c = f > 0.35 ? ["#a99a66", "#c8bb8b", "#8d7f50"] : ["#7cc6d3", "#e9f8fa", "#4b9db4"];
+        g.fillStyle = m < 0.34 ? c[1] : hash(i, (j / 4) | 0) < 0.62 ? c[0] : c[2];
+        g.fillRect(sx(X0 + (X1 - X0) * t) - w / 2, sy(top + (foot - top) * t), w, ((foot - top) / 12) * z + 1);
+      }
+    }
+    g.fillStyle = "#e9f8fa";
+    g.fillRect(sx(riv(top) - half(top) * run), sy(top) - e, half(top) * run * 2 * z, e * 1.6);
+    for (let i = 0; i < 22 * run; i++) {
+      const t = (ms / 900 + hash(i, 21)) % 1,
+        u = (hash(i, 22) - 0.5) * 2.5;
+      g.fillStyle = `rgba(244,252,253,${0.75 * (1 - t)})`;
+      const s = z * (0.16 + t * 0.2);
+      g.fillRect(
+        sx(riv(foot) + u * half(foot) * run) - s / 2,
+        sy(foot + 0.05 - t * 0.55 + hash(i, 23) * 0.3),
+        s,
+        s * 0.7,
+      );
+    }
+  }
+}
+
+/* plank bridges, drawn over the water */
+function bridges() {
+  const z = ui.cam.z,
+    k = z / 16;
+  for (const s of SPANS) {
+    const a = s.a - 0.55,
+      w = s.b - s.a + 1.1,
+      x = sx(a),
+      y = sy(s.y + 0.06),
+      h = (s.h - 0.12) * z;
+    g.fillStyle = "rgba(20,24,40,.34)";
+    g.fillRect(x + 3 * k, y + h, w * z - 6 * k, 5 * k);
+    g.fillStyle = INK;
+    g.fillRect(x - k, y - 3 * k, w * z + 2 * k, h + 5 * k);
+    const n = Math.round(w * 4);
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = ["#a87a4e", "#98693f", "#b38658", "#8f6340"][(i * 7 + s.y) % 4];
+      g.fillRect(x + (i * w * z) / n, y, (w * z) / n - Math.max(1, k * 0.7), h);
+    }
+    for (const Y of [y - 2 * k, y + h - 1.5 * k]) {
+      g.fillStyle = "#5d3b28";
+      g.fillRect(x, Y, w * z, 2.4 * k);
+      g.fillStyle = "#7d5236";
+      g.fillRect(x, Y, w * z, k);
+    }
+    g.fillStyle = "#4d3124";
+    for (let i = 0; i <= Math.round(w / 1.3); i++)
+      for (const Y of [y - 5 * k, y + h - 4 * k])
+        g.fillRect(x + (i * (w * z - 2.6 * k)) / Math.round(w / 1.3), Y, 2.6 * k, 5.6 * k);
+  }
+}
+
+/* the river out of its bed: brown at the edge, deeper toward the middle */
+function flooded(y0, y1) {
+  const S = ui.S,
+    reach = 4 + (S.lastFlood || 0.5) * 11 * Math.min(1, (S.flood - S.day) / 4),
+    n = 0.25;
+  for (let y = Math.max(FALLS + 2, y0); y < Math.min(y1, 76); y += n) {
+    const c = riv(y),
+      Y = Math.round(sy(y)),
+      h = Math.round(sy(y + n)) - Y;
+    for (let x = Math.max(0, Math.floor(c - reach - 3)); x < Math.min(W, c + reach + 3); x += n) {
+      const d = Math.abs(x - c),
+        e = reach + soft(x * 0.5, y * 0.5) * 4 - 2 + soft(x * 1.9, y * 1.9);
+      if (d > e || d < half(y) - 0.4 || hi(x, y) > 1) continue;
+      const t = hash((x / n) | 0, (y / n) | 0);
+      g.fillStyle =
+        e - d < 0.35 ? "#b9b48a" : e - d < 1.4 ? (t < 0.2 ? "#83937c" : "#8c9b82") : t < 0.12 ? "#7f9a8d" : "#6c8a80";
+      const X = Math.round(sx(x));
+      g.fillRect(X, Y, Math.round(sx(x + n)) - X, h);
     }
   }
 }
@@ -3685,7 +4118,6 @@ const GOALS = [
         at3((z) => (pop(S, z) > beds(S, z) ? `${NM[z]} short ${pop(S, z) - beds(S, z)}` : ""))
           .filter(Boolean)
           .join(", ") || "Everyone has one",
-        "home",
       ],
     ],
   },
@@ -3790,7 +4222,8 @@ function bad(S, k, x, y) {
     if (t === ROCK) return "That is the desert, up top";
     if (hi(X, Y) >= 8 || (stone(X, Y) && k !== "terr" && k !== "mine")) return "That is bare rock";
   }
-  if (d.clay && !clay(x, y)) return "There is no clay here. It is in the red banks";
+  if (d.clay && !clay(x, y)) return "There is no clay here. It is in the red ground by the marsh";
+  if (S.day > 0 && d.not === zone(x, y)) return "No room for cabins here. They build in brick";
   if (d.water) {
     let ok = 0;
     for (let i = -3; i <= 3; i++) if (at(x + i, y) === WATER) ok = 1;
@@ -3810,8 +4243,16 @@ const drowns = (S) => {
   return S.b.filter((b) => b.z === 0 && !B[b.k].no && lake(b.x, b.y, v));
 };
 
+/* brick needs clay, and clay only comes up the ramp with the timber */
+const noClay = (S, d) =>
+  (d.need === "clay" || d.need === "kiln") &&
+  (!live(S, "clay").length
+    ? "Needs a clay pit in the Lowlands first"
+    : !S.terms.lm_t && "Needs clay first. The Lowlands send it up with the timber");
+
 const cant = (S, k, z) => {
   const d = B[k];
+  if (noClay(S, d)) return noClay(S, d);
   if (k === "dam" && S.cap >= 465) return "The water is up to the walls";
   return year(S) < d.y - (S.ahead || 0)
     ? "Not yet"
@@ -3915,7 +4356,7 @@ function storms(S) {
 
 function flood(S, v) {
   const free = Math.max(0, S.cap - S.R),
-    left = Math.max(0, v - free * 0.75) * Math.pow(0.75, Math.min(4, live(S, "levee").length));
+    left = Math.max(0, v - free * 0.75);
   S.R = Math.min(S.cap, S.R + v * 0.75);
   if (S.crack && rnd(S) < 0.45) {
     S.crack = 0;
@@ -4564,7 +5005,7 @@ function filth(S, clean, wet, seasonDay) {
   if (wet && !keep) river += P[1] * 0.00035;
   S.foul[2] = clamp(
     S.foul[2] +
-      river * (live(S, "out").length ? 0.3 : 1) +
+      river * (live(S, "pond").length ? 0.45 : 1) +
       (S.flood > S.day ? 0.035 * (0.4 + S.muck[2]) : 0) -
       (wet ? 0.022 : 0.012) -
       live(S, "pond").length * 0.02 -
@@ -4987,8 +5428,7 @@ function start(seed) {
   P("home", 34, 18);
   P("mine", 24, 16);
   P("terr", 41, 23);
-  P("clay", 19.4, 31.6);
-  P("kiln", 22.6, 32);
+  P("kiln", 21, 31.4);
   P("saw", 30, 31);
   P("home", 21, 37);
   P("home", 29.4, 37);
@@ -4996,13 +5436,14 @@ function start(seed) {
   P("home", 9, 56);
   P("home", 25, 57);
   P("home", 27, 47);
+  P("clay", 22.6, 68.4);
   P("well", 11, 60);
   P("well", 23, 59);
   P("pit", 28, 59);
   P("gran", 24, 54);
   P("field", 28, 67);
   P("field", 30, 56);
-  P("field", 23, 68);
+  P("field", 28, 72);
   P("field", 6, 62);
   P("field", 31, 46);
   for (const [z, n] of [
@@ -5442,7 +5883,7 @@ function paint() {
       else if (wet > 0.04 && dn < wet * 3) col = ["#7f9f54", "#88a85c", "#76954d"][pick];
       else if (k === 0 && Y < 17 && soft(X * 0.8 + 3, Y * 0.8) + n * 0.12 > 0.62 + (Y - 11) * 0.05)
         col = ["#e6ecf1", "#f3f6fa", "#cfd9e3"][pick];
-      else if (clay(X, Y)) col = ["#b4623f", "#c2714b", "#a05435"][pick];
+      else if (clay(X, Y)) col = ["#a8765a", "#b48266", "#97674d"][pick];
       else if (k === 1 && m > 0.7) col = ["#7c8556", "#87905f", "#717a4d"][pick];
       else if (k === 0 && stone(X, Y)) col = ["#87838a", "#938f95", "#7a767d"][pick];
       else col = LAND[k].g[pick];
@@ -5472,15 +5913,6 @@ function paint() {
           x.fillStyle = ["#f4ecd8", "#f2c14e", "#d98fb0"][i % 3];
           x.fillRect(u + 6, v, 2, 2);
         }
-      }
-      if (t === BRIDGE) {
-        x.fillStyle = "#8a5e3f";
-        x.fillRect(X, Y, P, P);
-        x.fillStyle = "#5d3b28";
-        for (let n = 0; n < 4; n++) x.fillRect(X + n * 4, Y, 1, P);
-        x.fillStyle = "#6b4732";
-        if (tt(i, j - 1) !== BRIDGE) x.fillRect(X, Y, P, 2);
-        if (tt(i, j + 1) !== BRIDGE) x.fillRect(X, Y + P - 2, P, 2);
       }
       if (t === ROAD) {
         const ramp = [0, 1, 2, 3].some((n) => face(i + 0.5, j + n / 4)),
@@ -5518,8 +5950,8 @@ function paint() {
             x.fillRect(X, Y + n * 4 + 2, P, 2);
           }
           x.fillStyle = INK;
-          x.fillRect(X, Y, 1, P);
-          x.fillRect(X + 15, Y, 1, P);
+          if (tt(i - 1, j) !== ROAD) x.fillRect(X, Y, 1, P);
+          if (tt(i + 1, j) !== ROAD) x.fillRect(X + 15, Y, 1, P);
         }
       }
     }
@@ -5557,35 +5989,40 @@ const dryness = () => {
 /* the reservoir, redrawn only when it has moved */
 function basin() {
   const full = lakeV(ui.S.cap),
-    v = Math.round(clamp(ui.S.R / ui.S.cap, 0, 1) * full * 40) / 40,
-    k = v + "|" + Math.round(full * 20);
-  if (k === ui.pondK) return;
+    v = Math.round(clamp(ui.S.R / ui.S.cap, 0, 1) * full * 50) / 50,
+    k = v + "|" + Math.round(full * 20),
+    N = 8;
+  if (k === ui.pondK && ui.pond) return;
   ui.pondK = k;
   ui.pond = document.createElement("canvas");
-  ui.pond.width = 36 * P;
-  ui.pond.height = 22 * P;
+  ui.pond.width = 36 * N;
+  ui.pond.height = 22 * N;
   const x = ui.pond.getContext("2d");
-  for (let j = 0; j < 88; j++)
-    for (let i = 0; i < 144; i++) {
-      const X = 10 + (i + 0.5) / 4,
-        Y = 6 + (j + 0.5) / 4;
-      const ch = Math.abs(X - riv(Y)) < half(Y) && Y < DAM + 1 && Y > SPRING;
-      if (!ch && !lake(X, Y, full)) continue;
-      const w = (ch && (Y > DAM - 2.6 ? v > 0.02 : v > 0)) || (v > 0.02 && lake(X, Y, v)),
-        h = hash(i, j),
-        e = w && !(lake(X - 0.3, Y, v) && lake(X + 0.3, Y, v) && lake(X, Y - 0.3, v)) && !ch;
-      x.fillStyle = w
-        ? e
-          ? "#6cb4c6"
-          : h < 0.08
-            ? "#4a90a8"
-            : "#3a7a93"
-        : h < 0.16
-          ? "#6f5d42"
-          : (i + j * 3) % 11 === 0
-            ? "#5d4d37"
-            : "#86704f";
-      x.fillRect(i * 4, j * 4, 4, 4);
+  for (let j = 0; j < 22 * N; j++)
+    for (let i = 0; i < 36 * N; i++) {
+      const X = 10 + (i + 0.5) / N,
+        Y = 6 + (j + 0.5) / N;
+      if (!lake(X, Y, full)) continue;
+      const n = hash(i, j),
+        wet = v > 0.02 && lake(X, Y, v);
+      let c;
+      if (wet) {
+        const shore = !(lake(X - 0.16, Y, v) && lake(X + 0.16, Y, v) && lake(X, Y - 0.16, v)),
+          deep = [0.05, 0.12, 0.22, 0.34].filter((q) => v - q > 0 && lake(X, Y + 0.2, v - q)).length;
+        c = shore ? (n < 0.55 ? 0 : 1) : Math.min(5, 1 + deep + (n < 0.16 ? 1 : 0));
+        c = `rgb(${WATERS[c]})`;
+      } else {
+        // the river still runs down the middle of it
+        if (Math.abs(X - riv(Y)) < half(Y) + 0.3) continue;
+        // old waterlines, one under another
+        const ring = [0.1, 0.2, 0.3, 0.4, 0.5].some((q) => {
+          const a = v + (full - v) * q * 1.8;
+          return lake(X, Y, a) && !lake(X, Y - 0.14, a);
+        });
+        c = ring ? "#6f5f45" : n < 0.14 ? "#7a684c" : n < 0.26 ? "#9a835f" : "#8b7554";
+      }
+      x.fillStyle = c;
+      x.fillRect(i, j, 1, 1);
     }
 }
 
@@ -5824,12 +6261,7 @@ const LOOKS = {
       r("#5d4438", 9, 14, 2, 4);
       r("#5d4438", 19, 14, 2, 4);
     }),
-  levee: () =>
-    spr("levee", 34, 14, (r, o) => {
-      r("#8a7650", 1, 4, 32, 9);
-      r("#6f5d3e", 1, 9, 32, 4);
-      for (let i = 0; i < 5; i++) o("#a19d91", 4 + i * 6.5, 5, 3.2, 2.4);
-    }),
+
   sand: () =>
     spr("sand", 32, 20, (r) => {
       r("#6b4732", 0, 0, 32, 20);
@@ -6141,14 +6573,7 @@ Object.assign(LOOKS, {
       o("#8fd0dc", 33, 13, 4, 1.6);
       r("#5d5a66", 22, 14, 6, 3);
     }),
-  out: () =>
-    spr("outf", 32, 24, (r, o) => {
-      r("#8d8a80", 0, 4, 22, 18);
-      r("#a5a29a", 0, 4, 22, 3);
-      o("#2b2530", 13, 13, 6, 6);
-      r("#7a6a34", 9, 15, 9, 9);
-      r("#5d5a66", 22, 9, 10, 3);
-    }),
+
   dam: () =>
     spr("damp", 40, 26, (r) => {
       r("#6f6a76", 2, 4, 36, 20);
@@ -6213,6 +6638,249 @@ const ICON = {
     }),
 };
 
+/* ui/paths.js */
+// How people get from one place to another, and the roads that makes.
+
+// Walking on ground wears it. Worn ground is easier to walk on. That is the whole of it: nobody plans a road.
+
+const TILES = W * H;
+const toll = new Float32Array(TILES);
+const reach = new Float32Array(TILES);
+const cameBy = new Int32Array(TILES);
+const closed = new Uint8Array(TILES);
+let laidFor = "";
+
+/* what each tileOf costs to cross. 0 is no way through */
+function ground() {
+  const S = ui.S,
+    key = `${S.b.length}|${S.id}|${S.cap}|${Math.floor(performance.now() / 4000)}`;
+  if (key === laidFor) return;
+  laidFor = key;
+  const v = lakeV(S.cap);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x,
+        t = L.t[i],
+        way = t === ROAD || t === BRIDGE;
+      toll[i] =
+        !way && (t === WATER || t === FALL || t === CLIFF || t === ROCK || L.h[i] >= 8 || lake(x + 0.5, y + 0.5, v))
+          ? 0
+          : (t === MARSH ? 3 : 1) * (1 - 0.65 * Math.min(1, S.wear[i] / 150));
+    }
+  for (const b of S.b) {
+    const r = B[b.k].s,
+      field = b.k === "field" || b.k === "terr";
+    for (let y = Math.floor(b.y - r * 0.8); y <= b.y + r * 0.2; y++)
+      for (let x = Math.floor(b.x - r * 0.7); x <= b.x + r * 0.7; x++)
+        if (x >= 0 && y >= 0 && x < W && y < H && toll[y * W + x]) toll[y * W + x] = field ? 3.5 : 9;
+  }
+}
+
+const MOVES = [
+  [1, 0, 1],
+  [-1, 0, 1],
+  [0, 1, 1],
+  [0, -1, 1],
+  [1, 1, 1.42],
+  [1, -1, 1.42],
+  [-1, 1, 1.42],
+  [-1, -1, 1.42],
+];
+
+const tileOf = (p) => (p.y | 0) * W + (p.x | 0);
+
+/* the cheapest way there, as points to walk to. Null if there is none */
+function way(a, b) {
+  ground();
+  const s = tileOf(a),
+    e = tileOf(b);
+  if (s === e) return [b];
+  reach.fill(1e9);
+  closed.fill(0);
+  reach[s] = 0;
+  const heap = [[0, s]],
+    ex = e % W,
+    ey = (e / W) | 0;
+  let seen = 0;
+  while (heap.length) {
+    const top = heap[0],
+      last = heap.pop();
+    if (heap.length) {
+      let i = 0;
+      for (;;) {
+        let c = i * 2 + 1;
+        if (c >= heap.length) break;
+        if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++;
+        if (heap[c][0] >= last[0]) break;
+        heap[i] = heap[c];
+        i = c;
+      }
+      heap[i] = last;
+    }
+    const i = top[1];
+    if (closed[i]) continue;
+    closed[i] = 1;
+    if (i === e) break;
+    if (++seen > 3600) return null;
+    const x = i % W,
+      y = (i / W) | 0;
+    for (const [dx, dy, l] of MOVES) {
+      const X = x + dx,
+        Y = y + dy;
+      if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+      const j = Y * W + X;
+      if (closed[j] || (!toll[j] && j !== e)) continue;
+      if (dx && dy && (!toll[y * W + X] || !toll[Y * W + x])) continue;
+      const d = reach[i] + l * (toll[j] || 1);
+      if (d < reach[j]) {
+        reach[j] = d;
+        cameBy[j] = i;
+        const f = d + Math.hypot(X - ex, Y - ey) * 0.35;
+        let c = heap.length;
+        heap.push(0);
+        while (c) {
+          const p = (c - 1) >> 1;
+          if (heap[p][0] <= f) break;
+          heap[c] = heap[p];
+          c = p;
+        }
+        heap[c] = [f, j];
+      }
+    }
+  }
+  if (reach[e] > 1e8) return null;
+  const out = [b];
+  for (let i = cameBy[e]; i !== s; i = cameBy[i]) {
+    const t = L.t[i],
+      tight = t === ROAD || t === BRIDGE ? 0.12 : 0.55;
+    out.push({
+      x: (i % W) + 0.5 + (Math.random() - 0.5) * tight,
+      y: ((i / W) | 0) + 0.6 + (Math.random() - 0.5) * tight,
+    });
+  }
+  return out.reverse();
+}
+
+function tread(x, y, v) {
+  const i = (y | 0) * W + (x | 0);
+  if (i >= 0 && i < TILES) ui.S.wear[i] = Math.min(255, ui.S.wear[i] + v);
+}
+
+/* grass comes back wherever people stop going */
+function regrow() {
+  const w = ui.S.wear;
+  for (let i = 0; i < TILES; i++) if (w[i]) w[i] = w[i] < 1 ? 0 : Math.round(w[i] * 0.988 * 10) / 10;
+}
+
+/* the ways people were already going before you came */
+function oldWays() {
+  const S = ui.S,
+    doors = (z, ...ks) => S.b.filter((b) => b.z === z && ks.includes(b.k)).map((b) => ({ x: b.x, y: b.y + 1.1 })),
+    tramp = (a, b, v) => {
+      laidFor = "";
+      const p = a && b && way(a, b);
+      if (p) for (const q of p) tread(q.x, q.y, v);
+    };
+  S.wear = new Array(TILES).fill(0);
+  const homes = [0, 1, 2].map((z) => doors(z, "home", "row", "tall")),
+    works = [doors(0, "mine", "terr"), doors(1, "saw", "kiln", "pit"), doors(2, "field", "well", "clay", "gran")],
+    gate = { x: 33.9, y: 78 },
+    store = doors(2, "gran")[0],
+    kiln = doors(1, "kiln")[0];
+  tramp(gate, store, 190);
+  tramp({ x: 33.9, y: 85 }, gate, 190);
+  tramp(store, kiln, 170);
+  tramp(kiln, doors(1, "saw")[0], 150);
+  tramp(doors(1, "saw")[0], doors(0, "home")[0], 140);
+  tramp(doors(2, "clay")[0], store, 110);
+  for (let z = 0; z < 3; z++)
+    for (const h of homes[z]) {
+      for (const w of works[z]) if (Math.hypot(h.x - w.x, h.y - w.y) < 17) tramp(h, w, 62);
+      if (homes[z][0] !== h) tramp(h, homes[z][0], 60);
+    }
+}
+
+/* how worn the ground is here, smoothed between tiles */
+function worn(x, y) {
+  const w = ui.S.wear,
+    X = x - 0.5,
+    Y = y - 0.5,
+    i = Math.floor(X),
+    j = Math.floor(Y),
+    a = X - i,
+    b = Y - j,
+    g = (p, q) => (p < 0 || q < 0 || p >= W || q >= H ? 0 : w[q * W + p]);
+  return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b;
+}
+
+/* draw/roads.js */
+// The roads people have made, painted from how worn the ground is.
+
+const PACKED = [
+  ["#a8a196", "#b4ada1", "#978f84"],
+  ["#c3b190", "#cdbc9c", "#b2a07f"],
+  ["#c0a478", "#cbb087", "#ae9269"],
+].map((l) => l.map(rgb));
+const BRICK = ["#9c6350", "#a96d58", "#8a5545"].map(rgb);
+const FINE = 4;
+let roadImg = null,
+  roadDue = 0;
+
+function roads(ms) {
+  if (!ui.S.wear) return null;
+  if (ui.roads && ms < roadDue) return ui.roads;
+  roadDue = ms + 1600;
+  if (!ui.roads) {
+    ui.roads = document.createElement("canvas");
+    ui.roads.width = W * FINE;
+    ui.roads.height = H * FINE;
+    roadImg = ui.roads.getContext("2d").createImageData(W * FINE, H * FINE);
+  }
+  const a = roadImg.data;
+  a.fill(0);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const w = ui.S.wear,
+        i = y * W + x;
+      // nothing near here, nothing to paint
+      if (!(
+        w[i] ||
+        w[i + 1] ||
+        w[i - 1] ||
+        w[i + W] ||
+        w[i - W] ||
+        w[i + W + 1] ||
+        w[i - W - 1] ||
+        w[i + W - 1] ||
+        w[i - W + 1]
+      ))
+        continue;
+      const t = L.t[i];
+      if (t === WATER || t === BRIDGE || t === ROAD) continue;
+      const z = zone(x + 0.5, y + 0.5);
+      for (let q = 0; q < FINE * FINE; q++) {
+        const c = x * FINE + (q % FINE),
+          r = y * FINE + ((q / FINE) | 0),
+          X = (c + 0.5) / FINE,
+          Y = (r + 0.5) / FINE,
+          n = hash(c, r),
+          v = worn(X, Y) + (soft(X * 2.6, Y * 2.6) - 0.5) * 46 + (n - 0.5) * 16;
+        if (v < 34) continue;
+        const k = (r * W * FINE + c) * 4,
+          bricks = z === 1 && v > 238,
+          col = bricks
+            ? BRICK[(r + ((c >> 1) & 1)) % 2 ? (n < 0.4 ? 1 : 0) : 2]
+            : PACKED[z][n < 0.22 ? 1 : n < 0.42 ? 2 : 0];
+        a[k] = col[0];
+        a[k + 1] = col[1];
+        a[k + 2] = col[2];
+        a[k + 3] = v > 88 ? 255 : v > 58 ? 165 : 75;
+      }
+    }
+  ui.roads.getContext("2d").putImageData(roadImg, 0, 0);
+  return ui.roads;
+}
+
 /* draw/frame.js */
 // One frame of the canyon.
 
@@ -6254,42 +6922,11 @@ function frame() {
   const run = w
     ? 1
     : clamp(0.22 + 0.2 * ((ui.S.terms.hm_w || 0) + (ui.S.terms.hl_w || 0)) * (ui.S.R > 1 ? 1 : 0), 0.22, 0.85);
-  for (let y = Math.floor(y0); y < Math.min(y1, 78); y++) {
-    const f = y < DAM ? 0 : y < FALLS ? ui.S.foul[1] * 0.5 + ui.S.muck[1] * 0.2 * w : Math.min(1, ui.S.foul[2]),
-      low = y < DAM ? (w ? 1 : 0.4) : 1 - (1 - run) * dr;
-    for (let q = 0; q < 4; q++) {
-      const Y = y + q / 4 + 0.125,
-        X = riv(Y),
-        hw = half(Y);
-      if (X + hw < x0 || X - hw > x1 || at(X, y) === BRIDGE) continue;
-      const box = (c, a, b) => {
-        g.fillStyle = c;
-        g.fillRect(sx(a), sy(Y - 0.125), (b - a) * z, z * 0.25 + 0.7);
-      };
-      if (f > 0.05) box(`rgba(112,96,38,${Math.min(0.75, f * 0.85)})`, X - hw, X + hw);
-      if (face(X, Y) > 0) {
-        for (let n = 0; n < 7; n++) {
-          if (Math.abs(n - 3) > 3.4 * low) continue;
-          g.fillStyle = n % 3 === 0 ? "#eefbff" : n % 3 === 1 ? "#a9dbe4" : "#5fa9bd";
-          const t = (ms / 240 + n * 0.37 + q * 0.25) % 1;
-          g.globalAlpha = 0.55 + t * 0.45;
-          g.fillRect(sx(X - hw + (n * hw * 2) / 7), sy(Y - 0.125), z * hw * 0.26, z * 0.25 + 0.7);
-        }
-        g.globalAlpha = 1;
-      } else if (low < 0.98 && Y < 74) {
-        const c = LAND[zone(X, Y)].b[hash((Y * 4) | 0, 3) < 0.3 ? 1 : 0];
-        box(c, X - hw, X - hw * low);
-        box(c, X + hw * low, X + hw);
-      }
-    }
-    if (at(riv(y), y) === WATER && y < 74)
-      for (let n = 0; n < 2; n++) {
-        const F = (ms / 900 + y * 0.37 + n * 0.5) % 1,
-          q = ((y * 7 + n * 5) % 10) / 6 - 0.9;
-        g.fillStyle = f > 0.45 ? "#a89a5a88" : "#8fd0dc88";
-        g.fillRect(sx(riv(y + F) + q * half(y) * 0.8 * low), sy(y + F), z * 0.3, Math.max(2, z * 0.07));
-      }
-  }
+  const low = 1 - (1 - run) * dr,
+    trod = roads(ms);
+  if (trod) g.drawImage(trod, sx(0), sy(0), W * z, H * z);
+  if (ui.S.flood > ui.S.day) flooded(y0, y1);
+  river(low, y0, y1, ms);
   // the spring
   if (y0 < SPRING + 2) {
     const X = riv(SPRING + 0.4),
@@ -6318,41 +6955,9 @@ function frame() {
   if (y0 < DAM + 3) {
     basin();
     g.drawImage(ui.pond, sx(10), sy(6), 36 * z, 22 * z);
-    const q = riv(DAM + 0.5),
-      hh = 1.1 + ui.S.dams * 0.22,
-      hw = 3.1;
-    g.fillStyle = INK;
-    g.fillRect(sx(q - hw - 0.1), sy(DAM + 1.25 - hh) - 2, z * (hw * 2 + 0.2), z * hh + 4);
-    g.fillStyle = "#8d8893";
-    g.fillRect(sx(q - hw), sy(DAM + 1.25 - hh), z * hw * 2, z * hh);
-    g.fillStyle = "#b5b1ba";
-    g.fillRect(sx(q - hw), sy(DAM + 1.25 - hh), z * hw * 2, z * 0.28);
-    g.fillStyle = "#6f6a76";
-    for (let n = 0; n < 8; n++)
-      g.fillRect(sx(q - hw + 0.4 + n * 0.75), sy(DAM + 1.25 - hh + 0.4), Math.max(1, z * 0.07), z * (hh - 0.5));
-    if (ui.S.crack) {
-      g.fillStyle = INK;
-      for (let n = 0; n < 6; n++)
-        g.fillRect(
-          sx(q + 1.2 + (n % 2) * 0.16),
-          sy(DAM + 1.25 - hh + (n * hh) / 6),
-          Math.max(2, z * 0.09),
-          (z * hh) / 6,
-        );
-    }
-    if (run > 0.25 && ui.S.R > 1) {
-      g.fillStyle = "#cfeef4";
-      g.fillRect(sx(q - run * 0.8), sy(DAM + 1.25 - hh + 0.35), z * run * 1.6, z * (hh - 0.3));
-      g.fillStyle = "#5fa9bd";
-      for (let n = 0; n < 3; n++)
-        g.fillRect(
-          sx(q - run * 0.7 + n * run * 0.5),
-          sy(DAM + 1.25 - hh + 0.35 + ((ms / 260 + n * 0.3) % 1) * (hh - 0.7)),
-          z * 0.16,
-          z * 0.35,
-        );
-    }
+    dam(low, ms);
   }
+  bridges();
   if (ui.S.pools > 0.15)
     for (let i = 0; i < Math.min(spots.length, ui.S.pools * 20); i++) {
       const p = spots[i],
@@ -6376,21 +6981,6 @@ function frame() {
           );
       }
     }
-  if (ui.S.flood > ui.S.day) {
-    const e = 4 + (ui.S.lastFlood || 0.5) * 11 * Math.min(1, (ui.S.flood - ui.S.day) / 4);
-    g.fillStyle = "#58796fc4";
-    for (let y = Math.max(42, y0); y < Math.min(y1, 77); y += 0.5) {
-      const c = riv(y);
-      for (let x = Math.max(0, c - e - 2); x < Math.min(W, c + e + 2); x += 0.5)
-        if (
-          Math.abs(x - c) < e + soft(x * 0.5, y * 0.5) * 4 - 2 &&
-          Math.abs(x - c) > half(y) &&
-          !hi(x, y) &&
-          at(x, y) !== BRIDGE
-        )
-          g.fillRect(sx(x), sy(y), z * 0.5 + 1, z * 0.5 + 1);
-    }
-  }
   const D = [];
   for (const b of ui.S.b) {
     if (b.y < y0 - 4 || b.y > y1 + 4) continue;
@@ -6563,8 +7153,8 @@ function frame() {
   }
   if (ui.placing && B[ui.placing.k].clay) {
     g.fillStyle = `rgba(255,214,120,${0.25 + 0.15 * Math.sin(ms / 260)})`;
-    for (let y = 26; y < 40; y += 0.5)
-      for (let x = 6; x < 40; x += 0.5) if (clay(x, y)) g.fillRect(sx(x), sy(y), z * 0.5 + 1, z * 0.5 + 1);
+    for (let y = 60; y < 78; y += 0.5)
+      for (let x = 2; x < 34; x += 0.5) if (clay(x, y)) g.fillRect(sx(x), sy(y), z * 0.5 + 1, z * 0.5 + 1);
   }
   if (ui.placing && ui.spot) {
     const no = badHere(),
@@ -6601,6 +7191,49 @@ const badHere = () =>
   zone(ui.spot.x, ui.spot.y) !== ui.placing.z && hi(ui.spot.x, ui.spot.y) < 8
     ? `That is not in ${THE[ui.placing.z]}`
     : bad(ui.S, ui.placing.k, ui.spot.x, ui.spot.y);
+
+/* data/asks.js */
+// What people on a level would ask you to build, if you asked them. Never more than three things.
+
+function asks(S, z) {
+  const out = [],
+    add = (k, why) => {
+      const b = B[k];
+      if (
+        out.length < 3 &&
+        knows(S, k) &&
+        year(S) >= b.y - (S.ahead || 0) &&
+        !out.some((a) => a.k === k) &&
+        !S.b.some((q) => q.k === k && q.z === z && q.work > 0)
+      )
+        out.push({ k, why });
+    },
+    n = pop(S, z),
+    short = n - beds(S, z),
+    hands = S.hands[z] || 0,
+    ill = S.ppl.filter((p) => p.z === z && p.ill && p.ill.up).length;
+  if (short > 0) {
+    const why = `${many(short)} sleeping on somebody's floor.`;
+    if (z === 1) add(short > 8 && year(S) > 2 ? "tall" : "row", why);
+    else add(z === 2 && S.lastFlood ? "stilt" : "home", why);
+  }
+  if (z === 1 && !live(S, "kiln").length) add("kiln", "No brick without one.");
+  if (z === 2 && !live(S, "clay").length) add("clay", "The Midlands have kilns and nothing to put in them.");
+  const Q = GOALS[S.ch];
+  if (Q)
+    for (const g of Q.g(S))
+      if (!g[1] && g[3] && (B[g[3]].z == null ? z === 1 : B[g[3]].z === z))
+        add(g[3], `Before it is too late: ${Q.n[0].toLowerCase() + Q.n.slice(1)}.`);
+  if (!live(S, "gran", z).length) add("gran", "Food goes soft on the floor.");
+  if (!wet(S) && z && days(S, z, "w") < 9) add(z === 2 ? "well" : "cist", "The barrels are nearly dry.");
+  if (z === 2 && hands > live(S, "field").length * 5) add("field", "More hands than ground to work.");
+  if (z === 0 && hands > live(S, "mine").length * 7) add("mine", "More hands than room in the mine.");
+  if (z === 0 && !wet(S) && S.R < S.cap * 0.25) add("dam", "You can see the bottom.");
+  if (ill > 2 && !live(S, "sick", z).length) add("sick", `${many(ill)} in bed, in the same rooms as everyone else.`);
+  if (z === 2 && year(S) > 1 && !live(S, "fire").length && S.ppl.length < 45)
+    add("fire", "Nobody out there knows we are here.");
+  return out;
+}
 
 /* ui/words.js */
 // Turning numbers into words.
@@ -6706,32 +7339,34 @@ const tags = (t) =>
 /* ui/panels.js */
 // Every panel that slides up.
 
+/* first what people are asking for, then everything else, small */
 function buildH() {
-  const Q = GOALS[ui.S.ch],
-    want = Q
-      ? Q.g(ui.S)
-          .filter((a) => !a[1] && a[3])
-          .map((a) => a[3])
-      : [],
-    ks = Object.keys(B)
-      .filter((k) => !B[k].no && knows(ui.S, k) && (B[k].z == null || B[k].z === ui.tab))
-      .sort((a, b) => (B[a].z == null) - (B[b].z == null)),
-    soon = ks.filter((k) => !okYear(k)).sort((a, b) => B[a].y - B[b].y)[0],
-    s = ui.S.st[ui.tab];
-  return `<div class="tabs t3" ${isOpen(ui.S, "levels") ? "" : "hidden"}>${NM.map((n, z) => `<button data-tab="${z}" aria-pressed="${ui.tab === z}">${n}</button>`).join("")}</div><p>Built from what ${THE[ui.tab]} have: <b>${s.t | 0} timber</b> and <b>${s.i | 0} iron</b>. ${!isOpen(ui.S, "levels") ? "" : ui.tab === 1 ? "Both come from deals." : ui.tab ? "Iron comes from the Highlands." : "Timber comes from the Lowlands."}</p><div class="picks">${ks
-    .filter(okYear)
-    .map((k) => {
-      const no = cant(ui.S, k, ui.tab);
-      return `<button data-put="${k}" class="${want.includes(k) ? "now" : ""}" ${no ? "disabled" : ""} style="display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center"><img alt="" src="${url(
-        artOf({
-          k,
-          id: 1,
-        }),
-      )}" style="max-width:44px;max-height:42px;margin:auto;image-rendering:pixelated"><span><b>${B[k].n}${B[k].no ? "" : ((n) => (n ? ` <span class="dim" style="display:inline">(${n})</span>` : ""))(ui.S.b.filter((b) => b.k === k && b.z === ui.tab).length)}</b><span class="dim">${B[k].d}${k === "dam" ? sinks() : ""}</span><small>${/first|walls/.test(no) ? no : price(k)}</small></span></button>`;
-    })
-    .join(
-      "",
-    )}</div>${soon ? `<p class="dim" style="margin-top:9px">Next here: ${B[soon].n.toLowerCase()}, in year ${Math.max(year(ui.S) + 1, Math.ceil(B[soon].y - (ui.S.ahead || 0)))}.</p>` : ""}`;
+  const S = ui.S,
+    z = ui.tab,
+    s = S.st[z],
+    can = Object.keys(B).filter(
+      (k) => !B[k].no && knows(S, k) && okYear(k) && B[k].not !== z && (B[k].z == null || B[k].z === z),
+    ),
+    want = asks(S, z).filter((a) => can.includes(a.k)),
+    rest = can.filter((k) => !want.some((a) => a.k === k)).sort((a, b) => (B[a].z == null) - (B[b].z == null)),
+    pic = (k) => `<img alt="" src="${url(artOf({ k, id: 1, z }))}">`,
+    card = ({ k, why }) => {
+      const no = cant(S, k, z);
+      return `<button data-put="${k}" class="want" ${no ? "disabled" : ""}>${pic(k)}<span><b>${B[k].n}</b><span>${why}</span>${k === "dam" ? sinks() : ""}<small>${/first|walls/.test(no) ? no : price(k)}</small></span></button>`;
+    },
+    open = ui.more || !want.length;
+  return `<div class="tabs t3" ${isOpen(S, "levels") ? "" : "hidden"}>${NM.map((n, q) => `<button data-tab="${q}" aria-pressed="${z === q}">${n}</button>`).join("")}</div><p class="yard">They have <b>${s.t | 0}</b> timber and <b>${s.i | 0}</b> iron</p>${want.length ? `<div class="picks">${want.map(card).join("")}</div>` : ""}${
+    !rest.length
+      ? ""
+      : open
+        ? `<div class="opts" style="margin-top:9px">${rest
+            .map((k) => {
+              const no = cant(S, k, z);
+              return `<button data-put="${k}" ${no ? 'class="no"' : ""}>${pic(k)}${B[k].n}<small>${price(k)}</small></button>`;
+            })
+            .join("")}</div>`
+        : `<button data-act="more" class="slim">Something else</button>`
+  }`;
 }
 
 /* what goes under if the dam goes up again */
@@ -6748,7 +7383,7 @@ function workH() {
   // at first there is only the one job anybody is talking about
   if (!isOpen(ui.S, "levels"))
     return `<h2>Whose job is it?</h2>${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("clean", "Clearing the streets", "every level")}`;
-  return `<h2>Who does what</h2><p>Each level works its own trade. You decide how many are spared from it.</p>${row("care", "With the sick", ill ? `${ill} ill now` : "nobody ill")}${row("clean", "Clearing the streets", "every level")}${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("wood", "Lowland hands", "in the woods, not the fields", ["few", "some", "most"])}<h3>Tools</h3>${NM.map((n, z) => `<div class="rl"><span>${n}</span><b style="color:${ui.S.tool[z] > 0.5 ? "var(--ink)" : "var(--bad)"}">${cap(tl(ui.S.tool[z]))}</b></div>`).join("")}<h3>Just do it</h3><div class="picks">${Object.entries(
+  return `<h2>Who does what</h2>${row("care", "With the sick", ill ? `${ill} ill now` : "nobody ill")}${row("clean", "Clearing the streets", "every level")}${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("wood", "Lowland hands", "in the woods, not the fields", ["few", "some", "most"])}<h3>Just do it</h3><div class="picks">${Object.entries(
     DO,
   )
     .map(
@@ -6757,7 +7392,7 @@ function workH() {
     )
     .join(
       "",
-    )}<button data-act="walk" ${ui.S.walked === ui.S.ci || ui.S.away[0] ? "disabled" : ""}><b>Bring a Highlander down to look</b><span class="dim">${ui.S.walked === ui.S.ci ? "One a season. They have been." : "The worse it is below, the more it changes minds up top. They might take something home."}</span></button></div>`;
+    )}${isOpen(ui.S, "road") ? `<button data-act="road"><b>The road</b><span class="dim">Who is coming, and who you could send.</span></button>` : ""}<button data-act="walk" ${ui.S.walked === ui.S.ci || ui.S.away[0] ? "disabled" : ""}><b>Bring a Highlander down to look</b><span class="dim">${ui.S.walked === ui.S.ci ? "One a season. They have been." : "The worse it is below, the more it changes minds up top. They might take something home."}</span></button></div>`;
 }
 
 function dealsH() {
@@ -6845,7 +7480,7 @@ function levelH(z) {
     m = ui.S.muck[z],
     q = belief(ui.S, z),
     oth = [0, 1, 2].filter((x) => x !== z);
-  return `<h2>${cap(THE[z])}</h2><p>They ${tword(ui.S.tr[z])}. ${z === 0 ? awSay() : ""}</p><div class="facts"><div><b>${l.length}</b>people, ${bd} beds</div><div><b style="color:${D2(z, "f") < 10 ? "var(--bad)" : "inherit"}">${D2(z, "f")}</b>days of food</div><div><b style="color:${D2(z, "w") < 8 ? "var(--bad)" : "inherit"}">${D2(z, "w")}</b>days of water</div><div><b>${s.t | 0}</b>timber</div><div><b>${s.i | 0}</b>iron</div><div><b>${ill}</b>in bed</div></div>${ui.S.hz[z] > 0.15 ? `<p style="color:var(--bad)">They are going hungry.</p>` : ""}${ui.S.th[z] > 0.15 ? `<p style="color:var(--bad)">There is nothing to drink.</p>` : ""}<p>${m > 0.6 ? "You can smell it from the bridge." : m > 0.35 ? "Muck in the street, and flies on it." : m > 0.15 ? "A bit of a mess outside." : "Clean enough."}${z === 2 ? (ui.S.foul[2] > 0.5 ? " The river is foul." : ui.S.foul[2] > 0.22 ? " The river is cloudy." : " The river runs clear.") : ""}${z === 2 && ui.S.pools > 0.3 ? " The flood left pools standing, and gnats on them." : ""}</p><p><b>Mostly ${BEL[q][2]}.</b> ${BEL[q][1]}</p><p class="dim">${oth.map((o) => `They ${rg(ui.S.reg[z][o])} ${THE[o]}.`).join(" ")}</p>${facesOf(l)}`;
+  return `<h2>${cap(THE[z])}</h2><p>They ${tword(ui.S.tr[z])}. ${z === 0 ? awSay() : ""}</p><div class="facts"><div><b>${l.length}</b>people, ${bd} beds</div><div><b style="color:${D2(z, "f") < 10 ? "var(--bad)" : "inherit"}">${D2(z, "f")}</b>days of food</div><div><b style="color:${D2(z, "w") < 8 ? "var(--bad)" : "inherit"}">${D2(z, "w")}</b>days of water</div><div><b>${s.t | 0}</b>timber</div><div><b>${s.i | 0}</b>iron</div><div><b>${ill}</b>in bed</div></div>${ui.S.tool[z] < 0.75 ? `<p>Their tools are ${ui.S.tool[z] > 0.5 ? "wearing out" : "mostly handles"}.</p>` : ""}${ui.S.hz[z] > 0.15 ? `<p style="color:var(--bad)">They are going hungry.</p>` : ""}${ui.S.th[z] > 0.15 ? `<p style="color:var(--bad)">There is nothing to drink.</p>` : ""}<p>${m > 0.6 ? "You can smell it from the bridge." : m > 0.35 ? "Muck in the street, and flies on it." : m > 0.15 ? "A bit of a mess outside." : "Clean enough."}${z === 2 ? (ui.S.foul[2] > 0.5 ? " The river is foul." : ui.S.foul[2] > 0.22 ? " The river is cloudy." : " The river runs clear.") : ""}${z === 2 && ui.S.pools > 0.3 ? " The flood left pools standing, and gnats on them." : ""}</p><p><b>Mostly ${BEL[q][2]}.</b> ${BEL[q][1]}</p><p class="dim">${oth.map((o) => `They ${rg(ui.S.reg[z][o])} ${THE[o]}.`).join(" ")}</p>${facesOf(l)}`;
 }
 
 function peopleH() {
@@ -6882,6 +7517,8 @@ function bH(id) {
   if (!b) return "";
   const l = ui.S.ppl.filter((p) => p.home === id),
     bd = B[b.k];
+  // the gate is where you ask about the road
+  if (b.k === "gate" && isOpen(ui.S, "road")) return ui.S.waiting ? gateH() : roadH();
   let t = bd.d;
   if (b.work > 0) t = "Being built.";
   else if (bd.beds)
@@ -6949,7 +7586,7 @@ function hud() {
     dw = !C.wet && (!o.ok || ui.S.shutAt === ui.S.ci);
   set(
     "bar",
-    `<div><b>Year ${year(ui.S)}</b><small>${seasonN()}, ${Math.ceil(C.left)} days</small><div style="height:5px;border-radius:3px;background:#0007;margin-top:2px;max-width:96px"><i style="display:block;height:100%;border-radius:3px;background:${C.wet ? "#5fb0c4" : "var(--gold)"};width:${Math.round((C.d / C.n) * 20) * 5}%"></i></div></div>${isOpen(ui.S, "levels") ? `<div><b class="${dw || ui.S.R < ui.S.cap * 0.15 ? "lo" : ""}">${ui.S.R | 0}<span class="dim" style="font-size:13px;font-weight:500">/${ui.S.cap}</span></b><small class="${dw ? "lo" : ""}">${C.wet ? "reservoir" : ui.S.shutAt === ui.S.ci ? "sluice shut" : `${Math.min(99, o.d)} days left`}</small></div>` : ""}<div><b>${n}</b><small>people</small></div><div id="speed"><button data-act="pause" aria-label="${ui.speed ? "Pause" : "Play"}" aria-pressed="${!ui.speed}">${ui.speed ? "❚❚" : "▶"}</button><button data-act="fast" aria-label="Speed">${ui.speed > 1 ? ui.speed : 1}×</button></div>`,
+    `<div><b>Year ${year(ui.S)}</b><small>${seasonN()}, ${Math.ceil(C.left)} days</small><div style="height:5px;border-radius:3px;background:#0007;margin-top:2px;max-width:96px"><i style="display:block;height:100%;border-radius:3px;background:${C.wet ? "#5fb0c4" : "var(--gold)"};width:${Math.round((C.d / C.n) * 20) * 5}%"></i></div></div>${isOpen(ui.S, "levels") ? `<div><b class="${dw || ui.S.R < ui.S.cap * 0.15 ? "lo" : ""}">${ui.S.R | 0}<span class="dim" style="font-size:13px;font-weight:500">/${ui.S.cap}</span></b><small class="${dw ? "lo" : ""}">${C.wet ? "reservoir" : ui.S.shutAt === ui.S.ci ? "sluice shut" : `${Math.min(99, o.d)} days left`}</small></div>` : ""}${isOpen(ui.S, "people") ? `<button data-act="people" class="ppl"><b>${n}</b><small>people</small></button>` : `<div><b>${n}</b><small>people</small></div>`}<div id="speed"><button data-act="pause" aria-label="${ui.speed ? "Pause" : "Play"}" aria-pressed="${!ui.speed}">${ui.speed ? "❚❚" : "▶"}</button><button data-act="fast" aria-label="Speed">${ui.speed > 1 ? ui.speed : 1}×</button></div>`,
   );
   set(
     "lv",
@@ -6977,7 +7614,7 @@ function hud() {
   if (ui.placing) {
     const no = ui.spot && badHere();
     c.push(
-      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || "Tap somewhere else to move it." : `Tap the ground in ${THE[ui.placing.z]}.`}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
+      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || "Tap somewhere else to move it." : `${B[ui.placing.k].d}`}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
     );
   } else if (!ui.sheet) {
     const Q = GOALS[ui.S.ch];
@@ -7016,9 +7653,7 @@ function hud() {
   $("top").hidden = quiet;
   set(
     "acts",
-    quiet || ui.placing || (ui.S.sit && !ui.peek)
-      ? ""
-      : b("build", "Build") + b("work", "Work") + b("deals", "Deals") + b("road", "Road") + b("people", "People"),
+    quiet || ui.placing || (ui.S.sit && !ui.peek) ? "" : b("build", "Build") + b("work", "Work") + b("deals", "Deals"),
   );
   const f = ui.sheet;
   let h = "";
@@ -7531,60 +8166,6 @@ function openTable() {
 /* ui/walkers.js */
 // Where people walk. Only for show: the rules never look at this.
 
-const side = (x, y) => (x < riv(y) ? -1 : 1);
-
-const BRX = [[13.5], [34.5], [52.5, 64, 71.5]];
-
-const RAMP = [
-  [38.5, 30, 34.5],
-  [17.5, 36.5, 41.5],
-];
-
-function route(a, b) {
-  const out = [];
-  let x = a.x,
-    y = a.y;
-  const cross = (X, Y) => {
-    if (side(x, y) !== side(X, Y)) {
-      const by = BRX[zone(x, y)]
-          .slice()
-          .sort((m, n) => Math.abs(m - y) + Math.abs(m - Y) - Math.abs(n - y) - Math.abs(n - Y))[0],
-        s = side(x, y);
-      out.push(
-        {
-          x: riv(by) + s * 3.2,
-          y: by,
-        },
-        {
-          x: riv(by) - s * 3.2,
-          y: by,
-        },
-      );
-    }
-  };
-  for (let n = 0; n < 3 && zone(x, y) !== zone(b.x, b.y); n++) {
-    const dn = zone(b.x, b.y) > zone(x, y),
-      R = RAMP[dn ? zone(x, y) : zone(x, y) - 1],
-      top = {
-        x: R[0],
-        y: R[1],
-      },
-      bot = {
-        x: R[0],
-        y: R[2],
-      },
-      f = dn ? top : bot,
-      t = dn ? bot : top;
-    cross(f.x, f.y);
-    out.push(f, t);
-    x = t.x;
-    y = t.y;
-  }
-  cross(b.x, b.y);
-  out.push(b);
-  return out;
-}
-
 function goal(p) {
   const r = Math.random(),
     h = ui.S.b.find((b) => b.id === p.home) ||
@@ -7635,15 +8216,17 @@ function goal(p) {
       }
       if (p.z === 1) {
         return (
-          out(
-            near(ui.S.b.filter((b) => ["saw", "kiln", "clay", "forge", "engine"].includes(b.k) && !(b.work > 0))),
-          ) || {
+          out(near(ui.S.b.filter((b) => ["saw", "kiln", "forge", "engine"].includes(b.k) && !(b.work > 0)))) || {
             x: h.x,
             y: h.y + 1.2,
           }
         );
       }
-      const b = near(ui.S.b.filter((b) => !(b.work > 0) && (p.z ? b.k === "field" : b.k === "mine" || b.k === "terr")));
+      const b = near(
+        ui.S.b.filter(
+          (b) => !(b.work > 0) && (p.z ? b.k === "field" || b.k === "clay" : b.k === "mine" || b.k === "terr"),
+        ),
+      );
       if (b)
         return b.k === "field"
           ? {
@@ -7699,7 +8282,18 @@ function walkers(dt) {
       if (!inB(q) || !dryAt(q.x, q.y)) continue;
       a.in = 0;
       a.end = q;
-      a.path = route(a, q);
+      a.path = way(a, q);
+      if (!a.path) {
+        // stranded: start again from the door
+        const h = ui.S.b.find((b) => b.id === p.home);
+        if (h) {
+          a.x = h.x;
+          a.y = h.y + 1.1;
+        }
+        a.w = 1;
+        a.to = null;
+        continue;
+      }
       a.to = a.path.shift();
       a.busy = 0;
     }
@@ -7717,17 +8311,10 @@ function walkers(dt) {
         a.w = 2 + Math.random() * 6;
       }
     } else {
-      let X = a.x + (dx / d) * v,
-        Y = a.y + (dy / d) * v;
-      if (!dryAt(X, Y) && dryAt(a.x, a.y)) {
-        if (dryAt(a.x, a.y - v) && a.y < 31) {
-          X = a.x + side(a.x, a.y) * v * 0.5;
-          Y = a.y - v;
-          if (!dryAt(X, Y)) X = a.x;
-        } else X = riv(Y) + side(a.x, a.y) * 2.9;
-      }
-      a.x = X;
-      a.y = Y;
+      const was = ((a.y | 0) << 8) | (a.x | 0);
+      a.x += (dx / d) * v;
+      a.y += (dy / d) * v;
+      if ((((a.y | 0) << 8) | (a.x | 0)) !== was) tread(a.x, a.y, p.age < 12 ? 1 : 2.4);
       a.go = 1;
       if (Math.abs(dx) > 0.1) a.dir = dx;
     }
@@ -7765,6 +8352,7 @@ function begin(s) {
     ui.tab = 1;
     ui.tour = 0;
   }
+  if (!s.wear) oldWays();
   hud();
   save();
   if (ui.S.sit) seasonH();
@@ -7842,9 +8430,13 @@ document.addEventListener("click", (e) => {
     full("");
   } else if (["build", "work", "deals", "road", "people", "goal", "gate", "fork", "story"].includes(a)) {
     ui.sheet = ui.sheet === a ? null : a;
-    if (a === "build" && ui.sheet) look(ui.tab);
+    if (a === "build") {
+      ui.more = 0;
+      if (ui.sheet) look(ui.tab);
+    }
   } else if (d.tab) {
     ui.tab = +d.tab;
+    ui.more = 0;
     look(ui.tab);
   } else if (a === "walk") {
     walk(ui.S);
@@ -7877,7 +8469,16 @@ document.addEventListener("click", (e) => {
       return begin(newGame((Math.random() * 1e9) | 0));
     }
     ui.rip = -1;
-  } else if (d.put) {
+  } else if (a === "more") ui.more = 1;
+  else if (d.put) {
+    const no = cant(ui.S, d.put, ui.tab);
+    if (no) {
+      ui.S.news.push({ text: `${B[d.put].n}: ${no}.`, kind: "bad", t: ui.S.day });
+      ui.sheet = null;
+      ui.more = 0;
+      return hud();
+    }
+    ui.more = 0;
     if (d.put === "dam") {
       if (build(ui.S, "dam", 0, 0)) {
         ui.sheet = null;
@@ -8045,6 +8646,10 @@ function turn(t) {
     if (now.length > ui.held.length && ui.speed > 1) ui.speed = 1;
     ui.held = now;
   }
+  if (ui.dayN !== (ui.S.day | 0)) {
+    ui.dayN = ui.S.day | 0;
+    if (ui.S.wear) regrow();
+  }
   if (shut && !(ui.sheet && stop)) walkers(dt * (ui.speed ? Math.min(2.2, 0.55 + ui.speed * 0.35) : 0));
   if (ui.S.over && ui.S.on && !ui.S.told) {
     ui.S.told = 1;
@@ -8071,6 +8676,8 @@ scorch();
 size();
 
 ui.S = newGame(7);
+
+oldWays();
 
 ui.S.sit = null;
 

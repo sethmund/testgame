@@ -1,4 +1,5 @@
 // Every panel that slides up.
+import { asks } from "../data/asks.js";
 import { B } from "../data/buildings.js";
 import { AMT, CUST, FL, PAIR } from "../data/deals.js";
 import { REQ } from "../data/forks.js";
@@ -8,7 +9,7 @@ import { isOpen, knows } from "../data/opening.js";
 import { BEL, SK } from "../data/sicknesses.js";
 import { artOf, portrait, url } from "../draw/looks.js";
 import { cant, drowns } from "../sim/building.js";
-import { now, wet, year } from "../sim/calendar.js";
+import { now, wet } from "../sim/calendar.js";
 import { DO, can } from "../sim/choices.js";
 import { pop, ppl } from "../sim/people.js";
 import { pull } from "../sim/road.js";
@@ -20,32 +21,34 @@ import { goalDays, okYear } from "./hud.js";
 import { ui } from "./state.js";
 import { D2, awSay, cnt, price, rg, tags, tcol, tword } from "./words.js";
 
+/* first what people are asking for, then everything else, small */
 export function buildH() {
-  const Q = GOALS[ui.S.ch],
-    want = Q
-      ? Q.g(ui.S)
-          .filter((a) => !a[1] && a[3])
-          .map((a) => a[3])
-      : [],
-    ks = Object.keys(B)
-      .filter((k) => !B[k].no && knows(ui.S, k) && (B[k].z == null || B[k].z === ui.tab))
-      .sort((a, b) => (B[a].z == null) - (B[b].z == null)),
-    soon = ks.filter((k) => !okYear(k)).sort((a, b) => B[a].y - B[b].y)[0],
-    s = ui.S.st[ui.tab];
-  return `<div class="tabs t3" ${isOpen(ui.S, "levels") ? "" : "hidden"}>${NM.map((n, z) => `<button data-tab="${z}" aria-pressed="${ui.tab === z}">${n}</button>`).join("")}</div><p>Built from what ${THE[ui.tab]} have: <b>${s.t | 0} timber</b> and <b>${s.i | 0} iron</b>. ${!isOpen(ui.S, "levels") ? "" : ui.tab === 1 ? "Both come from deals." : ui.tab ? "Iron comes from the Highlands." : "Timber comes from the Lowlands."}</p><div class="picks">${ks
-    .filter(okYear)
-    .map((k) => {
-      const no = cant(ui.S, k, ui.tab);
-      return `<button data-put="${k}" class="${want.includes(k) ? "now" : ""}" ${no ? "disabled" : ""} style="display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center"><img alt="" src="${url(
-        artOf({
-          k,
-          id: 1,
-        }),
-      )}" style="max-width:44px;max-height:42px;margin:auto;image-rendering:pixelated"><span><b>${B[k].n}${B[k].no ? "" : ((n) => (n ? ` <span class="dim" style="display:inline">(${n})</span>` : ""))(ui.S.b.filter((b) => b.k === k && b.z === ui.tab).length)}</b><span class="dim">${B[k].d}${k === "dam" ? sinks() : ""}</span><small>${/first|walls/.test(no) ? no : price(k)}</small></span></button>`;
-    })
-    .join(
-      "",
-    )}</div>${soon ? `<p class="dim" style="margin-top:9px">Next here: ${B[soon].n.toLowerCase()}, in year ${Math.max(year(ui.S) + 1, Math.ceil(B[soon].y - (ui.S.ahead || 0)))}.</p>` : ""}`;
+  const S = ui.S,
+    z = ui.tab,
+    s = S.st[z],
+    can = Object.keys(B).filter(
+      (k) => !B[k].no && knows(S, k) && okYear(k) && B[k].not !== z && (B[k].z == null || B[k].z === z),
+    ),
+    want = asks(S, z).filter((a) => can.includes(a.k)),
+    rest = can.filter((k) => !want.some((a) => a.k === k)).sort((a, b) => (B[a].z == null) - (B[b].z == null)),
+    pic = (k) => `<img alt="" src="${url(artOf({ k, id: 1, z }))}">`,
+    card = ({ k, why }) => {
+      const no = cant(S, k, z);
+      return `<button data-put="${k}" class="want" ${no ? "disabled" : ""}>${pic(k)}<span><b>${B[k].n}</b><span>${why}</span>${k === "dam" ? sinks() : ""}<small>${/first|walls/.test(no) ? no : price(k)}</small></span></button>`;
+    },
+    open = ui.more || !want.length;
+  return `<div class="tabs t3" ${isOpen(S, "levels") ? "" : "hidden"}>${NM.map((n, q) => `<button data-tab="${q}" aria-pressed="${z === q}">${n}</button>`).join("")}</div><p class="yard">They have <b>${s.t | 0}</b> timber and <b>${s.i | 0}</b> iron</p>${want.length ? `<div class="picks">${want.map(card).join("")}</div>` : ""}${
+    !rest.length
+      ? ""
+      : open
+        ? `<div class="opts" style="margin-top:9px">${rest
+            .map((k) => {
+              const no = cant(S, k, z);
+              return `<button data-put="${k}" ${no ? 'class="no"' : ""}>${pic(k)}${B[k].n}<small>${price(k)}</small></button>`;
+            })
+            .join("")}</div>`
+        : `<button data-act="more" class="slim">Something else</button>`
+  }`;
 }
 
 /* what goes under if the dam goes up again */
@@ -62,7 +65,7 @@ export function workH() {
   // at first there is only the one job anybody is talking about
   if (!isOpen(ui.S, "levels"))
     return `<h2>Whose job is it?</h2>${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("clean", "Clearing the streets", "every level")}`;
-  return `<h2>Who does what</h2><p>Each level works its own trade. You decide how many are spared from it.</p>${row("care", "With the sick", ill ? `${ill} ill now` : "nobody ill")}${row("clean", "Clearing the streets", "every level")}${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("wood", "Lowland hands", "in the woods, not the fields", ["few", "some", "most"])}<h3>Tools</h3>${NM.map((n, z) => `<div class="rl"><span>${n}</span><b style="color:${ui.S.tool[z] > 0.5 ? "var(--ink)" : "var(--bad)"}">${cap(tl(ui.S.tool[z]))}</b></div>`).join("")}<h3>Just do it</h3><div class="picks">${Object.entries(
+  return `<h2>Who does what</h2>${row("care", "With the sick", ill ? `${ill} ill now` : "nobody ill")}${row("clean", "Clearing the streets", "every level")}${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("wood", "Lowland hands", "in the woods, not the fields", ["few", "some", "most"])}<h3>Just do it</h3><div class="picks">${Object.entries(
     DO,
   )
     .map(
@@ -71,7 +74,7 @@ export function workH() {
     )
     .join(
       "",
-    )}<button data-act="walk" ${ui.S.walked === ui.S.ci || ui.S.away[0] ? "disabled" : ""}><b>Bring a Highlander down to look</b><span class="dim">${ui.S.walked === ui.S.ci ? "One a season. They have been." : "The worse it is below, the more it changes minds up top. They might take something home."}</span></button></div>`;
+    )}${isOpen(ui.S, "road") ? `<button data-act="road"><b>The road</b><span class="dim">Who is coming, and who you could send.</span></button>` : ""}<button data-act="walk" ${ui.S.walked === ui.S.ci || ui.S.away[0] ? "disabled" : ""}><b>Bring a Highlander down to look</b><span class="dim">${ui.S.walked === ui.S.ci ? "One a season. They have been." : "The worse it is below, the more it changes minds up top. They might take something home."}</span></button></div>`;
 }
 
 export function dealsH() {
@@ -159,7 +162,7 @@ export function levelH(z) {
     m = ui.S.muck[z],
     q = belief(ui.S, z),
     oth = [0, 1, 2].filter((x) => x !== z);
-  return `<h2>${cap(THE[z])}</h2><p>They ${tword(ui.S.tr[z])}. ${z === 0 ? awSay() : ""}</p><div class="facts"><div><b>${l.length}</b>people, ${bd} beds</div><div><b style="color:${D2(z, "f") < 10 ? "var(--bad)" : "inherit"}">${D2(z, "f")}</b>days of food</div><div><b style="color:${D2(z, "w") < 8 ? "var(--bad)" : "inherit"}">${D2(z, "w")}</b>days of water</div><div><b>${s.t | 0}</b>timber</div><div><b>${s.i | 0}</b>iron</div><div><b>${ill}</b>in bed</div></div>${ui.S.hz[z] > 0.15 ? `<p style="color:var(--bad)">They are going hungry.</p>` : ""}${ui.S.th[z] > 0.15 ? `<p style="color:var(--bad)">There is nothing to drink.</p>` : ""}<p>${m > 0.6 ? "You can smell it from the bridge." : m > 0.35 ? "Muck in the street, and flies on it." : m > 0.15 ? "A bit of a mess outside." : "Clean enough."}${z === 2 ? (ui.S.foul[2] > 0.5 ? " The river is foul." : ui.S.foul[2] > 0.22 ? " The river is cloudy." : " The river runs clear.") : ""}${z === 2 && ui.S.pools > 0.3 ? " The flood left pools standing, and gnats on them." : ""}</p><p><b>Mostly ${BEL[q][2]}.</b> ${BEL[q][1]}</p><p class="dim">${oth.map((o) => `They ${rg(ui.S.reg[z][o])} ${THE[o]}.`).join(" ")}</p>${facesOf(l)}`;
+  return `<h2>${cap(THE[z])}</h2><p>They ${tword(ui.S.tr[z])}. ${z === 0 ? awSay() : ""}</p><div class="facts"><div><b>${l.length}</b>people, ${bd} beds</div><div><b style="color:${D2(z, "f") < 10 ? "var(--bad)" : "inherit"}">${D2(z, "f")}</b>days of food</div><div><b style="color:${D2(z, "w") < 8 ? "var(--bad)" : "inherit"}">${D2(z, "w")}</b>days of water</div><div><b>${s.t | 0}</b>timber</div><div><b>${s.i | 0}</b>iron</div><div><b>${ill}</b>in bed</div></div>${ui.S.tool[z] < 0.75 ? `<p>Their tools are ${ui.S.tool[z] > 0.5 ? "wearing out" : "mostly handles"}.</p>` : ""}${ui.S.hz[z] > 0.15 ? `<p style="color:var(--bad)">They are going hungry.</p>` : ""}${ui.S.th[z] > 0.15 ? `<p style="color:var(--bad)">There is nothing to drink.</p>` : ""}<p>${m > 0.6 ? "You can smell it from the bridge." : m > 0.35 ? "Muck in the street, and flies on it." : m > 0.15 ? "A bit of a mess outside." : "Clean enough."}${z === 2 ? (ui.S.foul[2] > 0.5 ? " The river is foul." : ui.S.foul[2] > 0.22 ? " The river is cloudy." : " The river runs clear.") : ""}${z === 2 && ui.S.pools > 0.3 ? " The flood left pools standing, and gnats on them." : ""}</p><p><b>Mostly ${BEL[q][2]}.</b> ${BEL[q][1]}</p><p class="dim">${oth.map((o) => `They ${rg(ui.S.reg[z][o])} ${THE[o]}.`).join(" ")}</p>${facesOf(l)}`;
 }
 
 export function peopleH() {
@@ -196,6 +199,8 @@ export function bH(id) {
   if (!b) return "";
   const l = ui.S.ppl.filter((p) => p.home === id),
     bd = B[b.k];
+  // the gate is where you ask about the road
+  if (b.k === "gate" && isOpen(ui.S, "road")) return ui.S.waiting ? gateH() : roadH();
   let t = bd.d;
   if (b.work > 0) t = "Being built.";
   else if (bd.beds)

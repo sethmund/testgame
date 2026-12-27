@@ -1,17 +1,15 @@
 // Painting the land and the reservoir.
 import { peaks } from "./peaks.js";
 import { INK } from "./pixels.js";
+import { WATERS } from "./river.js";
 import { now } from "../sim/calendar.js";
 import { CAN } from "../sim/index.js";
 import {
-  BRIDGE,
-  DAM,
   GRASS,
   H,
   L,
   ROAD,
   ROCK,
-  SPRING,
   W,
   alpine,
   at,
@@ -28,7 +26,7 @@ import {
 import { clamp } from "../sim/util.js";
 import { P, ui } from "../ui/state.js";
 
-export const LAND = [
+const LAND = [
   // thin alpine grass
   { g: ["#8c9983", "#98a58e", "#7f8c77"], b: ["#a9aaa6", "#b8b9b5", "#989a97"], t: "#66745f" },
   // earth trodden flat by carts
@@ -137,7 +135,7 @@ export function paint() {
       else if (wet > 0.04 && dn < wet * 3) col = ["#7f9f54", "#88a85c", "#76954d"][pick];
       else if (k === 0 && Y < 17 && soft(X * 0.8 + 3, Y * 0.8) + n * 0.12 > 0.62 + (Y - 11) * 0.05)
         col = ["#e6ecf1", "#f3f6fa", "#cfd9e3"][pick];
-      else if (clay(X, Y)) col = ["#b4623f", "#c2714b", "#a05435"][pick];
+      else if (clay(X, Y)) col = ["#a8765a", "#b48266", "#97674d"][pick];
       else if (k === 1 && m > 0.7) col = ["#7c8556", "#87905f", "#717a4d"][pick];
       else if (k === 0 && stone(X, Y)) col = ["#87838a", "#938f95", "#7a767d"][pick];
       else col = LAND[k].g[pick];
@@ -167,15 +165,6 @@ export function paint() {
           x.fillStyle = ["#f4ecd8", "#f2c14e", "#d98fb0"][i % 3];
           x.fillRect(u + 6, v, 2, 2);
         }
-      }
-      if (t === BRIDGE) {
-        x.fillStyle = "#8a5e3f";
-        x.fillRect(X, Y, P, P);
-        x.fillStyle = "#5d3b28";
-        for (let n = 0; n < 4; n++) x.fillRect(X + n * 4, Y, 1, P);
-        x.fillStyle = "#6b4732";
-        if (tt(i, j - 1) !== BRIDGE) x.fillRect(X, Y, P, 2);
-        if (tt(i, j + 1) !== BRIDGE) x.fillRect(X, Y + P - 2, P, 2);
       }
       if (t === ROAD) {
         const ramp = [0, 1, 2, 3].some((n) => face(i + 0.5, j + n / 4)),
@@ -213,8 +202,8 @@ export function paint() {
             x.fillRect(X, Y + n * 4 + 2, P, 2);
           }
           x.fillStyle = INK;
-          x.fillRect(X, Y, 1, P);
-          x.fillRect(X + 15, Y, 1, P);
+          if (tt(i - 1, j) !== ROAD) x.fillRect(X, Y, 1, P);
+          if (tt(i + 1, j) !== ROAD) x.fillRect(X + 15, Y, 1, P);
         }
       }
     }
@@ -252,35 +241,40 @@ export const dryness = () => {
 /* the reservoir, redrawn only when it has moved */
 export function basin() {
   const full = lakeV(ui.S.cap),
-    v = Math.round(clamp(ui.S.R / ui.S.cap, 0, 1) * full * 40) / 40,
-    k = v + "|" + Math.round(full * 20);
-  if (k === ui.pondK) return;
+    v = Math.round(clamp(ui.S.R / ui.S.cap, 0, 1) * full * 50) / 50,
+    k = v + "|" + Math.round(full * 20),
+    N = 8;
+  if (k === ui.pondK && ui.pond) return;
   ui.pondK = k;
   ui.pond = document.createElement("canvas");
-  ui.pond.width = 36 * P;
-  ui.pond.height = 22 * P;
+  ui.pond.width = 36 * N;
+  ui.pond.height = 22 * N;
   const x = ui.pond.getContext("2d");
-  for (let j = 0; j < 88; j++)
-    for (let i = 0; i < 144; i++) {
-      const X = 10 + (i + 0.5) / 4,
-        Y = 6 + (j + 0.5) / 4;
-      const ch = Math.abs(X - riv(Y)) < half(Y) && Y < DAM + 1 && Y > SPRING;
-      if (!ch && !lake(X, Y, full)) continue;
-      const w = (ch && (Y > DAM - 2.6 ? v > 0.02 : v > 0)) || (v > 0.02 && lake(X, Y, v)),
-        h = hash(i, j),
-        e = w && !(lake(X - 0.3, Y, v) && lake(X + 0.3, Y, v) && lake(X, Y - 0.3, v)) && !ch;
-      x.fillStyle = w
-        ? e
-          ? "#6cb4c6"
-          : h < 0.08
-            ? "#4a90a8"
-            : "#3a7a93"
-        : h < 0.16
-          ? "#6f5d42"
-          : (i + j * 3) % 11 === 0
-            ? "#5d4d37"
-            : "#86704f";
-      x.fillRect(i * 4, j * 4, 4, 4);
+  for (let j = 0; j < 22 * N; j++)
+    for (let i = 0; i < 36 * N; i++) {
+      const X = 10 + (i + 0.5) / N,
+        Y = 6 + (j + 0.5) / N;
+      if (!lake(X, Y, full)) continue;
+      const n = hash(i, j),
+        wet = v > 0.02 && lake(X, Y, v);
+      let c;
+      if (wet) {
+        const shore = !(lake(X - 0.16, Y, v) && lake(X + 0.16, Y, v) && lake(X, Y - 0.16, v)),
+          deep = [0.05, 0.12, 0.22, 0.34].filter((q) => v - q > 0 && lake(X, Y + 0.2, v - q)).length;
+        c = shore ? (n < 0.55 ? 0 : 1) : Math.min(5, 1 + deep + (n < 0.16 ? 1 : 0));
+        c = `rgb(${WATERS[c]})`;
+      } else {
+        // the river still runs down the middle of it
+        if (Math.abs(X - riv(Y)) < half(Y) + 0.3) continue;
+        // old waterlines, one under another
+        const ring = [0.1, 0.2, 0.3, 0.4, 0.5].some((q) => {
+          const a = v + (full - v) * q * 1.8;
+          return lake(X, Y, a) && !lake(X, Y - 0.14, a);
+        });
+        c = ring ? "#6f5f45" : n < 0.14 ? "#7a684c" : n < 0.26 ? "#9a835f" : "#8b7554";
+      }
+      x.fillStyle = c;
+      x.fillRect(i, j, 1, 1);
     }
 }
 

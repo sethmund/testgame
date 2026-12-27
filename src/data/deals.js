@@ -13,7 +13,7 @@ export const FL = {
   ml_m: [1, 2, "m", "Tools, and mending them"],
   ml_c: [1, 2, "c", "Keep their waste out of the river", "", 1],
   lm_f: [2, 1, "f", "Food"],
-  lm_t: [2, 1, "t", "Timber"],
+  lm_t: [2, 1, "t", "Timber, and clay with it"],
   lm_h: [2, 1, "h", "Take in families they have no beds for", "", 1],
   lm_p: [2, 1, "p", "Walk back from the field to go", "", 1],
 };
