@@ -5,6 +5,7 @@ import { WATERS } from "./river.js";
 import { now } from "../sim/calendar.js";
 import { CAN } from "../sim/index.js";
 import {
+  FALLS,
   GRASS,
   H,
   L,
@@ -56,6 +57,31 @@ export function paint() {
   const wide = W * N,
     LV = new Float32Array(wide * H * N);
   for (let j = 0; j < H * N; j++) for (let i = 0; i < wide; i++) LV[j * wide + i] = lev((i + 0.5) / N, (j + 0.5) / N);
+  /* how many cells from the edge of the floor, on either side of it. The rim is painted from this */
+  const rows = H * N,
+    near = new Uint8Array(wide * rows).fill(99);
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < wide; i++) {
+      const a = LV[j * wide + i] >= 4;
+      if (
+        (i && LV[j * wide + i - 1] >= 4 !== a) ||
+        (i < wide - 1 && LV[j * wide + i + 1] >= 4 !== a) ||
+        (j && LV[(j - 1) * wide + i] >= 4 !== a) ||
+        (j < rows - 1 && LV[(j + 1) * wide + i] >= 4 !== a)
+      )
+        near[j * wide + i] = 0;
+    }
+  for (const back of [0, 1])
+    for (let q = 0; q < wide * rows; q++) {
+      const k = back ? wide * rows - 1 - q : q,
+        i = k % wide,
+        o = back ? 1 : -1,
+        ok = back ? i < wide - 1 : i > 0;
+      let v = near[k];
+      if (ok) v = Math.min(v, near[k + o] + 1);
+      if (k + o * wide >= 0 && k + o * wide < wide * rows) v = Math.min(v, near[k + o * wide] + 1);
+      near[k] = v;
+    }
   const lv = (i, j) => (i < 0 || j < 0 || i >= wide || j >= H * N ? 4 : LV[j * wide + i]);
   for (let j = 0; j < H * N; j++)
     for (let i = 0; i < wide; i++) {
@@ -78,20 +104,30 @@ export function paint() {
         if (grey) col = ["#77747f", "#83808b", "#6b6874"][pick];
         px(col, i, j);
         const s = lv(i, j + 1) < 4,
-          e = lv(i + 1, j) < 4,
-          l = lv(i - 1, j) < 4,
-          u = lv(i, j - 1) < 4;
-        if (s) px(grey ? "#d5d8e0" : "#f4d6a2", i, j);
-        else if (e || l) px(grey ? "#bfc2cc" : "#ebc48c", i, j);
-        else if (u) px(grey ? "#4d4b59" : "#8a5836", i, j);
-        else if (lv(i, j + 2) < 4) px(grey ? "#a5a5b0" : "#dcae76", i, j);
+          away = near[j * wide + i];
+        if (s) px(grey ? "#e3e6ec" : "#f8dfb0", i, j);
+        else if (away < 7) {
+          // a lip of broken stone all the way round, whichever side you are looking at it from
+          const over = lv(i, j + 2) < 4 || lv(i, j + 3) < 4,
+            block = hash((i + (j >> 2) * 3) >> 2, j >> 2),
+            seam = (i + (j >> 2) * 3) % 4 === 0 || j % 4 === 0,
+            C1 = grey ? ["#c9ccd6", "#aeb0bd", "#8e8f9e", "#5a5868"] : ["#f0cf98", "#d9a56c", "#b97b4a", "#7d4c30"];
+          if (over) px(C1[1], i, j);
+          else if (away === 0) px(INK, i, j);
+          else if (away === 1) px(C1[0], i, j);
+          else if (away < 4 + block * 2) px(seam ? C1[3] : block < 0.35 ? C1[2] : block < 0.75 ? C1[1] : C1[0], i, j);
+          else if (away < 5 + block * 2.4) px(grey ? "#625f6f" : "#a9713f", i, j);
+        }
         continue;
       }
       if (f) {
-        if (d < hw) {
-          px("#4d9ab0", i, j);
+        // the water comes over in one place. The rock either side of it is wet
+        const lip = Y > FALLS - 1.6 ? Math.abs(X - riv(FALLS)) - half(FALLS) : d - hw + (Y > 26 ? 9 : 0);
+        if (lip < 0) {
+          px(n < 0.2 ? "#4c5a55" : n < 0.4 ? "#3a4448" : "#424e50", i, j);
           continue;
         }
+        const soaked = lip < 0.9 + n * 0.5;
         let top = h;
         for (let q = 1; q < 15; q++)
           if (lv(i, j - q) > h + 0.1) {
@@ -110,8 +146,11 @@ export function paint() {
         let col = R[Math.min(3, Math.floor(f * 3.2 + (band === 0 ? 1 : 0)))];
         if (hash(i, j >> 3) < 0.16) col = R[3];
         else if (n < 0.07) col = R[0];
+        if (soaked) col = n < 0.25 ? "#5b7352" : R[3];
         px(col, i, j);
+        // grass and loose stone hanging over the top of it
         if (lv(i, j - 1) > h + 0.1) px(INK, i, j);
+        else if (top < 4 && lv(i, j - 2) > h + 0.1 && hash(i, 7) < 0.45) px(top >= 2.9 ? "#7c8a72" : "#7a7048", i, j);
         continue;
       }
       if (h % 1) {
@@ -129,7 +168,7 @@ export function paint() {
         col = Y < 73 + (n - 0.5) * 3 ? LAND[k].b[pick] : n < 0.06 ? "#4a92aa" : "#3f8199";
       else if (wet > 0.18 && dn + (n - 0.5) * 0.25 < (wet - 0.18) * 1.15)
         col = m > 0.6 - wet * 0.1 ? (n < 0.1 ? "#55908f" : "#3d7075") : BOG[pick];
-      else if (d < hw + 0.8 + (dn - 0.5) * 0.7 && Y < 77) col = LAND[k].b[pick];
+      else if (d < hw + 0.8 + (dn - 0.5) * 0.7 && Y < 72.5 + dn * 3) col = LAND[k].b[pick];
       else if (dry > 0 && dn * 0.8 + (n - 0.5) * 0.35 + 0.12 < dry)
         col = dry < 0.55 && n < 0.4 ? "#b9ab66" : SAND[pick];
       else if (dry > 0.02 && dn < dry * 1.6) col = ["#aeb05e", "#b7b866", "#a3a556"][pick];
@@ -142,6 +181,12 @@ export function paint() {
       else if (k === 0 && stone(X, Y)) col = ["#87838a", "#938f95", "#7a767d"][pick];
       else col = LAND[k].g[pick];
       px(col, i, j);
+      // the near rim stands over the floor, and you are looking across the top of it
+      const rim = near[j * wide + i];
+      if (rim < 5 && d > hw) {
+        x.fillStyle = rim < 2 ? "rgba(29,26,36,.42)" : rim < 4 ? "rgba(29,26,36,.26)" : "rgba(29,26,36,.13)";
+        x.fillRect(i * C, j * C, C, C);
+      }
       if (d > hw && (face(X, Y - 0.3) || face(X, Y - 0.75))) {
         x.fillStyle = "#1d1a2440";
         x.fillRect(i * C, j * C, C, C);

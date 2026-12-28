@@ -34,7 +34,7 @@ import {
   workedH,
 } from "./panels.js";
 import { $, snap, ui } from "./state.js";
-import { alarmH, alarmsH, factL, infoH, plainly, tradeH } from "./watch.js";
+import { alarmH, alarmsH, factL, infoH, plainly, rushH, tradeH } from "./watch.js";
 import { D2, cnt, outlook, price, speaker, tcol } from "./words.js";
 
 export function set(id, h) {
@@ -101,9 +101,9 @@ export function hud() {
       }
       if (ui.S.waiting && isOpen(ui.S, "road") && !ui.S.voice)
         c.push(`<button data-act="gate">${cap(cnt(ui.S.waiting.n))} people at the gate</button>`);
-      if (ui.S.trader)
+      if (ui.S.trader && !ui.S.trader.hush)
         c.push(
-          `<button data-act="trade" class="aim"><b>A trader at the gate</b><span>${stays(ui.S)} days</span></button>`,
+          `<button data-act="trade" class="aim"><b>A trader at the gate</b><span>${stays(ui.S) === 1 ? "last day" : `${stays(ui.S)} days`}</span></button>`,
         );
       if (rp)
         c.push(
@@ -204,6 +204,7 @@ export function hud() {
   else if (f && f.info) h = infoH(f.info);
   else if (f === "alarms") h = alarmsH();
   else if (f === "trade") h = tradeH();
+  else if (f === "rush") h = rushH();
   else if (f && f.steps != null) h = stepsH(f.steps);
   else if (f && f.who) h = whoH(f.who);
   else if (f && f.b) h = bH(f.b);

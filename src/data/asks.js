@@ -6,6 +6,7 @@ import { wet, year } from "../sim/calendar.js";
 import { pop } from "../sim/people.js";
 import { beds, days, live } from "../sim/stores.js";
 import { chose, known } from "../sim/troubles.js";
+import { TRADES } from "../sim/work.js";
 
 export function asks(S, z) {
   const out = [],
@@ -28,9 +29,15 @@ export function asks(S, z) {
       add(short > 8 && known(S, "tall") ? "tall" : known(S, "row") && live(S, "kiln").length ? "row" : "home", why);
     else add("home", why);
   }
-  if (z === 1 && !live(S, "works").length) add("works", "Nowhere to mend anything but the ground.");
+  if (z === 1 && !live(S, "smelt").length) add("smelt", "Nothing but ore, and you cannot dig with ore.");
+  if (z === 1 && !live(S, "forge").length) add("forge", "What comes out of the smelter snaps.");
+  if (z === 1 && !live(S, "works").length) add("works", "Good iron, and nowhere to make anything out of it.");
   if (z === 1 && known(S, "wheel") && !S.b.some((b) => b.k === "wheel")) add("wheel", "All that push, going past.");
-  if (z === 1 && S.idle > 3) add("works", `${many(Math.round(S.idle))} of us with no bench to stand at.`);
+  if (z === 1 && S.idle > 2.5) {
+    // whichever step everything is piling up in front of
+    const k = S.st[1].o > 12 && S.st[1].c < 5 ? "smelt" : S.st[1].c > 5 && S.st[1].i < 10 ? "forge" : "works";
+    if (live(S, k).every((b) => b.at > 5)) add(k, `${many(Math.round(S.idle))} of us with no bench to stand at.`);
+  }
   if (z === 1 && !live(S, "kiln").length)
     add("kiln", chose(S, "hearth") ? "Nothing gets hot without one." : "No brick without one.");
   if (z === 2 && !live(S, "clay").length) add("clay", "The Midlands want clay, and it is all down here.");
@@ -46,6 +53,8 @@ export function asks(S, z) {
   if (z === 0 && hands > live(S, "mine").length * 7) add("mine", "More hands than room in the mine.");
   if (known(S, "gran") && !live(S, "gran", z).length) add("gran", "Ours is still on the floor with the rats.");
   if (known(S, "cist") && z && live(S, "cist", z).length < 3) add("cist", "Somewhere to keep our own.");
+  if (known(S, "heap") && live(S, "heap").length * 3 < TRADES.reduce((a, k) => a + live(S, k).length, 0))
+    add("heap", "It is still going in the river.");
   if (z === 1 && !live(S, "drain").length) add("drain", "You said there would be drains.");
   if (z === 1 && !live(S, "wash").length) add("wash", "You said there would be a washhouse.");
   if (z === 2 && !live(S, "cart").length) add("cart", "The cart is no good in pieces.");

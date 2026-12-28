@@ -15,13 +15,12 @@ import { front, thick } from "../sim/gnats.js";
 import { DAM, H, L, SPRING, W, half, hash, hi, lake, lakeV, riv, silt, zone } from "../sim/land.js";
 import { STEPS } from "../sim/paths.js";
 import { clamp } from "../sim/util.js";
-import { driven } from "../sim/work.js";
 import { g, ui } from "../ui/state.js";
 
-const SOOT = ["works", "saw", "kiln", "forge"];
+const SOOT = ["smelt", "works", "saw", "kiln", "forge", "heap"];
 
 /* where the smoke comes out: across, up, how thick */
-const STACK = { works: [1.45, 2.1, 0.8], kiln: [-0.9, 2.2, 1], forge: [-1.25, 2.7, 1.3] };
+const STACK = { smelt: [-0.55, 3, 1.5], works: [1.45, 2.1, 0.8], kiln: [-0.9, 2.2, 1], forge: [-1.25, 2.7, 1.3] };
 
 function smoke(b, ms) {
   const [dx, dy, q] = STACK[b.k],
@@ -232,7 +231,8 @@ export function frame() {
       g.fillStyle = "#6d5a45";
       g.fillRect(X, Y, W1, h);
       for (let i = 0; i < 6; i++) {
-        g.fillStyle = b.work > 0 ? "#5d4c3b" : ripe;
+        // scorched rows are the ones nearest the water
+        g.fillStyle = b.work > 0 ? "#5d4c3b" : (b.burnt || 0) * 7.5 > i + 0.3 ? "#c3a545" : ripe;
         g.fillRect(X + k * 3, Y + k * (3 + i * 6.8), W1 - k * 6, k * 3.6);
       }
       g.strokeStyle = "#5d3b28";
@@ -242,8 +242,8 @@ export function frame() {
       continue;
     }
     const hm = B[b.k].beds && !(b.work > 0);
-    if (hm && ui.S.muck[b.z] > 0.1) {
-      const n = Math.ceil(ui.S.muck[b.z] * 10);
+    if (hm && b.dirt > 0.05) {
+      const n = Math.ceil(b.dirt * 12);
       for (let i = 0; i < n; i++) {
         const a = b.id * 1.7 + i * 2.4,
           X = sx(b.x + Math.cos(a) * (1.1 + (i % 3) * 0.4)),
@@ -275,7 +275,7 @@ export function frame() {
         }
         const ill = hm && ui.S.ppl.some((p) => p.home === b.id && p.ill && p.ill.up);
         put(b.k === "home" ? homeArt(b, 0, ill) : LOOKS[b.k](), b.x, b.y + 0.8, 1);
-        if (STACK[b.k] && (b.k !== "forge" || driven(ui.S, b))) smoke(b, ms);
+        if (STACK[b.k] && (b.k === "kiln" || (b.at || 0) > 0.5)) smoke(b, ms);
         if (ill && b.k !== "home") {
           g.fillStyle = "#c8553d";
           g.fillRect(sx(b.x) - 3 * k, sy(b.y - 0.2), 6 * k, 7 * k);

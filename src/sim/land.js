@@ -135,7 +135,13 @@ export const half = (y) => SPREAD[Math.max(0, Math.min(SPREAD.length - 1, Math.r
 export const fast = (y) => y > DAM + 1.6 && y < FALLS - 0.9;
 
 /* three floors cut into a dead plateau, each lower than the one before */
-const slope = (x, y) => y - 0.16 * (x - 23) + 1.2 * Math.sin(x * 0.3) + 0.4 * Math.sin(x * 0.8);
+const slope = (x, y) => {
+  const u = y - 0.16 * (x - 23) + 1.2 * Math.sin(x * 0.3) + 0.4 * Math.sin(x * 0.8);
+  if (y > 32) return u;
+  // they leveled the ground before they built the dam on it
+  const flat = smooth(6.6, 8.8, x) * (1 - smooth(18.2, 20, x)) * (1 - smooth(27, 32, y));
+  return u + (y + 0.24 - u) * flat;
+};
 
 export const zone = (x, y) => {
   const u = slope(x, y);
@@ -178,7 +184,7 @@ export const lev = (x, y) => {
     k = u < SHELF ? 0 : u < VALLEY ? 1 : 2,
     d = Math.abs(x - (k === 1 ? gorge(y) : riv(y))),
     rag = 1.5 * Math.sin(y * 0.28 + (x < riv(y) ? 0 : 2)) + 0.5 * Math.sin(y * 0.8 + x * 0.2),
-    w = (k === 0 ? (x < riv(y) ? 13 : 12) : k === 1 ? (x < gorge(y) ? 10.8 : 9.6) : 22.5 + (u - VALLEY) * 1.6) + rag;
+    w = (k === 0 ? (x < riv(y) ? 13 : 12) : k === 1 ? (x < gorge(y) ? 9.9 : 8.9) : 22.5 + (u - VALLEY) * 1.6) + rag;
   if (d > w || (k === 0 && y < 7.4 + 0.9 * Math.sin(x * 0.4) + 0.3 * Math.sin(x * 1.1))) return 4;
   for (const [a, b, p, q] of CRAGS)
     if (((x - a) / p) ** 2 + ((y - b) / q) ** 2 + 0.35 * Math.sin(x * 2.7 + y * 2) < 1) return 3.4 - k;

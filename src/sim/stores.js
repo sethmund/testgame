@@ -35,7 +35,9 @@ export const SEEP = 0.7;
 export const sleeps = (S, b) =>
   b.k === "home" && b.z === 1 && S.ideas.done.includes("shifts") ? 10 : B[b.k].beds || 0;
 
-export const beds = (S, z) => S.b.reduce((a, b) => a + (b.z === z && !(b.work > 0) ? sleeps(S, b) : 0), 0);
+/* proper ones. A shack keeps the rain off, and nobody calls it a bed */
+export const beds = (S, z) =>
+  S.b.reduce((a, b) => a + (b.z === z && b.k !== "shack" && !(b.work > 0) ? sleeps(S, b) : 0), 0);
 
 /* what the Highlands keep behind the wall whatever was agreed. The less they know, the more they keep */
 export const heldBack = (S) =>
@@ -49,11 +51,15 @@ export const step = (S, k, u) => {
       ? Math.max(0.12, needF(S, b) * 0.68)
       : g === "w"
         ? needW(S, b) * 0.5
-        : g === "i"
-          ? 0.09 + pop(S, b) * 0.004
-          : g === "t"
-            ? (0.38 + pop(S, b) * 0.006) * (S.st[2].t > 45 ? 1.6 : 1)
-            : 0) *
+        : g === "o"
+          ? 0.22 + pops(S).reduce((a, v) => a + v, 0) * 0.0075
+          : g === "m"
+            ? pop(S, b) * 0.0062
+            : g === "i"
+              ? 0.05 + pop(S, b) * 0.0022
+              : g === "t"
+                ? (0.42 + pop(S, b) * (b === 1 ? 0.009 : 0.004)) * (S.st[2].t > 45 ? 1.6 : 1)
+                : 0) *
     // a load only gets there as well as the track lets it
     (g === "w" ? 1 : (S.haul[a < b ? `${a}${b}` : `${b}${a}`] ?? 1))
   );

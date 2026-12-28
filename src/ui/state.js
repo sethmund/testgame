@@ -17,6 +17,7 @@ export const ui = {
   peek: 0,
   tried: 0,
   to: 1,
+  ask: 1,
   cam: {
     x: 20,
     y: 60,
@@ -42,7 +43,7 @@ export const ui = {
 
 export const $ = (id) => document.getElementById(id);
 
-export const KEY = "foulground-5";
+export const KEY = "foulground-6";
 
 export const cv = $("view");
 

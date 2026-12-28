@@ -1,7 +1,7 @@
 // Dragging, pinching and tapping the map.
 import { B } from "../data/buildings.js";
 import { isOpen } from "../data/opening.js";
-import { dirtAt, upstream } from "../draw/river.js";
+import { dirtAt, slagAt, upstream } from "../draw/river.js";
 import { bankAt, room } from "../sim/building.js";
 import { wet } from "../sim/calendar.js";
 import { DAM, FALLS, H, ROCK, W, WATER, alpine, at, fast, lake, lakeV, riv } from "../sim/land.js";
@@ -181,19 +181,21 @@ function tap(px, py) {
     const f = y < DAM ? 0 : dirtAt(x, y),
       from = upstream(y);
     mark(
-      !wet(ui.S) && f <= 0.1 && y > DAM && !(ui.S.moved && (ui.S.moved.hm_w || ui.S.moved.hl_w))
-        ? "A trickle"
-        : f > 0.1 && from
-          ? `${f > 0.5 ? "It stinks" : f > 0.25 ? "Brown" : "A bit cloudy"}. Mostly ${from.why}`
-          : f > 0.1
-            ? "A bit cloudy"
-            : !chose(ui.S, "wheel")
-              ? "Clear"
-              : fast(y)
-                ? "Clear, and running hard"
-                : y > FALLS
-                  ? "Clear, and in no hurry"
-                  : "Clear, and all rocks",
+      slagAt(y) > 0.18
+        ? `${slagAt(y) > 0.45 ? "Black" : "Dark"}, and it stings. That is the fires`
+        : !wet(ui.S) && f <= 0.1 && y > DAM && !(ui.S.moved && (ui.S.moved.hm_w || ui.S.moved.hl_w))
+          ? "A trickle"
+          : f > 0.1 && from
+            ? `${f > 0.5 ? "It stinks" : f > 0.25 ? "Brown" : "A bit cloudy"}. Mostly ${from.why}`
+            : f > 0.1
+              ? "A bit cloudy"
+              : !chose(ui.S, "wheel")
+                ? "Clear"
+                : fast(y)
+                  ? "Clear, and running hard"
+                  : y > FALLS
+                    ? "Clear, and in no hurry"
+                    : "Clear, and all rocks",
       x,
       y,
     );

@@ -72,8 +72,8 @@ export function moods(S, P, sickn) {
       reg(S, z, 0, -0.07);
       reg(S, 0, z, -0.03);
     }
-    if (z && S.muck[z] > 0.4) g -= (S.muck[z] - 0.4) * 0.2;
-    if (z === 2 && S.foul[2] > 0.3) g -= (S.foul[2] - 0.3) * 0.18;
+    if (z && S.muck[z] > 0.4) g -= (S.muck[z] - 0.4) * 0.14;
+    if (z === 2 && S.foul[2] > 0.3) g -= (S.foul[2] - 0.3) * 0.11;
     if (S.tool[z] < 0.4) g -= 0.03;
     if (z === 0) {
       if (S.R < S.cap * 0.2 && !wet(S)) g -= 0.12;

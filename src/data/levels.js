@@ -9,4 +9,6 @@ export const G = {
   w: "water",
   t: "timber",
   i: "iron",
+  o: "ore",
+  m: "tools",
 };

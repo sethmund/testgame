@@ -59,7 +59,9 @@ function goal(p) {
       if (p.z === 1) {
         return (
           out(
-            near(ui.S.b.filter((b) => ["works", "saw", "kiln", "forge", "engine"].includes(b.k) && !(b.work > 0))),
+            near(
+              ui.S.b.filter((b) => ["smelt", "forge", "works", "saw", "kiln", "engine"].includes(b.k) && !(b.work > 0)),
+            ),
           ) || {
             x: h.x,
             y: h.y + 1.2,

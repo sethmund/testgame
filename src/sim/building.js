@@ -27,10 +27,11 @@ import {
   zone,
 } from "./land.js";
 import { pop, settleHomes } from "./people.js";
-import { beds, live } from "./stores.js";
+import { beds, live, sleeps } from "./stores.js";
 import { chose, known } from "./troubles.js";
 import { T, say } from "./trust.js";
-import { and, cap } from "./util.js";
+import { and, cap, rnd } from "./util.js";
+import { TRADES } from "./work.js";
 
 /* a wheel stands on the bank, wherever along it you point */
 export const bankAt = (x, y) => riv(y) + (x < riv(y) ? -1 : 1) * (half(y) + 0.15);
@@ -42,7 +43,7 @@ function gearing(S) {
   for (const b of S.b) if (b.by) b.by = 0;
   for (const w of live(S, "wheel"))
     S.b
-      .filter((b) => (B[b.k].turned || b.k === "works") && !b.by && Math.hypot(b.x - w.x, b.y - w.y) < REACH)
+      .filter((b) => (B[b.k].turned || TRADES.includes(b.k)) && !b.by && Math.hypot(b.x - w.x, b.y - w.y) < REACH)
       .sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))
       .slice(0, 2)
       .forEach((b) => (b.by = w.id));
@@ -101,7 +102,12 @@ export function bad(S, k, x, y) {
   )
     return "No wheel near enough with any push to spare";
   for (const b of S.b)
-    if (B[b.k].s && Math.abs(b.x - x) < (B[b.k].s + r) * 0.86 && Math.abs(b.y - y) < (B[b.k].s + r) * 0.7)
+    if (
+      B[b.k].s &&
+      b.k !== "shack" &&
+      Math.abs(b.x - x) < (B[b.k].s + r) * 0.86 &&
+      Math.abs(b.y - y) < (B[b.k].s + r) * 0.7
+    )
       return "Something is there";
   return "";
 }
@@ -137,6 +143,32 @@ export const cant = (S, k, z) => {
             ? `${cap(THE[z])} have ${S.st[z].i | 0} iron, and it takes ${d.i}`
             : "";
 };
+
+/* nobody waits to be given a bed for ever. They find some boards and a gap */
+export function squat(S) {
+  const over = pop(S, 1) - S.b.reduce((a, b) => a + (b.z === 1 && !(b.work > 0) ? sleeps(S, b) : 0), 0),
+    l = S.b.filter((b) => b.k === "shack");
+  if (over > 0) {
+    const at = room(S, "shack", 1).filter(
+      ([x, y]) => !l.some((b) => Math.abs(b.x - x) < 1.45 && Math.abs(b.y - y) < 1.25),
+    );
+    if (!at.length) return;
+    // as near to the work as they can get
+    const w = S.b.filter((b) => b.z === 1 && (B[b.k].jobs || B[b.k].beds)),
+      far = ([x, y]) => Math.min(9, ...w.map((b) => Math.hypot(b.x - x, b.y - y))),
+      best = at.map((p) => [far(p) + rnd(S) * 1.6, p]).sort((a, b) => a[0] - b[0])[0][1];
+    build(S, "shack", best[0], best[1], 1);
+    if (!l.length)
+      say(
+        S,
+        "Somebody has put up a shack in the Midlands. Nobody gave them leave to. Nobody has a bed for them either.",
+        "bad",
+        1,
+      );
+  } else if (l.length && beds(S, 1) >= pop(S, 1) + 2) {
+    raze(S, l[0].id);
+  }
+}
 
 /* every spot it could go, as [x, y]. Kept until something is built, comes down or goes under */
 let roomFor = "",
@@ -195,7 +227,14 @@ export function build(S, k, x, y, free) {
     work: free ? 0 : 7,
     all: 7,
   };
+  // a shack is not worth asking about. It comes down, and they put it up again somewhere worse
+  if (k !== "shack")
+    S.b = S.b.filter(
+      (q) =>
+        q.k !== "shack" || Math.abs(q.x - x) > (B.shack.s + d.s) * 0.86 || Math.abs(q.y - y) > (B.shack.s + d.s) * 0.7,
+    );
   S.b.push(b);
+  settleHomes(S);
   gearing(S);
   // everybody agrees there should be one. Nobody agrees where
   if (k === "pit" && !free) T(S, z, -1.5);
@@ -251,7 +290,7 @@ export const raze = (S, id) => {
   if (b.work > 0) S.st[b.z].i += B[b.k].i || 0;
   if (LOSES[b.k]) LOSES[b.k](S, b);
   settleHomes(S);
-  if (full) {
+  if (full && b.k !== "shack") {
     const out = pop(S, b.z) > beds(S, b.z);
     T(S, b.z, out ? -4 : -1);
     if (out) say(S, `${cap(THE[b.z])} have more people than beds now.`, "bad");

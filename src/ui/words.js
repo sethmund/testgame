@@ -84,6 +84,7 @@ export const NEED = {
   t: "timber",
   f: "food",
   m: "tools",
+  o: "ore",
 };
 
 const mood = (v) =>
