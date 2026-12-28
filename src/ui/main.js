@@ -10,7 +10,7 @@ import { newGame, tick } from "../sim/day.js";
 import { dailyList, lineList } from "../sim/epi.js";
 import { notNow, tryIdea } from "../sim/ideas.js";
 import { CAN } from "../sim/index.js";
-import { riv } from "../sim/land.js";
+import { DAM, riv } from "../sim/land.js";
 import { closeSteps } from "../sim/paths.js";
 import { admit, party } from "../sim/road.js";
 import { carryOn, goOn, pairs, plead, recall, shake, skip } from "../sim/table.js";
@@ -210,8 +210,8 @@ document.addEventListener("click", (e) => {
       if (build(ui.S, "dam", 0, 0)) {
         ui.sheet = null;
         ui.pondK = "";
-        ui.cam.x = 27;
-        ui.cam.y = 26;
+        ui.cam.x = riv(DAM) + 4;
+        ui.cam.y = DAM;
         keep();
       }
     } else {
@@ -400,7 +400,7 @@ function turn(t) {
     ui.hudT = 0;
     if (!ui.S.over) hud();
   }
-  if ((ui.saveT += dt) > 5) {
+  if ((ui.saveT += dt) > 20) {
     ui.saveT = 0;
     save();
   }

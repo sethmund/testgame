@@ -21,7 +21,7 @@ const closed = new Uint8Array(TILES);
 /* the two flights of steps: Highlands to Midlands, Midlands to Lowlands */
 export const STEPS = (() => {
   const out = [[], []];
-  for (let i = 0; i < TILES; i++) if (L.t[i] === ROAD) out[i < 35 * W ? 0 : 1].push(i);
+  for (let i = 0; i < TILES; i++) if (L.t[i] === ROAD) out[i < 32 * W ? 0 : 1].push(i);
   return out.map((l) => ({
     tiles: l,
     x: l.reduce((a, i) => a + (i % W) + 0.5, 0) / l.length,
@@ -166,7 +166,22 @@ export function way(S, a, b) {
   ];
 }
 
-const door = (b) => ({ x: b.x, y: Math.min(H - 1, b.y + 1.1) });
+/* out of the front if there is ground there, and otherwise out of whichever side there is. Call ground first */
+const door = (b) => {
+  let best = null,
+    far = 99;
+  for (let j = -2; j <= 3; j++)
+    for (let i = -3; i <= 3; i++) {
+      const x = Math.floor(b.x) + i,
+        y = Math.floor(b.y + 1.1) + j,
+        d = Math.hypot(i, j * (j < 0 ? 1.2 : 1));
+      if (d < far && x >= 0 && y >= 0 && x < W && y < H && toll[y * W + x]) {
+        best = { x: x + 0.5, y: y + 0.5 };
+        far = d;
+      }
+    }
+  return best || { x: b.x, y: Math.min(H - 1, b.y + 1.1) };
+};
 const HOMES = ["home", "row", "tall", "stilt"];
 const WORKS = ["mine", "terr", "works", "wheel", "saw", "kiln", "forge", "field", "clay", "engine"];
 /* where carts load and unload */

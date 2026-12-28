@@ -1,6 +1,6 @@
 // Painting the land and the reservoir.
 import { peaks } from "./peaks.js";
-import { INK } from "./pixels.js";
+import { INK, rgb } from "./pixels.js";
 import { WATERS } from "./river.js";
 import { now } from "../sim/calendar.js";
 import { CAN } from "../sim/index.js";
@@ -212,43 +212,76 @@ export const dryness = () => {
 };
 
 /* the reservoir, redrawn only when it has moved */
+/* how full the reservoir has to be before the water reaches each spot. Worked out once: 9 is never */
+const PN = 8,
+  PW = 44 * PN,
+  PH = 22 * PN;
+let rises = null,
+  pondImg = null;
+function shoreline() {
+  rises = new Float32Array(PW * PH).fill(9);
+  for (let j = 0; j < PH; j++)
+    for (let i = 0; i < PW; i++) {
+      const X = 1 + (i + 0.5) / PN,
+        Y = 6 + (j + 0.5) / PN;
+      if (!lake(X, Y, 1)) continue;
+      let a = 0,
+        b = 1;
+      for (let q = 0; q < 6; q++) {
+        const m = (a + b) / 2;
+        if (lake(X, Y, m)) b = m;
+        else a = m;
+      }
+      rises[j * PW + i] = b;
+    }
+}
+const MUDS = ["#6f5f45", "#7a684c", "#9a835f", "#8b7554"].map(rgb);
+
 export function basin() {
   const full = lakeV(ui.S.cap),
     v = Math.round(clamp(ui.S.R / ui.S.cap, 0, 1) * full * 50) / 50,
-    k = v + "|" + Math.round(full * 20),
-    N = 8;
+    k = v + "|" + Math.round(full * 20);
   if (k === ui.pondK && ui.pond) return;
   ui.pondK = k;
-  ui.pond = document.createElement("canvas");
-  ui.pond.width = 36 * N;
-  ui.pond.height = 22 * N;
-  const x = ui.pond.getContext("2d");
-  for (let j = 0; j < 22 * N; j++)
-    for (let i = 0; i < 36 * N; i++) {
-      const X = 10 + (i + 0.5) / N,
-        Y = 6 + (j + 0.5) / N;
-      if (!lake(X, Y, full)) continue;
-      const n = hash(i, j),
-        wet = v > 0.02 && lake(X, Y, v);
+  if (!rises) shoreline();
+  if (!ui.pond) {
+    ui.pond = document.createElement("canvas");
+    ui.pond.width = PW;
+    ui.pond.height = PH;
+    pondImg = ui.pond.getContext("2d").createImageData(PW, PH);
+  }
+  const d = pondImg.data,
+    at1 = (i, j) => (i < 0 || j < 0 || i >= PW || j >= PH ? 9 : rises[j * PW + i]);
+  d.fill(0);
+  for (let j = 0; j < PH; j++)
+    for (let i = 0; i < PW; i++) {
+      const t = rises[j * PW + i];
+      if (t > full) continue;
+      const n = hash(i, j);
       let c;
-      if (wet) {
-        const shore = !(lake(X - 0.16, Y, v) && lake(X + 0.16, Y, v) && lake(X, Y - 0.16, v)),
-          deep = [0.05, 0.12, 0.22, 0.34].filter((q) => v - q > 0 && lake(X, Y + 0.2, v - q)).length;
-        c = shore ? (n < 0.55 ? 0 : 1) : Math.min(5, 1 + deep + (n < 0.16 ? 1 : 0));
-        c = `rgb(${WATERS[c]})`;
+      if (v > 0.02 && t <= v) {
+        const edge = at1(i - 1, j) > v || at1(i + 1, j) > v || at1(i, j - 1) > v,
+          u = at1(i, j + 2),
+          deep = [0.05, 0.12, 0.22, 0.34].filter((q) => v - q > u).length;
+        c = WATERS[edge ? (n < 0.55 ? 0 : 1) : Math.min(5, 1 + deep + (n < 0.16 ? 1 : 0))];
       } else {
         // the river still runs down the middle of it
-        if (Math.abs(X - riv(Y)) < half(Y) + 0.3) continue;
+        const Y = 6 + (j + 0.5) / PN;
+        if (Math.abs(1 + (i + 0.5) / PN - riv(Y)) < half(Y) + 0.3) continue;
         // old waterlines, one under another
         const ring = [0.1, 0.2, 0.3, 0.4, 0.5].some((q) => {
           const a = v + (full - v) * q * 1.8;
-          return lake(X, Y, a) && !lake(X, Y - 0.14, a);
+          return t <= a && at1(i, j - 1) > a;
         });
-        c = ring ? "#6f5f45" : n < 0.14 ? "#7a684c" : n < 0.26 ? "#9a835f" : "#8b7554";
+        c = MUDS[ring ? 0 : n < 0.14 ? 1 : n < 0.26 ? 2 : 3];
       }
-      x.fillStyle = c;
-      x.fillRect(i, j, 1, 1);
+      const k1 = (j * PW + i) * 4;
+      d[k1] = c[0];
+      d[k1 + 1] = c[1];
+      d[k1 + 2] = c[2];
+      d[k1 + 3] = 255;
     }
+  ui.pond.getContext("2d").putImageData(pondImg, 0, 0);
 }
 
 export const spots = Array.from(

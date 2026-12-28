@@ -29,6 +29,7 @@ Edit `src/`, then:
 `src/sim/day.js` is one day in order, and the best place to start reading.
 `src/data/opening.js` is the first year: who speaks, when, and which buttons appear.
 `src/data/ideas.js` is everything people can work out for themselves: whose idea, what they must have seen first, what it unlocks. `src/sim/ideas.js` decides who speaks up and when.
+`src/sim/land.js` holds the river's line as a short table (`LINE`), and the whole canyon is cut around it.
 `src/sim/paths.js` is who walks where, the tracks that wears in, and what a good or bad track does to work, trade and sickness.
 `src/sim/building.js` says where things fit, and which works each water wheel turns. Wheels only run in the Midlands. Anything can be pulled down again: `raze` and `lower` are in there too.
 `src/sim/gnats.js` is the marsh: what breeds there and how far up the valley it comes.

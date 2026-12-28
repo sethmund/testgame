@@ -183,7 +183,7 @@ export const keep = () => {
   const a = ui.vw / 2 / ui.cam.z,
     b = (ui.vh / 2 - (ui.tour != null || !ui.S || !ui.S.on ? 0 : 84)) / ui.cam.z;
   ui.cam.y = b * 2 > H ? H / 2 : clamp(ui.cam.y, b, H - b);
-  const c = riv(clamp(ui.cam.y, 8, 76)),
+  const c = clamp(riv(clamp(ui.cam.y, 8, 76)), 16, 30),
     lo = Math.max(a, c - 14 + Math.max(0, a - 10)),
     hi1 = Math.min(W - a, c + 16 - Math.max(0, a - 10));
   ui.cam.x = a * 2 > W ? W / 2 : lo > hi1 ? clamp((lo + hi1) / 2, a, W - a) : clamp(ui.cam.x, lo, hi1);
@@ -191,9 +191,9 @@ export const keep = () => {
 
 export const look = (z) => {
   [ui.cam.x, ui.cam.y] = [
-    [32, 17],
-    [23, 33],
-    [20, 56],
+    [25, 16],
+    [22, 32],
+    [22, 55],
   ][z];
   keep();
 };

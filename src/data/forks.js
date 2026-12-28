@@ -60,7 +60,7 @@ export const REQ = {
             S.spring = 1;
             reg(S, 0, 2, -1.5);
           },
-          at: ["pump", 18.6, 67],
+          at: ["pump", 11, 66],
         },
       ],
       [
@@ -177,7 +177,7 @@ export const REQ = {
           m: {
             i: 2,
           },
-          at: ["engine", 27, 17],
+          at: ["engine", 27, 18],
         },
       ],
       [
@@ -188,7 +188,7 @@ export const REQ = {
           m: {
             k: 1.5,
           },
-          at: ["engine", 28, 33],
+          at: ["engine", 22, 35],
         },
       ],
       [
@@ -199,7 +199,7 @@ export const REQ = {
           m: {
             f: 1.25,
           },
-          at: ["engine", 24, 66],
+          at: ["engine", 14, 60],
         },
       ],
     ],

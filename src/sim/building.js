@@ -16,6 +16,7 @@ import {
   W,
   WATER,
   at,
+  canWalk,
   clay,
   fast,
   half,
@@ -88,6 +89,7 @@ export function bad(S, k, x, y) {
     if (t === ROCK) return "That is the desert, up top";
     if (hi(X, Y) >= 8 || (stone(X, Y) && k !== "terr" && k !== "mine")) return "That is bare rock";
   }
+  if (!canWalk(x, y, S.cap)) return "There is no way to get to it";
   if (d.clay && !clay(x, y)) return "There is no clay here. It is in the red ground by the marsh";
   if (
     d.turned &&
