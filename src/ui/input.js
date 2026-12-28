@@ -2,7 +2,7 @@
 import { B } from "../data/buildings.js";
 import { isOpen } from "../data/opening.js";
 import { dirtAt, upstream } from "../draw/river.js";
-import { bankAt } from "../sim/building.js";
+import { bankAt, room } from "../sim/building.js";
 import { wet } from "../sim/calendar.js";
 import { knowsIdea } from "../sim/ideas.js";
 import { DAM, FALLS, H, ROCK, W, WATER, alpine, at, fast, lake, lakeV, riv } from "../sim/land.js";
@@ -104,7 +104,14 @@ function tap(px, py) {
       x: Math.round(x * 2) / 2,
       y: Math.round(y * 2) / 2,
     };
-    if (ui.placing.k === "wheel") ui.spot.x = bankAt(ui.spot.x, ui.spot.y);
+    if (ui.placing.k === "wheel") {
+      // the nearest bit of bank it could stand on
+      const m = room(ui.S, "wheel", 1)
+        .map(([X, Y]) => [Math.hypot(X - x, Y - y), X, Y])
+        .sort((a, b) => a[0] - b[0])[0];
+      if (m && m[0] < 3) ui.spot = { x: m[1], y: m[2] };
+      else ui.spot.x = bankAt(ui.spot.x, ui.spot.y);
+    }
     return;
   }
   if (ui.sheet) {
@@ -139,6 +146,7 @@ function tap(px, py) {
     ui.sheet = {
       b: b.id,
     };
+  else if (isOpen(ui.S, "levels") && Math.abs(x - riv(DAM)) < 4.6 && Math.abs(y - DAM + 0.5) < 2.2) ui.sheet = "dam";
   else if (lake(x, y, lakeV(ui.S.cap))) mark(`Reservoir: ${ui.S.R | 0} of ${ui.S.cap}`, x, y);
   else if (at(x, y) === ROCK)
     mark(
@@ -175,7 +183,7 @@ export const keep = () => {
   const a = ui.vw / 2 / ui.cam.z,
     b = (ui.vh / 2 - (ui.tour != null || !ui.S || !ui.S.on ? 0 : 84)) / ui.cam.z;
   ui.cam.y = b * 2 > H ? H / 2 : clamp(ui.cam.y, b, H - b);
-  const c = riv(clamp(ui.cam.y, 8, 76)),
+  const c = clamp(riv(clamp(ui.cam.y, 8, 76)), 16, 30),
     lo = Math.max(a, c - 14 + Math.max(0, a - 10)),
     hi1 = Math.min(W - a, c + 16 - Math.max(0, a - 10));
   ui.cam.x = a * 2 > W ? W / 2 : lo > hi1 ? clamp((lo + hi1) / 2, a, W - a) : clamp(ui.cam.x, lo, hi1);
@@ -183,9 +191,9 @@ export const keep = () => {
 
 export const look = (z) => {
   [ui.cam.x, ui.cam.y] = [
-    [32, 17],
-    [25, 33],
-    [20, 56],
+    [25, 16],
+    [22, 32],
+    [22, 55],
   ][z];
   keep();
 };

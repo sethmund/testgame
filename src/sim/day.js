@@ -154,12 +154,12 @@ function start(seed) {
       }
   };
   P("gate", 33.9, 74.4);
-  P("home", 34, 18);
-  P("home", 29.4, 37);
-  P("home", 25, 57);
-  P("home", 27, 48);
-  P("field", 30, 56);
-  P("field", 28, 63);
+  P("home", 28, 17);
+  P("home", 24, 37);
+  P("home", 22, 49);
+  P("home", 17, 54);
+  P("field", 13, 50);
+  P("field", 10, 56);
   for (const [z, n] of [
     [0, 4],
     [1, 7],

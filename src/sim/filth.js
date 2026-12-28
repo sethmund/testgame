@@ -2,7 +2,7 @@
 import { B } from "../data/buildings.js";
 import { THE } from "../data/levels.js";
 import { knowsIdea } from "./ideas.js";
-import { riv } from "./land.js";
+import { lake, lakeV, runs } from "./land.js";
 import { grown, pop } from "./people.js";
 import { beds, live } from "./stores.js";
 import { T, belief, say } from "./trust.js";
@@ -39,17 +39,20 @@ export function filth(S, clean, wet, seasonDay) {
   S.src = S.src || {};
   for (const k in S.src) if ((S.src[k].v *= 0.88) < 0.0008) delete S.src[k];
   const into = (id, x, y, v, why) => {
-    if (v <= 0) return;
+    if (v <= 0.00002) return;
     river += v;
     const e = S.src[id] || (S.src[id] = { x, y, v: 0, why });
     e.v += v;
   };
-  const middle = (z) => {
-    const l = S.b.filter((b) => b.z === z && B[b.k].beds);
-    return l.length
-      ? l.reduce((a, b) => (Math.abs(b.x - riv(b.y)) < Math.abs(a.x - riv(a.y)) ? b : a))
-      : { x: 25, y: 34 };
+  // the streets drain the way the ground does: only the doors near the water run down to it
+  const doors = (z) => {
+    const l = S.b.filter((b) => b.z === z && B[b.k].beds && !(b.work > 0));
+    if (!l.length) return { x: 25, y: 34, f: 0 };
+    const f = l.map((b) => runs(b.x, b.y)),
+      m = f.indexOf(Math.max(...f));
+    return { x: l[m].x, y: l[m].y, f: f.reduce((a, b) => a + b, 0) / l.length };
   };
+  const yards = [0, 1, 2].map(doors);
   const lidded = knowsIdea(S, "lid") ? 0.5 : 1;
 
   S.pitDays = S.pitDays || { all: 0, full: 0, by: [0, 0, 0] };
@@ -65,13 +68,15 @@ export function filth(S, clean, wet, seasonDay) {
     for (const b of open) b.fill = (b.fill || 0) + caught / open.length / FULL;
     let spill = 0;
     for (const b of pits) {
+      const f = runs(b.x, b.y);
       if (work) {
         const v = Math.min(b.fill || 0, 0.035 * work);
         b.fill -= v;
         // out of the hole is not gone. It is somewhere else
         if (carted) S.soil = Math.min(1, S.soil + v * 0.05);
-        else if (z === 1 && !keep) into("p" + b.id, b.x, b.y, v * 0.35, "what they tip out of a pit in the Midlands");
-        else if (z === 2) into("p" + b.id, b.x, b.y, v * 0.12, "what they tip out of a pit in the Lowlands");
+        else if (z === 1 && !keep)
+          into("p" + b.id, b.x, b.y, v * 0.45 * f, "what they tip out of a pit in the Midlands");
+        else if (z === 2) into("p" + b.id, b.x, b.y, v * 0.16 * f, "what they tip out of a pit in the Lowlands");
       }
       S.pitDays.all++;
       if (b.fill >= 1) {
@@ -94,7 +99,7 @@ export function filth(S, clean, wet, seasonDay) {
         const v = b.fill * 0.09 * lidded;
         b.fill -= v;
         spill += v;
-        if (z) into("p" + b.id, b.x, b.y, v * (z === 1 ? 0.5 : 0.25), `a full pit in ${THE[z]}`);
+        if (z) into("p" + b.id, b.x, b.y, v * (z === 1 ? 0.65 : 0.33) * f, `a full pit in ${THE[z]}`);
       }
       // and the ground is not a wall
       if (z === 2 && b.fill > 0.35)
@@ -135,18 +140,18 @@ export function filth(S, clean, wet, seasonDay) {
     const wash = S.muck[1] * 0.3;
     if (!keep) {
       S.muck[1] -= wash;
-      const m = middle(1);
-      into("m", m.x, m.y, wash * 1.15, "the Midlands' streets");
+      const m = yards[1];
+      into("m", m.x, m.y, wash * 1.5 * m.f, "the Midlands' streets");
     }
     S.muck[2] *= 0.93;
-    const l = middle(2);
-    into("l", l.x, l.y, S.muck[2] * 0.05, "the Lowlands' own yards");
+    const l = yards[2];
+    into("l", l.x, l.y, S.muck[2] * 0.09 * l.f, "the Lowlands' own yards");
   }
   const dr = live(S, "drain")[0];
   if (wet && dr) into("d", dr.x, dr.y, (keep ? 0.004 : 0.016) * Math.min(1, P[1] / 20), "the Midlands' drains");
   if (wet && !keep) {
-    const m = middle(1);
-    into("m", m.x, m.y, P[1] * 0.00035, "the Midlands' streets");
+    const m = yards[1];
+    into("m", m.x, m.y, P[1] * 0.0005 * m.f, "the Midlands' streets");
   }
   S.foul[2] = clamp(
     S.foul[2] +
@@ -158,6 +163,10 @@ export function filth(S, clean, wet, seasonDay) {
     0,
     1,
   );
-  S.foul[1] = clamp(S.foul[1] + S.muck[1] * 0.022 - (wet ? 0.025 : 0.012), 0, 1);
-  S.foul[0] = clamp(S.muck[0] * 0.15, 0, 1);
+  S.foul[1] = clamp(S.foul[1] + S.muck[1] * (0.01 + 0.016 * yards[1].f) - (wet ? 0.025 : 0.012), 0, 1);
+  // up there it is the reservoir, and only what stands over the edge of it gets in
+  const v = lakeV(S.cap),
+    over = (b) => [0, 1, 2, 3].some((q) => lake(b.x - q, b.y, v) || lake(b.x + q, b.y, v) || lake(b.x, b.y + q, v)),
+    up = S.b.filter((b) => b.z === 0 && (B[b.k].beds || b.k === "pit"));
+  S.foul[0] = clamp(up.length ? (S.muck[0] * 0.3 * up.filter(over).length) / up.length : 0, 0, 1);
 }

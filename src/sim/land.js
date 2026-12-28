@@ -54,7 +54,59 @@ export const soft = (x, y) => {
   );
 };
 
-export const riv = (y) => 37.5 - 0.33 * y + 1.6 * Math.sin(y * 0.16) + 0.6 * Math.sin(y * 0.41 + 1);
+/* The river's line, row by row: where it is at each of these. North-east to south-west through the Highlands, over the
+   dam, back north-west to south-east the whole length of the Midlands, over the edge, and slowly away to the south-west */
+const LINE = [
+  [0, 39],
+  [10.8, 34.6],
+  [14, 29.6],
+  [17.6, 21.6],
+  [21, 15],
+  [23.4, 13.2],
+  [26, 14.6],
+  [30, 20.4],
+  [34, 25.6],
+  [38, 31.4],
+  [41, 33.6],
+  [44.5, 33.4],
+  [49, 29.6],
+  [54, 28],
+  [59, 23.4],
+  [64, 21.8],
+  [69, 16.8],
+  [75, 13.6],
+  [87, 7],
+];
+const FINELY = 20;
+const COURSE = (() => {
+  const t = new Float32Array(H * FINELY + 40),
+    n = LINE.length,
+    m = LINE.map((_, i) => {
+      const a = LINE[Math.max(0, i - 1)],
+        b = LINE[Math.min(n - 1, i + 1)];
+      return (b[1] - a[1]) / (b[0] - a[0]);
+    });
+  for (let k = 0, i = 0; k < t.length; k++) {
+    const y = k / FINELY;
+    while (i < n - 2 && y > LINE[i + 1][0]) i++;
+    const [y0, x0] = LINE[i],
+      [y1, x1] = LINE[i + 1],
+      h = y1 - y0,
+      u = Math.min(1, (y - y0) / h),
+      v = u * u,
+      w = v * u;
+    t[k] = (2 * w - 3 * v + 1) * x0 + (w - 2 * v + u) * h * m[i] + (3 * v - 2 * w) * x1 + (w - v) * h * m[i + 1];
+  }
+  return t;
+})();
+export const riv = (y) => {
+  const q = Math.max(0, Math.min(COURSE.length - 2, y * FINELY)),
+    i = q | 0;
+  return COURSE[i] + (COURSE[i + 1] - COURSE[i]) * (q - i);
+};
+
+/* how far along the river's own line a row is: the bends make it longer than it is tall */
+const lean = (y) => Math.hypot(1, (riv(y + 0.3) - riv(y - 0.3)) / 0.6);
 
 /* the river comes out of the foot of the mountains here. Above it there is no river */
 export const SPRING = 10.8;
@@ -63,24 +115,27 @@ export const SPRING = 10.8;
 const SHELF = 22;
 const VALLEY = 40;
 
-export const half = (y) =>
-  y < SPRING
-    ? 0
-    : y < 15
-      ? 0.55 + (y - SPRING) * 0.12
-      : y < 26
-        ? 1.05
-        : y < 41
-          ? 1.4
-          : y < 72
-            ? 1.9
-            : 1.9 + (y - 72) * 0.3;
+const width = (y) => {
+  if (y < SPRING) return 0;
+  if (y < 15) return 0.55 + (y - SPRING) * 0.12;
+  if (y < 24) return 1.05;
+  if (y < 41) return 1.35;
+  // slow, wide water
+  return 1.35 + 0.8 * smooth(41, 45, y) + Math.max(0, y - 72) * 0.3;
+};
+
+/* half the river, measured straight across the page. Where it runs sideways that is a lot more than its width */
+const SPREAD = Float32Array.from(
+  { length: COURSE.length },
+  (_, i) => width(i / FINELY) * Math.min(3, lean(i / FINELY)),
+);
+export const half = (y) => SPREAD[Math.max(0, Math.min(SPREAD.length - 1, Math.round(y * FINELY)))];
 
 /* where the river runs hard enough to push something round, and not so hard that it breaks it */
 export const fast = (y) => y > DAM + 1.6 && y < FALLS - 0.9;
 
-/* the land falls from the north-east corner to the south-west: three floors cut into a dead plateau */
-const slope = (x, y) => y - 0.5 * (x - 23) + 1.2 * Math.sin(x * 0.3) + 0.4 * Math.sin(x * 0.8);
+/* three floors cut into a dead plateau, each lower than the one before */
+const slope = (x, y) => y - 0.16 * (x - 23) + 1.2 * Math.sin(x * 0.3) + 0.4 * Math.sin(x * 0.8);
 
 export const zone = (x, y) => {
   const u = slope(x, y);
@@ -96,13 +151,20 @@ const starts = (k) => {
 export const DAM = starts(1);
 export const FALLS = starts(2);
 
+/* the middle of the gorge. It takes the bends wider than the river does */
+const gorge = (y) => {
+  let v = 0;
+  for (let q = -3; q <= 3; q++) v += riv(y + q);
+  return v / 7;
+};
+
 /* 1 up in the high mountains, 0 where the rock above the canyon has turned to desert */
 export const alpine = (x, y) => 1 - smooth(21, 35, slope(x, y) + (soft(x * 0.35, y * 0.35) - 0.5) * 6);
 
 /* bare rock standing up out of the floor: x, y, half width, half height */
 const CRAGS = [
-  [21.4, 15.8, 1.8, 1.2],
-  [27.4, 12.6, 1.4, 0.9],
+  [19.4, 14.2, 1.8, 1.2],
+  [25.4, 12.4, 1.4, 0.9],
   [41.4, 19.6, 1.5, 1.1],
   [8.6, 33.6, 1.5, 1],
   [42.4, 36.4, 1.6, 1.1],
@@ -114,9 +176,9 @@ const CRAGS = [
 export const lev = (x, y) => {
   const u = slope(x, y),
     k = u < SHELF ? 0 : u < VALLEY ? 1 : 2,
-    d = Math.abs(x - riv(y)),
+    d = Math.abs(x - (k === 1 ? gorge(y) : riv(y))),
     rag = 1.5 * Math.sin(y * 0.28 + (x < riv(y) ? 0 : 2)) + 0.5 * Math.sin(y * 0.8 + x * 0.2),
-    w = (k === 0 ? (x < riv(y) ? 15 : 9) : k === 1 ? 10.6 : 22.5 + (u - VALLEY) * 1.6) + rag;
+    w = (k === 0 ? (x < riv(y) ? 13 : 12) : k === 1 ? (x < gorge(y) ? 10.8 : 9.6) : 22.5 + (u - VALLEY) * 1.6) + rag;
   if (d > w || (k === 0 && y < 7.4 + 0.9 * Math.sin(x * 0.4) + 0.3 * Math.sin(x * 1.1))) return 4;
   for (const [a, b, p, q] of CRAGS)
     if (((x - a) / p) ** 2 + ((y - b) / q) ** 2 + 0.35 * Math.sin(x * 2.7 + y * 2) < 1) return 3.4 - k;
@@ -221,9 +283,9 @@ export const L = (() => {
           h[I(x, y)] = 2;
         }
     };
-  for (const y of [13, 34, 52, 63, 64]) bridge(y);
-  for (const x of [33, 34]) steps(x, 24, 33);
-  for (const x of [17, 18]) steps(x, 34, 45);
+  for (const y of [12, 31, 38, 51, 63, 64]) bridge(y);
+  for (const x of [20, 21]) steps(x, 19, 29);
+  for (const x of [26, 27]) steps(x, 36, 48);
   for (let x = 0; x < W; x++) if (t[I(x, 71)] === WATER) t[I(x, 71)] = BRIDGE;
   const nearRoad = (i) => [0, 1, -1, W, 2 * W].some((o) => t[i + o] === ROAD);
   for (let y = 2; y < H; y++)
@@ -309,6 +371,23 @@ export const L = (() => {
   };
 })();
 
+/* how far each spot is from the water's edge, going the shortest way */
+const SHORE = (() => {
+  const m = new Float32Array(W * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      let v = 99;
+      for (let q = Math.max(SPRING, y - 11); q < y + 12; q += 0.5)
+        v = Math.min(v, Math.hypot(Math.max(0, Math.abs(x + 0.5 - riv(q)) - half(q)), q - y - 0.5));
+      m[y * W + x] = v;
+    }
+  return m;
+})();
+const shore = (x, y) => SHORE[Math.max(0, Math.min(H - 1, y | 0)) * W + Math.max(0, Math.min(W - 1, x | 0))];
+
+/* how much of what is spilled here ends up in the river. Far enough off, the ground drinks it */
+export const runs = (x, y) => Math.max(0, Math.min(1, (5.6 - shore(x, y)) / 3.2));
+
 const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 
 export const at = (x, y) => (inside(x | 0, y | 0) ? L.t[(y | 0) * W + (x | 0)] : ROCK);
@@ -326,5 +405,43 @@ export const lake = (x, y, v) => {
   const q = (y - top) / (foot - top),
     d = x - riv(y),
     wide = (1.2 + 8 * v) * Math.sin(Math.min(1, q * 1.15) * 1.9) + 0.35 * Math.sin(y * 2.3 + (d > 0 ? 2 : 0));
-  return d > 0 ? d < 0.8 + wide * 0.72 && x < 37.4 : -d < 0.8 + wide * 1.05;
+  // the ground by the steps is higher, and the steps have to stay dry
+  return d > 0
+    ? d < Math.min(0.8 + wide * 0.72, 3.4 + Math.max(0, foot - 3.4 - y) * 1.5) && x < 37.4
+    : -d < 0.8 + wide * 1.05;
+};
+
+/* everywhere you could walk to from the middle of the Midlands, with the dam this high */
+let walkFor = -1,
+  walkTo = null;
+export const canWalk = (x, y, cap) => {
+  if (walkFor !== cap) {
+    walkFor = cap;
+    walkTo = new Uint8Array(W * H);
+    const v = lakeV(cap),
+      open = (i) => {
+        const t = L.t[i];
+        if (t === ROAD || t === BRIDGE) return true;
+        return (
+          t !== WATER &&
+          t !== FALL &&
+          t !== CLIFF &&
+          t !== ROCK &&
+          L.h[i] < 8 &&
+          !lake((i % W) + 0.5, ((i / W) | 0) + 0.5, v)
+        );
+      },
+      go = [37 * W + 24];
+    walkTo[go[0]] = 1;
+    while (go.length) {
+      const i = go.pop(),
+        c = i % W;
+      for (const n of [c ? i - 1 : -1, c < W - 1 ? i + 1 : -1, i - W, i + W])
+        if (n >= 0 && n < W * H && !walkTo[n] && open(n)) {
+          walkTo[n] = 1;
+          go.push(n);
+        }
+    }
+  }
+  return inside(x | 0, y | 0) && !!walkTo[(y | 0) * W + (x | 0)];
 };

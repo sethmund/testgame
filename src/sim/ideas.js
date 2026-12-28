@@ -8,7 +8,7 @@ import { T, belief, say } from "./trust.js";
 import { clamp } from "./util.js";
 
 /* what everybody already knew how to build */
-const OLD = ["home", "shed", "field", "pit", "mine", "works"];
+const OLD = ["home", "shed", "field", "pit", "mine", "works", "gate"];
 
 export const knowsIdea = (S, id) => S.ideas.done.includes(id);
 

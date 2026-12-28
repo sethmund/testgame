@@ -12,9 +12,8 @@ import { roads } from "./roads.js";
 import { bad, room } from "../sim/building.js";
 import { now } from "../sim/calendar.js";
 import { front, thick } from "../sim/gnats.js";
-import { DAM, H, L, SPRING, W, hash, hi, lake, lakeV, riv, silt, zone } from "../sim/land.js";
+import { DAM, H, L, SPRING, W, half, hash, hi, lake, lakeV, riv, silt, zone } from "../sim/land.js";
 import { STEPS } from "../sim/paths.js";
-import { live } from "../sim/stores.js";
 import { clamp } from "../sim/util.js";
 import { driven } from "../sim/work.js";
 import { g, ui } from "../ui/state.js";
@@ -79,6 +78,24 @@ function workBar(b) {
   g.fillRect(X - 15, Y + 2, 30 * (1 - Math.max(0, b.work) / b.all), 4);
 }
 
+/* trees, wrecks and bushes that are not under a building or under water */
+let stillK = "",
+  stillIs = null;
+function scenery() {
+  const S = ui.S,
+    k = `${S.seed}|${S.cap}|${S.cut.length}|${S.b.length}|${S.b.length ? S.b[S.b.length - 1].id : 0}`;
+  if (k === stillK) return stillIs;
+  stillK = k;
+  const v = lakeV(S.cap) + 0.03,
+    dry = (t) => !lake(t.x, t.y, v),
+    clear = (t) => dry(t) && !S.b.some((b) => Math.abs(b.x - t.x) < 1.6 && Math.abs(b.y - t.y) < 1.4);
+  return (stillIs = {
+    trees: L.trees.filter((t) => !S.cut.includes(t.id) && dry(t)),
+    junk: L.junk.filter(clear),
+    bushes: L.bushes.filter(clear),
+  });
+}
+
 export function frame() {
   const z = ui.cam.z,
     k = z / 16,
@@ -140,7 +157,7 @@ export function frame() {
   }
   if (y0 < DAM + 3) {
     basin();
-    g.drawImage(ui.pond, sx(10), sy(6), 36 * z, 22 * z);
+    g.drawImage(ui.pond, sx(1), sy(6), 44 * z, 22 * z);
     dam(low, ms);
   }
   bridges();
@@ -156,16 +173,6 @@ export function frame() {
       g.beginPath();
       g.ellipse(sx(p.x), sy(p.y), q * z, q * 0.46 * z, 0, 0, 7);
       g.fill();
-      if (!w) {
-        g.fillStyle = INK;
-        for (let j = 0; j < 4; j++)
-          g.fillRect(
-            sx(p.x) + Math.sin(ms / 210 + i * 3 + j * 2) * z * 0.6,
-            sy(p.y) - z * 0.5 + Math.cos(ms / 170 + j * 3 + i) * z * 0.3,
-            Math.max(1, k),
-            Math.max(1, k),
-          );
-      }
     }
   STEPS.forEach((s, n) => {
     if (!ui.S.shutR[n]) return;
@@ -245,7 +252,7 @@ export function frame() {
         g.fillRect(X, Y, 5 * k, 3 * k);
         g.fillStyle = "#73523a";
         g.fillRect(X + k, Y - k, 3 * k, 2 * k);
-        if (i < 3) {
+        if (!i) {
           g.fillStyle = INK;
           const t = ms / 160 + i * 3 + b.id;
           for (let j = 0; j < 2; j++)
@@ -276,15 +283,9 @@ export function frame() {
       },
     ]);
   }
-  for (const t of L.trees)
-    if (
-      !ui.S.cut.includes(t.id) &&
-      t.y > y0 - 1 &&
-      t.y < y1 + 2 &&
-      t.x > x0 &&
-      t.x < x1 &&
-      !lake(t.x, t.y, lakeV(ui.S.cap) + 0.03)
-    )
+  const still = scenery();
+  for (const t of still.trees)
+    if (t.y > y0 - 1 && t.y < y1 + 2 && t.x > x0 && t.x < x1)
       D.push([
         t.y,
         () => {
@@ -292,15 +293,8 @@ export function frame() {
           put(ART.tree(t.v), t.x, t.y + 0.1, zone(t.x, t.y) === 0 ? 0.85 : zone(t.x, t.y) === 1 ? 1.12 : 1);
         },
       ]);
-  for (const t of L.junk)
-    if (
-      t.y > y0 - 1 &&
-      t.y < y1 + 4 &&
-      t.x > x0 - 1 &&
-      t.x < x1 + 1 &&
-      !lake(t.x, t.y, lakeV(ui.S.cap) + 0.03) &&
-      !ui.S.b.some((b) => Math.abs(b.x - t.x) < 1.6 && Math.abs(b.y - t.y) < 1.3)
-    )
+  for (const t of still.junk)
+    if (t.y > y0 - 1 && t.y < y1 + 4 && t.x > x0 - 1 && t.x < x1 + 1)
       D.push([
         t.y,
         () => {
@@ -308,14 +302,8 @@ export function frame() {
           put(JUNK[t.k](), t.x, t.y + 0.1, 1.05);
         },
       ]);
-  for (const t of L.bushes)
-    if (
-      t.y > y0 - 1 &&
-      t.y < y1 + 1 &&
-      !lake(t.x, t.y, lakeV(ui.S.cap) + 0.03) &&
-      !ui.S.b.some((b) => Math.abs(b.x - t.x) < 1.6 && Math.abs(b.y - t.y) < 1.4)
-    )
-      D.push([t.y, () => put(ART.bush(w ? (t.r ? 3 : 1) : 0), t.x, t.y, 0.9)]);
+  for (const t of still.bushes)
+    if (t.y > y0 - 1 && t.y < y1 + 1) D.push([t.y, () => put(ART.bush(w ? (t.r ? 3 : 1) : 0), t.x, t.y, 0.9)]);
   if (ui.S.waiting)
     ui.S.waiting.look.slice(0, ui.S.waiting.n).forEach((l, i) =>
       D.push([
@@ -355,22 +343,21 @@ export function frame() {
   for (const d of D) d[1]();
   // gnats, as far up as they have come
   if (y1 > front(ui.S)) {
+    // a handful of clouds of them, mostly hanging still
     const G = ui.S.gnat || 0;
-    for (let i = 0; i < 70; i++) {
-      const Y = 46 + hash(i, 41) * 33,
-        X = riv(Y) + (hash(i, 43) - 0.5) * 24;
+    for (let i = 0; i < 12; i++) {
+      const Y = 47 + hash(i, 41) * 29,
+        X = riv(Y) + (hash(i, 43) < 0.5 ? -1 : 1) * (half(Y) + 1 + hash(i, 45) * 4);
       if (Y < y0 || Y > y1 || hash(i, 47) > thick(ui.S, X, Y) * (0.4 + G)) continue;
-      const a = Math.sin(ms / 1900 + i) * 0.7,
-        q = Math.max(2, k * 1.7);
-      for (let j = 0; j < 13; j++) {
-        g.fillStyle = j % 3 ? "#2a2430" : "#e8dfc6";
+      const q = Math.max(1.5, k * 1.4);
+      g.fillStyle = "#2a2430";
+      for (let j = 0; j < 5; j++)
         g.fillRect(
-          sx(X + a + Math.sin(ms / 190 + i * 3 + j * 2.1) * 0.55),
-          sy(Y + Math.cos(ms / 150 + j * 3 + i) * 0.4 - 0.5),
+          sx(X + Math.sin(ms / 700 + i * 3 + j * 2.1) * 0.45),
+          sy(Y + Math.cos(ms / 620 + j * 3 + i) * 0.35 - 0.5),
           q,
           q,
         );
-      }
     }
   }
   if (w) {
@@ -388,21 +375,6 @@ export function frame() {
   } else {
     g.fillStyle = `rgba(255,196,96,${0.1 * dr})`;
     g.fillRect(0, 0, ui.vw, ui.vh);
-    for (let i = 0; i < 26 * dr; i++) {
-      const X = ((i * 97.3 + ms * (0.05 + (i % 5) * 0.02)) % (ui.vw + 80)) - 40,
-        Y = (i * 53.9 + Math.sin(ms / 900 + i) * 14) % ui.vh;
-      g.fillStyle = "rgba(255,226,170,.3)";
-      g.fillRect(X, Y, 8 + (i % 4) * 8, 2);
-    }
-  }
-  for (const b of live(ui.S, "fire")) {
-    const q = z * (2.4 + Math.sin(ms / 160) * 0.2),
-      Y = sy(b.y - 1.6),
-      G = g.createRadialGradient(sx(b.x), Y, 0, sx(b.x), Y, q);
-    G.addColorStop(0, "rgba(255,180,80,.5)");
-    G.addColorStop(1, "rgba(255,180,80,0)");
-    g.fillStyle = G;
-    g.fillRect(sx(b.x) - q, Y - q, q * 2, q * 2);
   }
   if (ui.placing) where();
   if (ui.placing && ui.spot) {

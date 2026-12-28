@@ -13,6 +13,7 @@ import { cap } from "../sim/util.js";
 import {
   bH,
   buildH,
+  damH,
   dealsH,
   forkH,
   gateH,
@@ -136,6 +137,7 @@ export function hud() {
   else if (f === "road") h = roadH();
   else if (f === "people") h = peopleH();
   else if (f === "gate") h = gateH();
+  else if (f === "dam") h = damH();
   else if (f === "story")
     h = `<h2>Story so far</h2><ul class="log">${ui.S.log
       .slice(0, 45)

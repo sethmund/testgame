@@ -6,7 +6,7 @@ import { GOALS } from "../data/goals.js";
 import { IDEAS } from "../data/ideas.js";
 import { G, NM, THE } from "../data/levels.js";
 import { BEL, SK } from "../data/sicknesses.js";
-import { bad, build, cant, lvOf, raze, room } from "./building.js";
+import { bad, build, cant, lower, lvOf, raze, room } from "./building.js";
 import { CAL, END, YEARS, now, wet, year } from "./calendar.js";
 import { DO, answer, can, walk } from "./choices.js";
 import { newGame, tick } from "./day.js";
@@ -36,6 +36,7 @@ import {
   lake,
   lev,
   riv,
+  runs,
   silt,
   soft,
   zone,
@@ -54,6 +55,8 @@ export const CAN = {
   notNow,
   ready,
   room,
+  runs,
+  lower,
   silt,
   report,
   lineList,

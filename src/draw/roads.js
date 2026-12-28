@@ -12,12 +12,20 @@ const PACKED = [
 ].map((l) => l.map(rgb));
 const FINE = 4;
 let roadImg = null,
-  roadDue = 0;
+  roadDue = 0,
+  roadRow = 0,
+  roadFor = null;
 
 export function roads(ms) {
   if (!ui.S.wear) return null;
-  if (ui.roads && ms < roadDue) return ui.roads;
-  roadDue = ms + 1600;
+  // feet do not change the ground in a second. Start again every few seconds, and do a little of it each frame
+  if (roadRow >= H) {
+    if (ms < roadDue && roadFor === ui.S) return ui.roads;
+    roadRow = 0;
+  }
+  const whole = !ui.roads || roadFor !== ui.S;
+  if (whole) roadRow = 0;
+  roadFor = ui.S;
   if (!ui.roads) {
     ui.roads = document.createElement("canvas");
     ui.roads.width = W * FINE;
@@ -25,8 +33,10 @@ export function roads(ms) {
     roadImg = ui.roads.getContext("2d").createImageData(W * FINE, H * FINE);
   }
   const a = roadImg.data;
-  a.fill(0);
-  for (let y = 0; y < H; y++)
+  const from = roadRow,
+    to = whole ? H : Math.min(H, from + 3);
+  a.fill(0, from * FINE * W * FINE * 4, to * FINE * W * FINE * 4);
+  for (let y = from; y < to; y++)
     for (let x = 0; x < W; x++) {
       const w = ui.S.wear,
         i = y * W + x;
@@ -62,6 +72,8 @@ export function roads(ms) {
         a[k + 3] = clamp((v - 26) * 2.6, 30, 255);
       }
     }
-  ui.roads.getContext("2d").putImageData(roadImg, 0, 0);
+  ui.roads.getContext("2d").putImageData(roadImg, 0, 0, 0, from * FINE, W * FINE, (to - from) * FINE);
+  roadRow = to;
+  if (to >= H) roadDue = ms + 5000;
   return ui.roads;
 }

@@ -64,6 +64,8 @@ export function road(S) {
     S.draw = 0;
     come(S, 2 + Math.min(3, (spare(S).reduce((a, b) => a + b) / 4) | 0));
   }
+  // nobody to stop them
+  if (S.waiting && S.day > S.waiting.t + 1 && !S.b.some((b) => b.k === "gate")) admit(S, 2);
   if (S.waiting && S.day > S.waiting.t + 24) {
     say(S, "The people at the gate walked back into the sand.");
     S.waiting = null;

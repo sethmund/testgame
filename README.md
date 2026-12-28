@@ -2,7 +2,7 @@
 
 **[Play it in your browser](https://sethmund.github.io/testgame/)**, phone or computer, nothing to install.
 
-<img src="docs/canyon.png" width="300" alt="The canyon in the rains: the dam at the top, forges and mills packed along the river, farms below">
+<img src="docs/canyon.png" width="300" alt="The canyon in the rains: the dam at the top, the river bending past the mills, farms below">
 
 A canyon under a desert, three levels that need each other, and a river that carries whatever is put in it.
 You own nothing. You broker what crosses between them, twice a year, when the rain starts and when it stops.
@@ -29,11 +29,12 @@ Edit `src/`, then:
 `src/sim/day.js` is one day in order, and the best place to start reading.
 `src/data/opening.js` is the first year: who speaks, when, and which buttons appear.
 `src/data/ideas.js` is everything people can work out for themselves: whose idea, what they must have seen first, what it unlocks. `src/sim/ideas.js` decides who speaks up and when.
+`src/sim/land.js` holds the river's line as a short table (`LINE`), and the whole canyon is cut around it.
 `src/sim/paths.js` is who walks where, the tracks that wears in, and what a good or bad track does to work, trade and sickness.
-`src/sim/building.js` says where things fit, and which works each water wheel turns. Wheels only run in the Midlands.
+`src/sim/building.js` says where things fit, and which works each water wheel turns. Wheels only run in the Midlands. Anything can be pulled down again: `raze` and `lower` are in there too.
 `src/sim/gnats.js` is the marsh: what breeds there and how far up the valley it comes.
 `src/sim/epi.js` logs every infection with its true source. `src/ui/report.js` turns that into the numbers at the end.
-`src/sim/filth.js` keeps a list of every place filth gets into the river (`S.src`). The map and the tap text read from it.
+`src/sim/filth.js` decides what leaks: only things near the water reach it (`runs` in `land.js`). It keeps a list of every place filth gets into the river (`S.src`). The map and the tap text read from it.
 `src/data/asks.js` decides which one to three buildings a level asks for.
 `src/sim/land.js` is the shape of the canyon: the spring, the levels, the clay banks.
 Every top-level name in `src/` has to be unique. The build stops if one is not.
