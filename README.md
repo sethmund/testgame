@@ -2,7 +2,7 @@
 
 **[Play it in your browser](https://sethmund.github.io/testgame/)**, phone or computer, nothing to install.
 
-<img src="docs/canyon.png" width="300" alt="The canyon in the rains: the dam at the top, the river turning brown below the Midlands">
+<img src="docs/canyon.png" width="300" alt="The canyon in the rains: the dam at the top, forges and mills packed along the river, farms below">
 
 A canyon under a desert, three levels that need each other, and a river that carries whatever is put in it.
 You own nothing. You broker what crosses between them, twice a year, when the rain starts and when it stops.
@@ -28,8 +28,9 @@ Edit `src/`, then:
 
 `src/sim/day.js` is one day in order, and the best place to start reading.
 `src/data/opening.js` is the first year: who speaks, when, and which buttons appear.
-`src/data/ideas.js` is everything people can work out for themselves: whose idea, what they must have seen first, what it unlocks.
+`src/data/ideas.js` is everything people can work out for themselves: whose idea, what they must have seen first, what it unlocks. `src/sim/ideas.js` decides who speaks up and when.
 `src/sim/paths.js` is who walks where, the tracks that wears in, and what a good or bad track does to work, trade and sickness.
+`src/sim/building.js` says where things fit, and which works each water wheel turns. Wheels only run in the Midlands.
 `src/sim/filth.js` keeps a list of every place filth gets into the river (`S.src`). The map and the tap text read from it.
 `src/data/asks.js` decides which one to three buildings a level asks for.
 `src/sim/land.js` is the shape of the canyon: the spring, the levels, the clay banks.

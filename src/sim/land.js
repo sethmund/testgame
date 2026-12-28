@@ -76,6 +76,9 @@ export const half = (y) =>
             ? 1.9
             : 1.9 + (y - 72) * 0.3;
 
+/* where the river runs hard enough to push something round, and not so hard that it breaks it */
+export const fast = (y) => y > DAM + 1.6 && y < FALLS - 0.9;
+
 /* the land falls from the north-east corner to the south-west: three floors cut into a dead plateau */
 const slope = (x, y) => y - 0.5 * (x - 23) + 1.2 * Math.sin(x * 0.3) + 0.4 * Math.sin(x * 0.8);
 
@@ -113,7 +116,7 @@ export const lev = (x, y) => {
     k = u < SHELF ? 0 : u < VALLEY ? 1 : 2,
     d = Math.abs(x - riv(y)),
     rag = 1.5 * Math.sin(y * 0.28 + (x < riv(y) ? 0 : 2)) + 0.5 * Math.sin(y * 0.8 + x * 0.2),
-    w = (k === 0 ? (x < riv(y) ? 15 : 9) : k === 1 ? 21.5 : 22.5 + (u - VALLEY) * 1.6) + rag;
+    w = (k === 0 ? (x < riv(y) ? 15 : 9) : k === 1 ? 10.6 : 22.5 + (u - VALLEY) * 1.6) + rag;
   if (d > w || (k === 0 && y < 7.4 + 0.9 * Math.sin(x * 0.4) + 0.3 * Math.sin(x * 1.1))) return 4;
   for (const [a, b, p, q] of CRAGS)
     if (((x - a) / p) ** 2 + ((y - b) / q) ** 2 + 0.35 * Math.sin(x * 2.7 + y * 2) < 1) return 3.4 - k;

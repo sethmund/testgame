@@ -17,7 +17,7 @@ import { capF, capW, heldBack, live, needF, needW, step } from "./stores.js";
 import { broke, endSeason, openSit, rise } from "./table.js";
 import { T, belief, moods, say } from "./trust.js";
 import { at3, clamp, rnd } from "./util.js";
-import { farm, work } from "./work.js";
+import { driven, farm, work } from "./work.js";
 
 function start(seed) {
   const S = {
@@ -129,7 +129,16 @@ function start(seed) {
     moved: {},
     haul: { "01": 0.7, "02": 0.7, 12: 0.7 },
     shutR: [0, 0],
-    ideas: { done: [], on: [null, null, null], idle: [0, 0, 0], who: {} },
+    ideas: {
+      done: [],
+      on: [null, null, null],
+      idle: [0, 0, 0],
+      who: {},
+      fresh: [],
+      pitch: null,
+      rest: [0, 0, 0],
+      next: 0,
+    },
   };
   S.sk = deal(S);
   S.deck = Object.keys(REQ).sort(() => rnd(S) - 0.5);
@@ -266,7 +275,7 @@ function daily(S) {
         st[b][g] += h;
         S.moved[k] = h;
         // the wheels get more boards out of the same tree
-        if (g === "t" && b === 1 && S.turn && live(S, "saw").length) st[1].t += h * 0.5;
+        if (g === "t" && b === 1 && live(S, "saw").some((b) => driven(S, b))) st[1].t += h * 0.5;
       }
     }
   }

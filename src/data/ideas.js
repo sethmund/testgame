@@ -13,9 +13,10 @@ export const IDEAS = {
     n: "A wheel in the river",
     say: "The river pushes all day long and nobody is paying it.",
     d: 24,
-    t: 8,
+    t: 6,
     i: 1,
-    gives: ["saw"],
+    when: (S) => live(S, "works").length,
+    gives: ["wheel", "saw"],
   },
   fired: {
     z: 1,
@@ -53,7 +54,7 @@ export const IDEAS = {
     t: 14,
     i: 5,
     after: ["wheel", "fired"],
-    when: (S) => live(S, "saw").length,
+    when: (S) => live(S, "wheel").length,
     gives: ["forge"],
   },
   pipe: {

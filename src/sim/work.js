@@ -1,17 +1,25 @@
 // Each level's trade. The Highlands dig iron, the Lowlands cut timber and farm, the Midlands turn both into tools.
+import { B } from "../data/buildings.js";
 import { nightWork } from "./filth.js";
 import { live, pops } from "./stores.js";
 import { broke } from "./table.js";
 import { clamp } from "./util.js";
 
-/* how much of everyone's tools the Midlands can keep mended */
+/* is a wheel turning this, right now */
+export const driven = (S, b) => !!b.by && !!S.turn && S.b.some((w) => w.id === b.by && !(w.work > 0));
+
+/* how much of everyone's tools the Midlands can keep mended. Hands with no bench to stand at are not much use */
 const mending = (S) => {
   const h = S.hands;
-  return clamp(
-    (h[1] * (live(S, "forge").length ? 2.8 : 1.5) * (S.turn ? 1 : 0.6) * S.m.k) / Math.max(1, h[0] + h[1] + h[2]),
-    0,
-    1,
-  );
+  let left = h[1],
+    done = 0;
+  for (const b of [...live(S, "forge"), ...live(S, "works")]) {
+    const n = Math.min(left, B[b.k].jobs);
+    left -= n;
+    done += n * (b.k === "forge" ? (driven(S, b) ? 4.4 : 1.2) : driven(S, b) ? 2.8 : 1.5) * (b.near ?? 1);
+  }
+  S.idle = left;
+  return clamp(((done + left * 0.45) * S.m.k) / Math.max(1, h[0] + h[1] + h[2]), 0, 1);
 };
 
 /* the share of a day left after the walk there and back */

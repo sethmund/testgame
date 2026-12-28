@@ -6,7 +6,9 @@ import { NM } from "../data/levels.js";
 import { isOpen } from "../data/opening.js";
 import { badHere } from "../draw/frame.js";
 import { ICON, portrait, url } from "../draw/looks.js";
+import { room } from "../sim/building.js";
 import { CAL, now, year } from "../sim/calendar.js";
+import { ready } from "../sim/ideas.js";
 import { cap } from "../sim/util.js";
 import {
   bH,
@@ -18,10 +20,12 @@ import {
   ideasH,
   levelH,
   peopleH,
+  pitchH,
   roadH,
   stepsH,
   whoH,
   workH,
+  workedH,
 } from "./panels.js";
 import { $, snap, ui } from "./state.js";
 import { D2, cnt, outlook, seasonN, speaker, tcol } from "./words.js";
@@ -68,7 +72,7 @@ export function hud() {
   if (ui.placing) {
     const no = ui.spot && badHere();
     c.push(
-      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || "Tap somewhere else to move it." : `${B[ui.placing.k].d}`}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
+      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || "Tap somewhere else to move it." : room(ui.S, ui.placing.k, ui.placing.z).length ? "It fits where the ground is green." : ui.placing.k === "wheel" ? "Every good stretch of the river is taken." : B[ui.placing.k].turned ? "No free ground near a wheel with push to spare. Something would have to come down." : "There is no ground left for one. Something would have to come down."}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
     );
   } else if (!ui.sheet) {
     const Q = GOALS[ui.S.ch];
@@ -98,8 +102,15 @@ export function hud() {
       `<div class="box voice"><img alt="" src="${portrait(p)}"><div><b class="f${V.z}">${p.n}</b> <span class="dim">${NM[V.z]}</span><p>${V.text}</p></div><button class="go" data-act="heard">${V.go[2]}</button></div>`,
     );
   }
+  // or an idea, or one that worked
+  const I = ui.S.ideas;
+  if (!V && !ui.sheet && !ui.placing && !ui.S.sit) {
+    if (I.fresh.length) c.unshift(workedH(I.fresh[0]));
+    else if (I.pitch) c.unshift(pitchH(I.pitch));
+  }
   const quiet = ui.tour != null || !ui.S.on;
   set("call", quiet ? "" : c.join(""));
+  const free = [0, 1, 2].filter((z) => (z === 1 || isOpen(ui.S, "levels")) && ready(ui.S, z).length).length;
   const b = (k, t) =>
     isOpen(ui.S, k === "deals" ? "road" : k)
       ? `<button data-act="${k}" aria-pressed="${ui.sheet === k}">${t}</button>`
@@ -109,7 +120,10 @@ export function hud() {
     "acts",
     quiet || ui.placing || (ui.S.sit && !ui.peek)
       ? ""
-      : b("build", "Build") + b("work", "Work") + b("ideas", "Ideas") + b("deals", "Deals"),
+      : b("build", "Build") +
+          b("work", "Work") +
+          b("ideas", free ? `Ideas<i class="dot">${free}</i>` : "Ideas") +
+          b("deals", "Deals"),
   );
   const f = ui.sheet;
   let h = "";

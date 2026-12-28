@@ -1043,3 +1043,70 @@ h1 {
   text-align: left;
   min-height: 44px;
 }
+
+.pitch {
+  padding: 10px 12px 12px;
+  border-color: var(--gold);
+  max-height: 62vh;
+  overflow-y: auto;
+}
+.pitch .tag {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+}
+.pitch h2 {
+  margin: 0 0 6px;
+}
+.pitch button[data-idea],
+.pitch .new {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  margin: 0 0 7px;
+}
+#call .pitch button[data-idea],
+#call .pitch .slim {
+  background: var(--deep);
+  color: var(--ink);
+}
+#call .pitch button[data-idea] {
+  padding: 9px 11px;
+  border-color: var(--gold);
+}
+.pitch img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.pitch small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--dim);
+}
+#call .pitch button[data-idea] small {
+  color: var(--gold);
+}
+#acts button {
+  position: relative;
+}
+.dot {
+  position: absolute;
+  top: -7px;
+  right: -3px;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--gold);
+  color: #1d1a24;
+  font: 700 13px/22px inherit;
+  font-size: 13px;
+  line-height: 22px;
+  font-style: normal;
+  text-align: center;
+}

@@ -4,7 +4,9 @@ import { THE } from "../data/levels.js";
 import { known } from "./ideas.js";
 import {
   BRIDGE,
+  DAM,
   FALL,
+  FALLS,
   H,
   L,
   MARSH,
@@ -15,9 +17,12 @@ import {
   WATER,
   at,
   clay,
+  fast,
+  half,
   hi,
   lake,
   lakeV,
+  riv,
   stone,
   zone,
 } from "./land.js";
@@ -26,10 +31,43 @@ import { live } from "./stores.js";
 import { T, say } from "./trust.js";
 import { and, cap } from "./util.js";
 
+/* a wheel stands on the bank, wherever along it you point */
+export const bankAt = (x, y) => riv(y) + (x < riv(y) ? -1 : 1) * (half(y) + 0.15);
+
+const REACH = 5.2;
+
+/* which works each wheel is turning: the two nearest, oldest wheel first */
+function gearing(S) {
+  for (const b of S.b) if (b.by) b.by = 0;
+  for (const w of live(S, "wheel"))
+    S.b
+      .filter((b) => (B[b.k].turned || b.k === "works") && !b.by && Math.hypot(b.x - w.x, b.y - w.y) < REACH)
+      .sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))
+      .slice(0, 2)
+      .forEach((b) => (b.by = w.id));
+}
+
+const wheelBad = (S, x, y) => {
+  if (y < DAM + 0.5) return "Too steep, too many rocks. It would be matchwood by morning";
+  if (y > FALLS) return "Too lazy. The river hardly bothers to move down here";
+  if (!fast(y)) return "Too close to the falls";
+  if (Math.abs(x - riv(y)) > half(y) + 2.4) return "It has to stand in the river";
+  for (let q = -1; q <= 1; q++) if (at(riv(y), y + q) === BRIDGE) return "Leave the bridge clear";
+  const X = bankAt(x, y);
+  for (const b of S.b)
+    if (
+      b.k === "wheel"
+        ? Math.abs(b.y - y) < 2.9
+        : Math.abs(b.x - X) < B[b.k].s * 0.8 && Math.abs(b.y - y) < B[b.k].s * 0.8
+    )
+      return b.k === "wheel" ? "The other wheel has already taken the push out of it" : "Something is there";
+  return "";
+};
+
 export function bad(S, k, x, y) {
   const d = B[k],
-    r = d.s,
-    t0 = at(x, y);
+    r = d.s;
+  if (k === "wheel") return wheelBad(S, x, y);
   if (x < 1.5 || y < 2.5 || x > W - 1.5 || y > H - 1) return "Off the edge";
   if (d.z != null && zone(x, y) !== d.z) return `Only in ${THE[d.z]}`;
   for (const [a, b] of [
@@ -51,11 +89,14 @@ export function bad(S, k, x, y) {
     if (hi(X, Y) >= 8 || (stone(X, Y) && k !== "terr" && k !== "mine")) return "That is bare rock";
   }
   if (d.clay && !clay(x, y)) return "There is no clay here. It is in the red ground by the marsh";
-  if (d.water) {
-    let ok = 0;
-    for (let i = -3; i <= 3; i++) if (at(x + i, y) === WATER) ok = 1;
-    if (!ok) return "It has to be beside the river";
-  }
+  if (
+    d.turned &&
+    !S.b.some(
+      (w) =>
+        w.k === "wheel" && Math.hypot(w.x - x, w.y - y) < REACH - 0.2 && S.b.filter((b) => b.by === w.id).length < 2,
+    )
+  )
+    return "No wheel near enough with any push to spare";
   for (const b of S.b)
     if (B[b.k].s && Math.abs(b.x - x) < (B[b.k].s + r) * 0.86 && Math.abs(b.y - y) < (B[b.k].s + r) * 0.7)
       return "Something is there";
@@ -83,16 +124,33 @@ export const cant = (S, k, z) => {
   if (k === "dam" && S.cap >= 420) return "The water is up to the walls";
   return !known(S, k)
     ? "Not yet"
-    : d.need && !live(S, d.need).length
-      ? `Needs a ${B[d.need].n.toLowerCase()} first`
-      : S.st[z].t < d.t
-        ? `${cap(THE[z])} have ${S.st[z].t | 0} timber, and it takes ${d.t}`
-        : S.st[z].i < (d.i || 0)
-          ? `${cap(THE[z])} have ${S.st[z].i | 0} iron, and it takes ${d.i}`
-          : "";
+    : d.turned && !S.b.some((b) => b.k === "wheel")
+      ? "Needs a water wheel first"
+      : d.need && !live(S, d.need).length
+        ? `Needs a ${B[d.need].n.toLowerCase()} first`
+        : S.st[z].t < d.t
+          ? `${cap(THE[z])} have ${S.st[z].t | 0} timber, and it takes ${d.t}`
+          : S.st[z].i < (d.i || 0)
+            ? `${cap(THE[z])} have ${S.st[z].i | 0} iron, and it takes ${d.i}`
+            : "";
 };
 
+/* every spot it could go, as [x, y]. Kept until something is built, comes down or goes under */
+let roomFor = "",
+  roomIs = [];
+export function room(S, k, z) {
+  const key = `${k}${z}${S.cap}|${S.b.map((b) => b.id + "." + (b.by || 0)).join()}`;
+  if (key === roomFor) return roomIs;
+  roomFor = key;
+  roomIs = [];
+  for (let y = 3; y < H - 1; y += 0.5)
+    if (k === "wheel") for (const e of [-1, 1]) wheelBad(S, riv(y) + e, y) || roomIs.push([bankAt(riv(y) + e, y), y]);
+    else for (let x = 2; x < W - 1; x += 0.5) if (zone(x, y) === z && !bad(S, k, x, y)) roomIs.push([x, y]);
+  return roomIs;
+}
+
 export function build(S, k, x, y, free) {
+  if (k === "wheel") x = bankAt(x, y);
   const d = B[k],
     z = lvOf(k, x, y);
   if (!free) {
@@ -135,6 +193,7 @@ export function build(S, k, x, y, free) {
     all: 7,
   };
   S.b.push(b);
+  gearing(S);
   // everybody agrees there should be one. Nobody agrees where
   if (k === "pit" && !free) T(S, z, -1.5);
   // whatever was standing there is timber now
@@ -152,6 +211,7 @@ export const raze = (S, id) => {
   S.b.splice(S.b.indexOf(b), 1);
   S.st[b.z].t += Math.floor(B[b.k].t / 2);
   settleHomes(S);
+  gearing(S);
   return true;
 };
 

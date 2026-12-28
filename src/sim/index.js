@@ -6,11 +6,11 @@ import { GOALS } from "../data/goals.js";
 import { IDEAS } from "../data/ideas.js";
 import { G, NM, THE } from "../data/levels.js";
 import { BEL, SK } from "../data/sicknesses.js";
-import { bad, build, cant, lvOf, raze } from "./building.js";
+import { bad, build, cant, lvOf, raze, room } from "./building.js";
 import { CAL, END, YEARS, now, wet, year } from "./calendar.js";
 import { DO, answer, can, walk } from "./choices.js";
 import { newGame, tick } from "./day.js";
-import { cantTry, known, tryIdea, wondering } from "./ideas.js";
+import { cantTry, known, notNow, ready, tryIdea, wondering } from "./ideas.js";
 import {
   BANK,
   BRIDGE,
@@ -49,6 +49,9 @@ import { and, cap, clamp, far } from "./util.js";
 export const CAN = {
   wondering,
   tryIdea,
+  notNow,
+  ready,
+  room,
   cantTry,
   closeSteps,
   known,

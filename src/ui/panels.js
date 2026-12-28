@@ -13,12 +13,13 @@ import { cant, drowns } from "../sim/building.js";
 import { now, wet } from "../sim/calendar.js";
 import { DO, can } from "../sim/choices.js";
 import { cantTry, ideaDays, wondering } from "../sim/ideas.js";
-import { pop, ppl } from "../sim/people.js";
+import { grown, pop, ppl } from "../sim/people.js";
 import { pull } from "../sim/road.js";
 import { beds, heldBack, live, spare } from "../sim/stores.js";
 import { legal, pk } from "../sim/table.js";
 import { belief } from "../sim/trust.js";
 import { and, cap } from "../sim/util.js";
+import { driven } from "../sim/work.js";
 import { goalDays } from "./hud.js";
 import { ui } from "./state.js";
 import { D2, awSay, cnt, price, rg, tags, tcol, tword } from "./words.js";
@@ -217,7 +218,7 @@ export function bH(id) {
   if (b.work > 0) t = "Being built.";
   else if (bd.beds)
     t = `${l.length} of ${bd.beds} beds taken.${b.busy > 0.45 ? " Everyone walks past this door." : ""}${l.some((p) => p.ill && p.ill.up) ? " Somebody is in bed, and it is not morning." : ""}`;
-  else if (bd.water && !ui.S.turn) t = "The wheel has stopped. There is not enough water coming down.";
+  else if (b.k === "wheel" && !ui.S.turn) t = "It has stopped. There is not enough water coming down.";
   else if (b.k === "field") {
     t = wet(ui.S)
       ? `${Math.round(ui.S.crop)} food standing in the fields. It comes in when the rain stops, unless the river takes it.`
@@ -243,6 +244,18 @@ export function bH(id) {
     t += ui.S.jobs.night ? "" : " Emptying it is nobody's job.";
   } else if (b.k === "graves") t = ui.S.dead.length ? `${cap(cnt(ui.S.dead.length))} so far.` : "Nobody yet.";
   else if (b.k === "gate" && ui.S.waiting) t = "There are people waiting.";
+  if (["works", "forge", "saw"].includes(b.k) && !(b.work > 0))
+    t += driven(ui.S, b)
+      ? " The wheel is turning it."
+      : b.by
+        ? " The wheel has stopped. There is not enough water coming down."
+        : b.k === "works"
+          ? " Everything is done by hand."
+          : " Nothing is turning it.";
+  if (b.k === "wheel" && !(b.work > 0)) {
+    const l = ui.S.b.filter((q) => q.by === b.id).map((q) => "the " + B[q.k].n.toLowerCase());
+    t += l.length ? ` It ${ui.S.turn ? "turns" : "would turn"} ${and(l)}.` : " Nothing is near enough for it to turn.";
+  }
   if (b.near && !(b.work > 0))
     t +=
       b.near < 0.6
@@ -320,4 +333,34 @@ export function stepsH(n) {
     shut = S.shutR[n],
     q = S.haul[`${a}${b}`];
   return `<h2>The steps</h2><p>${shut ? `Closed. Nothing on foot goes between ${THE[a]} and ${THE[b]}. Water still does.` : `${q > 1 ? "Worn smooth. The carts hardly slow down." : q > 0.85 ? "A decent track, top and bottom." : q > 0.65 ? "Rough going. Some of every load is lost on the way." : "Hardly a track at all. Half of what they send never gets there."}`}</p><p class="dim">${shut ? "No food, no iron, no visitors, and nothing they were carrying. Both sides like you less every day it lasts." : "Whatever one level has, the other gets it by these."}</p><button data-steps="${n}" style="width:100%">${shut ? "Open them again" : "Close the steps"}</button>`;
+}
+
+/* somebody steps forward. Two at once means there are hands for one */
+export function pitchH(P) {
+  const S = ui.S,
+    l = ppl(S, P.z).filter(grown);
+  return `<div class="box pitch"><p class="tag"><b class="f${P.z}">${NM[P.z]}</b> ${P.ids.length > 1 ? "Two of them want to try something. There are hands for one." : "Somebody has an idea."}</p>${P.ids
+    .map((id) => {
+      const d = IDEAS[id],
+        p = l.length ? l[(id.length * 7 + id.charCodeAt(1)) % l.length] : null;
+      return `<button data-idea="${id}">${p ? `<img alt="" src="${portrait(p)}">` : ""}<span><b>“${d.say}”</b><small>Let ${p ? p.n : "them"} try. ${ideaDays(S, id)} days, ${d.t} timber${d.i ? `, ${d.i} iron` : ""}</small></span></button>`;
+    })
+    .join("")}<button data-act="notnow" class="slim">Not now</button></div>`;
+}
+
+/* it worked. Here is what it is for */
+export function workedH({ id, z }) {
+  const d = IDEAS[id],
+    w = ui.S.ideas.who[id],
+    k = (d.gives || [])[0];
+  return `<div class="box pitch"><p class="tag"><b class="f${z}">${w.n}</b> got it to work.</p><h2>${d.n}</h2>${
+    d.gives
+      ? d.gives
+          .map(
+            (k) =>
+              `<div class="new"><img alt="" src="${url(artOf({ k, id: 1, z }))}"><span><b>${B[k].n}</b><small>${B[k].d}</small></span></div>`,
+          )
+          .join("")
+      : `<p>${d.does}</p>`
+  }<div class="deal"><button data-act="worked" style="background:var(--deep);color:var(--ink)">Good</button>${k ? `<button class="go" data-act="workedb">Go and build</button>` : ""}</div></div>`;
 }

@@ -2,8 +2,10 @@
 import { B } from "../data/buildings.js";
 import { isOpen } from "../data/opening.js";
 import { dirtAt, upstream } from "../draw/river.js";
+import { bankAt } from "../sim/building.js";
 import { wet } from "../sim/calendar.js";
-import { DAM, H, ROCK, W, WATER, alpine, at, lake, lakeV, riv } from "../sim/land.js";
+import { knowsIdea } from "../sim/ideas.js";
+import { DAM, FALLS, H, ROCK, W, WATER, alpine, at, fast, lake, lakeV, riv } from "../sim/land.js";
 import { STEPS } from "../sim/paths.js";
 import { clamp } from "../sim/util.js";
 import { hud } from "./hud.js";
@@ -102,6 +104,7 @@ function tap(px, py) {
       x: Math.round(x * 2) / 2,
       y: Math.round(y * 2) / 2,
     };
+    if (ui.placing.k === "wheel") ui.spot.x = bankAt(ui.spot.x, ui.spot.y);
     return;
   }
   if (ui.sheet) {
@@ -155,7 +158,13 @@ function tap(px, py) {
           ? `${f > 0.5 ? "It stinks" : f > 0.25 ? "Brown" : "A bit cloudy"}. Mostly ${from.why}`
           : f > 0.1
             ? "A bit cloudy"
-            : "Clear",
+            : !knowsIdea(ui.S, "wheel")
+              ? "Clear"
+              : fast(y)
+                ? "Clear, and running hard"
+                : y > FALLS
+                  ? "Clear, and in no hurry"
+                  : "Clear, and all rocks",
       x,
       y,
     );
