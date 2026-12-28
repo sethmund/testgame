@@ -4,7 +4,7 @@ import { IDEAS } from "../data/ideas.js";
 import { beat } from "../data/opening.js";
 import { badHere, frame } from "../draw/frame.js";
 import { paint, scorch } from "../draw/ground.js";
-import { build, cant, raze } from "../sim/building.js";
+import { build, cant, lower, putNear, raze } from "../sim/building.js";
 import { DO, answer, walk } from "../sim/choices.js";
 import { newGame, tick } from "../sim/day.js";
 import { dailyList, lineList } from "../sim/epi.js";
@@ -202,7 +202,11 @@ document.addEventListener("click", (e) => {
       return hud();
     }
     ui.more = 0;
-    if (d.put === "dam") {
+    if (d.put === "gate") {
+      ui.S.st[2].t -= B.gate.t;
+      putNear(ui.S, "gate", 33.9, 74.4);
+      ui.sheet = null;
+    } else if (d.put === "dam") {
       if (build(ui.S, "dam", 0, 0)) {
         ui.sheet = null;
         ui.pondK = "";
@@ -242,11 +246,15 @@ document.addEventListener("click", (e) => {
       keep();
     }
   } else if (d.raze) {
-    if (ui.rip === +d.raze) {
-      raze(ui.S, +d.raze);
+    const id = d.raze === "dam" ? "dam" : +d.raze;
+    if (ui.rip === id) {
+      if (id === "dam") {
+        lower(ui.S);
+        ui.pondK = "";
+      } else raze(ui.S, id);
       ui.rip = 0;
       ui.sheet = null;
-    } else ui.rip = +d.raze;
+    } else ui.rip = id;
   } else if (d.gate) {
     admit(ui.S, +d.gate);
     ui.sheet = null;

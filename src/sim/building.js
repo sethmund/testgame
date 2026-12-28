@@ -26,8 +26,8 @@ import {
   stone,
   zone,
 } from "./land.js";
-import { settleHomes } from "./people.js";
-import { live } from "./stores.js";
+import { pop, settleHomes } from "./people.js";
+import { beds, live } from "./stores.js";
 import { T, say } from "./trust.js";
 import { and, cap } from "./util.js";
 
@@ -57,7 +57,7 @@ const wheelBad = (S, x, y) => {
   for (const b of S.b)
     if (
       b.k === "wheel"
-        ? Math.abs(b.y - y) < 2.9
+        ? Math.hypot(b.x - X, b.y - y) < 4
         : Math.abs(b.x - X) < B[b.k].s * 0.8 && Math.abs(b.y - y) < B[b.k].s * 0.8
     )
       return b.k === "wheel" ? "The other wheel has already taken the push out of it" : "Something is there";
@@ -205,13 +205,68 @@ export function build(S, k, x, y, free) {
   return b;
 }
 
+/* what goes with it, when it is not only timber */
+const LOSES = {
+  graves: (S) => {
+    for (let z = 0; z < 3; z++) T(S, z, S.dead.length ? -9 : 0);
+    if (S.dead.length) say(S, "You had the graves dug over. Nobody has said a word to you since.", "bad");
+  },
+  engine: (S, b) => {
+    const [k, v] = [
+      ["i", 2],
+      ["k", 1.5],
+      ["f", 1.25],
+    ][b.z];
+    S.m[k] /= v;
+    T(S, b.z, -7);
+  },
+  pump: (S) => {
+    S.spring = 0;
+    T(S, 2, -9);
+    T(S, 0, 3);
+  },
+  lord: (S) => {
+    S.tribute = 0;
+    S.st[2].f *= 0.6;
+    T(S, 2, -3);
+    say(S, "The riders took down their post and helped themselves on the way out.", "bad");
+  },
+  wall: (S) => T(S, 2, -3),
+  gate: (S) => {
+    T(S, 2, -3);
+    say(S, "The gate is down. Whoever comes in now, comes in.", "bad");
+  },
+};
+
+/* anything can come down. Whoever lived there squeezes in somewhere else, or sleeps outside */
 export const raze = (S, id) => {
   const b = S.b.find((b) => b.id === id);
-  if (!b || B[b.k].no) return false;
+  if (!b) return false;
+  const full = S.ppl.filter((p) => p.home === id).length;
   S.b.splice(S.b.indexOf(b), 1);
-  S.st[b.z].t += Math.floor(B[b.k].t / 2);
+  S.st[b.z].t += b.work > 0 ? B[b.k].t || 0 : Math.floor((B[b.k].t || 0) / 2);
+  if (b.work > 0) S.st[b.z].i += B[b.k].i || 0;
+  if (LOSES[b.k]) LOSES[b.k](S, b);
   settleHomes(S);
+  if (full) {
+    const out = pop(S, b.z) > beds(S, b.z);
+    T(S, b.z, out ? -4 : -1);
+    if (out) say(S, `${cap(THE[b.z])} have more people than beds now.`, "bad");
+  }
   gearing(S);
+  return true;
+};
+
+/* one course off the wall */
+export const lower = (S) => {
+  if (S.cap < 120) return false;
+  S.cap -= 60;
+  S.dams--;
+  S.R = Math.min(S.R, S.cap);
+  S.st[0].t += B.dam.t / 2;
+  T(S, 0, -4);
+  T(S, 2, 3);
+  say(S, "A course came off the wall. The Lowlands counted that too.");
   return true;
 };
 

@@ -54,7 +54,22 @@ export const soft = (x, y) => {
   );
 };
 
-export const riv = (y) => 37.5 - 0.33 * y + 1.6 * Math.sin(y * 0.16) + 0.6 * Math.sin(y * 0.41 + 1);
+/* It drops out of the Highlands, swings the whole length of the Midlands in two long bends, and goes over the edge at
+   the far end. In the Lowlands it wanders back */
+export const riv = (y) =>
+  37.5 -
+  0.33 * y +
+  1.6 * Math.sin(y * 0.16) +
+  0.6 * Math.sin(y * 0.41 + 1) -
+  5 * smooth(26.8, 30.6, y) -
+  5.2 * smooth(32.6, 36.4, y) +
+  10.2 * smooth(41, 60, y);
+
+/* how far along the river's own line a row is: the bends make it longer than it is tall */
+const lean = (y) => {
+  const d = riv(y + 0.3) - riv(y - 0.3);
+  return Math.hypot(1, d / 0.6);
+};
 
 /* the river comes out of the foot of the mountains here. Above it there is no river */
 export const SPRING = 10.8;
@@ -63,7 +78,7 @@ export const SPRING = 10.8;
 const SHELF = 22;
 const VALLEY = 40;
 
-export const half = (y) =>
+const width = (y) =>
   y < SPRING
     ? 0
     : y < 15
@@ -75,6 +90,9 @@ export const half = (y) =>
           : y < 72
             ? 1.9
             : 1.9 + (y - 72) * 0.3;
+
+/* half the river, measured straight across the page. Where it runs sideways that is a lot more than its width */
+export const half = (y) => width(y) * (y > 25 && y < 42 ? Math.min(3.2, lean(y)) : 1);
 
 /* where the river runs hard enough to push something round, and not so hard that it breaks it */
 export const fast = (y) => y > DAM + 1.6 && y < FALLS - 0.9;
@@ -96,6 +114,13 @@ const starts = (k) => {
 export const DAM = starts(1);
 export const FALLS = starts(2);
 
+/* the middle of the gorge. It takes the bends wider than the river does */
+const gorge = (y) => {
+  let v = 0;
+  for (let q = -3; q <= 3; q++) v += riv(y + q);
+  return v / 7;
+};
+
 /* 1 up in the high mountains, 0 where the rock above the canyon has turned to desert */
 export const alpine = (x, y) => 1 - smooth(21, 35, slope(x, y) + (soft(x * 0.35, y * 0.35) - 0.5) * 6);
 
@@ -114,9 +139,9 @@ const CRAGS = [
 export const lev = (x, y) => {
   const u = slope(x, y),
     k = u < SHELF ? 0 : u < VALLEY ? 1 : 2,
-    d = Math.abs(x - riv(y)),
+    d = Math.abs(x - (k === 1 ? gorge(y) : riv(y))),
     rag = 1.5 * Math.sin(y * 0.28 + (x < riv(y) ? 0 : 2)) + 0.5 * Math.sin(y * 0.8 + x * 0.2),
-    w = (k === 0 ? (x < riv(y) ? 15 : 9) : k === 1 ? 10.6 : 22.5 + (u - VALLEY) * 1.6) + rag;
+    w = (k === 0 ? (x < riv(y) ? 15 : 9) : k === 1 ? (x < gorge(y) ? 8.2 : 16) : 22.5 + (u - VALLEY) * 1.6) + rag;
   if (d > w || (k === 0 && y < 7.4 + 0.9 * Math.sin(x * 0.4) + 0.3 * Math.sin(x * 1.1))) return 4;
   for (const [a, b, p, q] of CRAGS)
     if (((x - a) / p) ** 2 + ((y - b) / q) ** 2 + 0.35 * Math.sin(x * 2.7 + y * 2) < 1) return 3.4 - k;
@@ -221,9 +246,9 @@ export const L = (() => {
           h[I(x, y)] = 2;
         }
     };
-  for (const y of [13, 34, 52, 63, 64]) bridge(y);
+  for (const y of [13, 32, 52, 63, 64]) bridge(y);
   for (const x of [33, 34]) steps(x, 24, 33);
-  for (const x of [17, 18]) steps(x, 34, 45);
+  for (const x of [21, 22]) steps(x, 34, 46);
   for (let x = 0; x < W; x++) if (t[I(x, 71)] === WATER) t[I(x, 71)] = BRIDGE;
   const nearRoad = (i) => [0, 1, -1, W, 2 * W].some((o) => t[i + o] === ROAD);
   for (let y = 2; y < H; y++)
@@ -308,6 +333,23 @@ export const L = (() => {
     junk,
   };
 })();
+
+/* how far each spot is from the water's edge, going the shortest way */
+const SHORE = (() => {
+  const m = new Float32Array(W * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      let v = 99;
+      for (let q = Math.max(SPRING, y - 11); q < y + 12; q += 0.5)
+        v = Math.min(v, Math.hypot(Math.max(0, Math.abs(x + 0.5 - riv(q)) - half(q)), q - y - 0.5));
+      m[y * W + x] = v;
+    }
+  return m;
+})();
+const shore = (x, y) => SHORE[Math.max(0, Math.min(H - 1, y | 0)) * W + Math.max(0, Math.min(W - 1, x | 0))];
+
+/* how much of what is spilled here ends up in the river. Far enough off, the ground drinks it */
+export const runs = (x, y) => Math.max(0, Math.min(1, (5.6 - shore(x, y)) / 3.2));
 
 const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 

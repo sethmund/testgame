@@ -13,7 +13,7 @@ import { cant, drowns } from "../sim/building.js";
 import { now, wet } from "../sim/calendar.js";
 import { DO, can } from "../sim/choices.js";
 import { cantTry, ideaDays, wondering } from "../sim/ideas.js";
-import { silt } from "../sim/land.js";
+import { runs, silt } from "../sim/land.js";
 import { grown, pop, ppl } from "../sim/people.js";
 import { pull } from "../sim/road.js";
 import { beds, heldBack, live, spare } from "../sim/stores.js";
@@ -25,12 +25,49 @@ import { goalDays } from "./hud.js";
 import { ui } from "./state.js";
 import { D2, awSay, cnt, price, rg, tags, tcol, tword } from "./words.js";
 
+/* what pulling it down would mean, once they have tapped it the first time */
+const RIP = {
+  gate: "There would be nobody to turn anyone away, or to look at them first.",
+  graves: "People are in there. Nobody would forgive it quickly.",
+  engine: "It will not go back together.",
+  pump: "The Lowlands would be asking for water again.",
+  lord: "The riders will not leave empty-handed.",
+  wheel: "Whatever it turns will stop.",
+};
+const ripB = (b, l) => {
+  const sure = ui.rip === b.id,
+    back = b.work > 0 ? B[b.k].t || 0 : Math.floor((B[b.k].t || 0) / 2),
+    n = l.length,
+    free = beds(ui.S, b.z) - (B[b.k].beds || 0) >= pop(ui.S, b.z),
+    why = [
+      n
+        ? `${cap(cnt(n))} ${n > 1 ? "people live" : "person lives"} here. ${free ? "There are beds for them." : "There are not enough beds for them."}`
+        : "",
+      RIP[b.k] || "",
+      back ? `You get ${back} timber back.` : "",
+    ].filter(Boolean);
+  return `${sure ? `<p style="margin-top:10px">${why.join(" ")}</p>` : ""}<button data-raze="${b.id}" style="width:100%;margin-top:9px${sure ? ";color:var(--bad)" : ""}">${sure ? "Tap again to pull it down" : "Pull it down"}</button>`;
+};
+
+/* the wall itself */
+export const damH = () => {
+  const S = ui.S,
+    low = S.cap < 120,
+    sure = ui.rip === "dam";
+  return `<h2>The dam</h2><p>It holds ${S.cap}, and there is ${S.R | 0} behind it.${low ? " It is as low as they can make it without letting go of the river." : ""}</p>${low ? "" : `${sure ? `<p>It would hold 60 less, and ${S.R > S.cap - 60 ? "some of the water would go with it" : "nothing would be lost"}. You get ${B.dam.t / 2} timber back.</p>` : ""}<button data-raze="dam" style="width:100%${sure ? ";color:var(--bad)" : ""}">${sure ? "Tap again to take a course off" : "Take a course off"}</button>`}`;
+};
+
 /* first what people are asking for, then everything else, small */
 export function buildH() {
   const S = ui.S,
     z = ui.tab,
     s = S.st[z],
-    can = Object.keys(B).filter((k) => !B[k].no && knows(S, k) && (B[k].z == null || B[k].z === z)),
+    can = Object.keys(B).filter(
+      (k) =>
+        (!B[k].no || (k === "gate" && z === 2 && S.day > 5 && !S.b.some((b) => b.k === "gate"))) &&
+        knows(S, k) &&
+        (B[k].z == null || B[k].z === z),
+    ),
     want = asks(S, z).filter((a) => can.includes(a.k)),
     rest = can.filter((k) => !want.some((a) => a.k === k)).sort((a, b) => (B[a].z == null) - (B[b].z == null)),
     pic = (k) => `<img alt="" src="${url(artOf({ k, id: 1, z }))}">`,
@@ -214,7 +251,7 @@ export function bH(id) {
   const l = ui.S.ppl.filter((p) => p.home === id),
     bd = B[b.k];
   // the gate is where you ask about the road
-  if (b.k === "gate" && isOpen(ui.S, "road")) return ui.S.waiting ? gateH() : roadH();
+  if (b.k === "gate" && isOpen(ui.S, "road")) return (ui.S.waiting ? gateH() : roadH()) + ripB(b, l);
   let t = bd.d;
   if (b.work > 0) t = "Being built.";
   else if (bd.beds)
@@ -266,9 +303,19 @@ export function bH(id) {
         : b.near < 0.85
           ? " It is a fair walk to get here."
           : "";
+  if (b.k === "pit" && !(b.work > 0)) {
+    const f = runs(b.x, b.y);
+    if (b.z)
+      t +=
+        f > 0.6
+          ? " The river is just down the bank."
+          : f > 0
+            ? " It is not far from the river."
+            : " It is a good way from the river. What leaves it goes into the ground.";
+  }
   const went = ui.S.src && Object.entries(ui.S.src).find(([k, e]) => k === "p" + b.id && e.v > 0.01);
   if (went) t += " There is a brown line from here down to the river.";
-  return `<h2>${bd.n}</h2><p>${t}</p>${l.length ? facesOf(l) : ""}${bd.no || l.length ? "" : `<button data-raze="${id}" style="width:100%">${ui.rip === id ? "Tap again to pull it down" : "Pull it down"}</button>`}`;
+  return `<h2>${bd.n}</h2><p>${t}</p>${l.length ? facesOf(l) : ""}${ripB(b, l)}`;
 }
 
 export function gateH() {

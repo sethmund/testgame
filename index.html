@@ -1462,35 +1462,41 @@ const B = {
   gate: {
     n: "The gate",
     s: 1,
+    t: 6,
     no: 1,
     d: "The only way in.",
   },
   graves: {
     n: "Graves",
+    t: 0,
     s: 1.4,
     no: 1,
     d: "",
   },
   engine: {
     n: "The great wheel",
+    t: 0,
     s: 1.1,
     no: 1,
     d: "Somebody made it, once. It still turns.",
   },
   pump: {
     n: "The sweet well",
+    t: 0,
     s: 1.1,
     no: 1,
     d: "Sweet water from under the marsh. It belongs to the Lowlands.",
   },
   wall: {
     n: "The gate wall",
+    t: 12,
     s: 1.4,
     no: 1,
     d: "Forty doors off forty houses that are not there any more.",
   },
   lord: {
     n: "The riders' post",
+    t: 6,
     s: 1.1,
     no: 1,
     d: "Two men, a horse and a ledger.",
@@ -2118,6 +2124,8 @@ function road(S) {
     S.draw = 0;
     come(S, 2 + Math.min(3, (spare(S).reduce((a, b) => a + b) / 4) | 0));
   }
+  // nobody to stop them
+  if (S.waiting && S.day > S.waiting.t + 1 && !S.b.some((b) => b.k === "gate")) admit(S, 2);
   if (S.waiting && S.day > S.waiting.t + 24) {
     say(S, "The people at the gate walked back into the sand.");
     S.waiting = null;
@@ -2341,7 +2349,7 @@ function beat(S) {
 // Trying things. Each level can work on one idea at a time.
 
 /* what everybody already knew how to build */
-const OLD = ["home", "shed", "field", "pit", "mine", "works"];
+const OLD = ["home", "shed", "field", "pit", "mine", "works", "gate"];
 
 const knowsIdea = (S, id) => S.ideas.done.includes(id);
 
@@ -2497,7 +2505,22 @@ const soft = (x, y) => {
   );
 };
 
-const riv = (y) => 37.5 - 0.33 * y + 1.6 * Math.sin(y * 0.16) + 0.6 * Math.sin(y * 0.41 + 1);
+/* It drops out of the Highlands, swings the whole length of the Midlands in two long bends, and goes over the edge at
+   the far end. In the Lowlands it wanders back */
+const riv = (y) =>
+  37.5 -
+  0.33 * y +
+  1.6 * Math.sin(y * 0.16) +
+  0.6 * Math.sin(y * 0.41 + 1) -
+  5 * smooth(26.8, 30.6, y) -
+  5.2 * smooth(32.6, 36.4, y) +
+  10.2 * smooth(41, 60, y);
+
+/* how far along the river's own line a row is: the bends make it longer than it is tall */
+const lean = (y) => {
+  const d = riv(y + 0.3) - riv(y - 0.3);
+  return Math.hypot(1, d / 0.6);
+};
 
 /* the river comes out of the foot of the mountains here. Above it there is no river */
 const SPRING = 10.8;
@@ -2506,7 +2529,7 @@ const SPRING = 10.8;
 const SHELF = 22;
 const VALLEY = 40;
 
-const half = (y) =>
+const width = (y) =>
   y < SPRING
     ? 0
     : y < 15
@@ -2518,6 +2541,9 @@ const half = (y) =>
           : y < 72
             ? 1.9
             : 1.9 + (y - 72) * 0.3;
+
+/* half the river, measured straight across the page. Where it runs sideways that is a lot more than its width */
+const half = (y) => width(y) * (y > 25 && y < 42 ? Math.min(3.2, lean(y)) : 1);
 
 /* where the river runs hard enough to push something round, and not so hard that it breaks it */
 const fast = (y) => y > DAM + 1.6 && y < FALLS - 0.9;
@@ -2539,6 +2565,13 @@ const starts = (k) => {
 const DAM = starts(1);
 const FALLS = starts(2);
 
+/* the middle of the gorge. It takes the bends wider than the river does */
+const gorge = (y) => {
+  let v = 0;
+  for (let q = -3; q <= 3; q++) v += riv(y + q);
+  return v / 7;
+};
+
 /* 1 up in the high mountains, 0 where the rock above the canyon has turned to desert */
 const alpine = (x, y) => 1 - smooth(21, 35, slope(x, y) + (soft(x * 0.35, y * 0.35) - 0.5) * 6);
 
@@ -2557,9 +2590,9 @@ const CRAGS = [
 const lev = (x, y) => {
   const u = slope(x, y),
     k = u < SHELF ? 0 : u < VALLEY ? 1 : 2,
-    d = Math.abs(x - riv(y)),
+    d = Math.abs(x - (k === 1 ? gorge(y) : riv(y))),
     rag = 1.5 * Math.sin(y * 0.28 + (x < riv(y) ? 0 : 2)) + 0.5 * Math.sin(y * 0.8 + x * 0.2),
-    w = (k === 0 ? (x < riv(y) ? 15 : 9) : k === 1 ? 10.6 : 22.5 + (u - VALLEY) * 1.6) + rag;
+    w = (k === 0 ? (x < riv(y) ? 15 : 9) : k === 1 ? (x < gorge(y) ? 8.2 : 16) : 22.5 + (u - VALLEY) * 1.6) + rag;
   if (d > w || (k === 0 && y < 7.4 + 0.9 * Math.sin(x * 0.4) + 0.3 * Math.sin(x * 1.1))) return 4;
   for (const [a, b, p, q] of CRAGS)
     if (((x - a) / p) ** 2 + ((y - b) / q) ** 2 + 0.35 * Math.sin(x * 2.7 + y * 2) < 1) return 3.4 - k;
@@ -2664,9 +2697,9 @@ const L = (() => {
           h[I(x, y)] = 2;
         }
     };
-  for (const y of [13, 34, 52, 63, 64]) bridge(y);
+  for (const y of [13, 32, 52, 63, 64]) bridge(y);
   for (const x of [33, 34]) steps(x, 24, 33);
-  for (const x of [17, 18]) steps(x, 34, 45);
+  for (const x of [21, 22]) steps(x, 34, 46);
   for (let x = 0; x < W; x++) if (t[I(x, 71)] === WATER) t[I(x, 71)] = BRIDGE;
   const nearRoad = (i) => [0, 1, -1, W, 2 * W].some((o) => t[i + o] === ROAD);
   for (let y = 2; y < H; y++)
@@ -2752,6 +2785,23 @@ const L = (() => {
   };
 })();
 
+/* how far each spot is from the water's edge, going the shortest way */
+const SHORE = (() => {
+  const m = new Float32Array(W * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      let v = 99;
+      for (let q = Math.max(SPRING, y - 11); q < y + 12; q += 0.5)
+        v = Math.min(v, Math.hypot(Math.max(0, Math.abs(x + 0.5 - riv(q)) - half(q)), q - y - 0.5));
+      m[y * W + x] = v;
+    }
+  return m;
+})();
+const shore = (x, y) => SHORE[Math.max(0, Math.min(H - 1, y | 0)) * W + Math.max(0, Math.min(W - 1, x | 0))];
+
+/* how much of what is spilled here ends up in the river. Far enough off, the ground drinks it */
+const runs = (x, y) => Math.max(0, Math.min(1, (5.6 - shore(x, y)) / 3.2));
+
 const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 
 const at = (x, y) => (inside(x | 0, y | 0) ? L.t[(y | 0) * W + (x | 0)] : ROCK);
@@ -2801,7 +2851,7 @@ const wheelBad = (S, x, y) => {
   for (const b of S.b)
     if (
       b.k === "wheel"
-        ? Math.abs(b.y - y) < 2.9
+        ? Math.hypot(b.x - X, b.y - y) < 4
         : Math.abs(b.x - X) < B[b.k].s * 0.8 && Math.abs(b.y - y) < B[b.k].s * 0.8
     )
       return b.k === "wheel" ? "The other wheel has already taken the push out of it" : "Something is there";
@@ -2949,13 +2999,68 @@ function build(S, k, x, y, free) {
   return b;
 }
 
+/* what goes with it, when it is not only timber */
+const LOSES = {
+  graves: (S) => {
+    for (let z = 0; z < 3; z++) T(S, z, S.dead.length ? -9 : 0);
+    if (S.dead.length) say(S, "You had the graves dug over. Nobody has said a word to you since.", "bad");
+  },
+  engine: (S, b) => {
+    const [k, v] = [
+      ["i", 2],
+      ["k", 1.5],
+      ["f", 1.25],
+    ][b.z];
+    S.m[k] /= v;
+    T(S, b.z, -7);
+  },
+  pump: (S) => {
+    S.spring = 0;
+    T(S, 2, -9);
+    T(S, 0, 3);
+  },
+  lord: (S) => {
+    S.tribute = 0;
+    S.st[2].f *= 0.6;
+    T(S, 2, -3);
+    say(S, "The riders took down their post and helped themselves on the way out.", "bad");
+  },
+  wall: (S) => T(S, 2, -3),
+  gate: (S) => {
+    T(S, 2, -3);
+    say(S, "The gate is down. Whoever comes in now, comes in.", "bad");
+  },
+};
+
+/* anything can come down. Whoever lived there squeezes in somewhere else, or sleeps outside */
 const raze = (S, id) => {
   const b = S.b.find((b) => b.id === id);
-  if (!b || B[b.k].no) return false;
+  if (!b) return false;
+  const full = S.ppl.filter((p) => p.home === id).length;
   S.b.splice(S.b.indexOf(b), 1);
-  S.st[b.z].t += Math.floor(B[b.k].t / 2);
+  S.st[b.z].t += b.work > 0 ? B[b.k].t || 0 : Math.floor((B[b.k].t || 0) / 2);
+  if (b.work > 0) S.st[b.z].i += B[b.k].i || 0;
+  if (LOSES[b.k]) LOSES[b.k](S, b);
   settleHomes(S);
+  if (full) {
+    const out = pop(S, b.z) > beds(S, b.z);
+    T(S, b.z, out ? -4 : -1);
+    if (out) say(S, `${cap(THE[b.z])} have more people than beds now.`, "bad");
+  }
   gearing(S);
+  return true;
+};
+
+/* one course off the wall */
+const lower = (S) => {
+  if (S.cap < 120) return false;
+  S.cap -= 60;
+  S.dams--;
+  S.R = Math.min(S.R, S.cap);
+  S.st[0].t += B.dam.t / 2;
+  T(S, 0, -4);
+  T(S, 2, 3);
+  say(S, "A course came off the wall. The Lowlands counted that too.");
   return true;
 };
 
@@ -3487,7 +3592,7 @@ const ui = {
 
 const $ = (id) => document.getElementById(id);
 
-const KEY = "foulground-1";
+const KEY = "foulground-2";
 
 const cv = $("view");
 
@@ -4849,7 +4954,7 @@ const REQ = {
           m: {
             k: 1.5,
           },
-          at: ["engine", 33, 32],
+          at: ["engine", 28, 33],
         },
       ],
       [
@@ -5716,17 +5821,20 @@ function filth(S, clean, wet, seasonDay) {
   S.src = S.src || {};
   for (const k in S.src) if ((S.src[k].v *= 0.88) < 0.0008) delete S.src[k];
   const into = (id, x, y, v, why) => {
-    if (v <= 0) return;
+    if (v <= 0.00002) return;
     river += v;
     const e = S.src[id] || (S.src[id] = { x, y, v: 0, why });
     e.v += v;
   };
-  const middle = (z) => {
-    const l = S.b.filter((b) => b.z === z && B[b.k].beds);
-    return l.length
-      ? l.reduce((a, b) => (Math.abs(b.x - riv(b.y)) < Math.abs(a.x - riv(a.y)) ? b : a))
-      : { x: 25, y: 34 };
+  // the streets drain the way the ground does: only the doors near the water run down to it
+  const doors = (z) => {
+    const l = S.b.filter((b) => b.z === z && B[b.k].beds && !(b.work > 0));
+    if (!l.length) return { x: 25, y: 34, f: 0 };
+    const f = l.map((b) => runs(b.x, b.y)),
+      m = f.indexOf(Math.max(...f));
+    return { x: l[m].x, y: l[m].y, f: f.reduce((a, b) => a + b, 0) / l.length };
   };
+  const yards = [0, 1, 2].map(doors);
   const lidded = knowsIdea(S, "lid") ? 0.5 : 1;
 
   S.pitDays = S.pitDays || { all: 0, full: 0, by: [0, 0, 0] };
@@ -5742,13 +5850,15 @@ function filth(S, clean, wet, seasonDay) {
     for (const b of open) b.fill = (b.fill || 0) + caught / open.length / FULL;
     let spill = 0;
     for (const b of pits) {
+      const f = runs(b.x, b.y);
       if (work) {
         const v = Math.min(b.fill || 0, 0.035 * work);
         b.fill -= v;
         // out of the hole is not gone. It is somewhere else
         if (carted) S.soil = Math.min(1, S.soil + v * 0.05);
-        else if (z === 1 && !keep) into("p" + b.id, b.x, b.y, v * 0.35, "what they tip out of a pit in the Midlands");
-        else if (z === 2) into("p" + b.id, b.x, b.y, v * 0.12, "what they tip out of a pit in the Lowlands");
+        else if (z === 1 && !keep)
+          into("p" + b.id, b.x, b.y, v * 0.45 * f, "what they tip out of a pit in the Midlands");
+        else if (z === 2) into("p" + b.id, b.x, b.y, v * 0.16 * f, "what they tip out of a pit in the Lowlands");
       }
       S.pitDays.all++;
       if (b.fill >= 1) {
@@ -5771,7 +5881,7 @@ function filth(S, clean, wet, seasonDay) {
         const v = b.fill * 0.09 * lidded;
         b.fill -= v;
         spill += v;
-        if (z) into("p" + b.id, b.x, b.y, v * (z === 1 ? 0.5 : 0.25), `a full pit in ${THE[z]}`);
+        if (z) into("p" + b.id, b.x, b.y, v * (z === 1 ? 0.65 : 0.33) * f, `a full pit in ${THE[z]}`);
       }
       // and the ground is not a wall
       if (z === 2 && b.fill > 0.35)
@@ -5812,18 +5922,18 @@ function filth(S, clean, wet, seasonDay) {
     const wash = S.muck[1] * 0.3;
     if (!keep) {
       S.muck[1] -= wash;
-      const m = middle(1);
-      into("m", m.x, m.y, wash * 1.15, "the Midlands' streets");
+      const m = yards[1];
+      into("m", m.x, m.y, wash * 1.5 * m.f, "the Midlands' streets");
     }
     S.muck[2] *= 0.93;
-    const l = middle(2);
-    into("l", l.x, l.y, S.muck[2] * 0.05, "the Lowlands' own yards");
+    const l = yards[2];
+    into("l", l.x, l.y, S.muck[2] * 0.09 * l.f, "the Lowlands' own yards");
   }
   const dr = live(S, "drain")[0];
   if (wet && dr) into("d", dr.x, dr.y, (keep ? 0.004 : 0.016) * Math.min(1, P[1] / 20), "the Midlands' drains");
   if (wet && !keep) {
-    const m = middle(1);
-    into("m", m.x, m.y, P[1] * 0.00035, "the Midlands' streets");
+    const m = yards[1];
+    into("m", m.x, m.y, P[1] * 0.0005 * m.f, "the Midlands' streets");
   }
   S.foul[2] = clamp(
     S.foul[2] +
@@ -5835,8 +5945,12 @@ function filth(S, clean, wet, seasonDay) {
     0,
     1,
   );
-  S.foul[1] = clamp(S.foul[1] + S.muck[1] * 0.022 - (wet ? 0.025 : 0.012), 0, 1);
-  S.foul[0] = clamp(S.muck[0] * 0.15, 0, 1);
+  S.foul[1] = clamp(S.foul[1] + S.muck[1] * (0.01 + 0.016 * yards[1].f) - (wet ? 0.025 : 0.012), 0, 1);
+  // up there it is the reservoir, and only what stands over the edge of it gets in
+  const v = lakeV(S.cap),
+    over = (b) => [0, 1, 2, 3].some((q) => lake(b.x - q, b.y, v) || lake(b.x + q, b.y, v) || lake(b.x, b.y + q, v)),
+    up = S.b.filter((b) => b.z === 0 && (B[b.k].beds || b.k === "pit"));
+  S.foul[0] = clamp(up.length ? (S.muck[0] * 0.3 * up.filter(over).length) / up.length : 0, 0, 1);
 }
 
 /* sim/gnats.js */
@@ -6672,7 +6786,7 @@ function start(seed) {
   };
   P("gate", 33.9, 74.4);
   P("home", 34, 18);
-  P("home", 29.4, 37);
+  P("home", 27, 35);
   P("home", 25, 57);
   P("home", 27, 48);
   P("field", 30, 56);
@@ -6934,6 +7048,8 @@ const CAN = {
   notNow,
   ready,
   room,
+  runs,
+  lower,
   silt,
   report,
   lineList,
@@ -8526,12 +8642,49 @@ const tags = (t) =>
 /* ui/panels.js */
 // Every panel that slides up.
 
+/* what pulling it down would mean, once they have tapped it the first time */
+const RIP = {
+  gate: "There would be nobody to turn anyone away, or to look at them first.",
+  graves: "People are in there. Nobody would forgive it quickly.",
+  engine: "It will not go back together.",
+  pump: "The Lowlands would be asking for water again.",
+  lord: "The riders will not leave empty-handed.",
+  wheel: "Whatever it turns will stop.",
+};
+const ripB = (b, l) => {
+  const sure = ui.rip === b.id,
+    back = b.work > 0 ? B[b.k].t || 0 : Math.floor((B[b.k].t || 0) / 2),
+    n = l.length,
+    free = beds(ui.S, b.z) - (B[b.k].beds || 0) >= pop(ui.S, b.z),
+    why = [
+      n
+        ? `${cap(cnt(n))} ${n > 1 ? "people live" : "person lives"} here. ${free ? "There are beds for them." : "There are not enough beds for them."}`
+        : "",
+      RIP[b.k] || "",
+      back ? `You get ${back} timber back.` : "",
+    ].filter(Boolean);
+  return `${sure ? `<p style="margin-top:10px">${why.join(" ")}</p>` : ""}<button data-raze="${b.id}" style="width:100%;margin-top:9px${sure ? ";color:var(--bad)" : ""}">${sure ? "Tap again to pull it down" : "Pull it down"}</button>`;
+};
+
+/* the wall itself */
+const damH = () => {
+  const S = ui.S,
+    low = S.cap < 120,
+    sure = ui.rip === "dam";
+  return `<h2>The dam</h2><p>It holds ${S.cap}, and there is ${S.R | 0} behind it.${low ? " It is as low as they can make it without letting go of the river." : ""}</p>${low ? "" : `${sure ? `<p>It would hold 60 less, and ${S.R > S.cap - 60 ? "some of the water would go with it" : "nothing would be lost"}. You get ${B.dam.t / 2} timber back.</p>` : ""}<button data-raze="dam" style="width:100%${sure ? ";color:var(--bad)" : ""}">${sure ? "Tap again to take a course off" : "Take a course off"}</button>`}`;
+};
+
 /* first what people are asking for, then everything else, small */
 function buildH() {
   const S = ui.S,
     z = ui.tab,
     s = S.st[z],
-    can = Object.keys(B).filter((k) => !B[k].no && knows(S, k) && (B[k].z == null || B[k].z === z)),
+    can = Object.keys(B).filter(
+      (k) =>
+        (!B[k].no || (k === "gate" && z === 2 && S.day > 5 && !S.b.some((b) => b.k === "gate"))) &&
+        knows(S, k) &&
+        (B[k].z == null || B[k].z === z),
+    ),
     want = asks(S, z).filter((a) => can.includes(a.k)),
     rest = can.filter((k) => !want.some((a) => a.k === k)).sort((a, b) => (B[a].z == null) - (B[b].z == null)),
     pic = (k) => `<img alt="" src="${url(artOf({ k, id: 1, z }))}">`,
@@ -8715,7 +8868,7 @@ function bH(id) {
   const l = ui.S.ppl.filter((p) => p.home === id),
     bd = B[b.k];
   // the gate is where you ask about the road
-  if (b.k === "gate" && isOpen(ui.S, "road")) return ui.S.waiting ? gateH() : roadH();
+  if (b.k === "gate" && isOpen(ui.S, "road")) return (ui.S.waiting ? gateH() : roadH()) + ripB(b, l);
   let t = bd.d;
   if (b.work > 0) t = "Being built.";
   else if (bd.beds)
@@ -8767,9 +8920,19 @@ function bH(id) {
         : b.near < 0.85
           ? " It is a fair walk to get here."
           : "";
+  if (b.k === "pit" && !(b.work > 0)) {
+    const f = runs(b.x, b.y);
+    if (b.z)
+      t +=
+        f > 0.6
+          ? " The river is just down the bank."
+          : f > 0
+            ? " It is not far from the river."
+            : " It is a good way from the river. What leaves it goes into the ground.";
+  }
   const went = ui.S.src && Object.entries(ui.S.src).find(([k, e]) => k === "p" + b.id && e.v > 0.01);
   if (went) t += " There is a brown line from here down to the river.";
-  return `<h2>${bd.n}</h2><p>${t}</p>${l.length ? facesOf(l) : ""}${bd.no || l.length ? "" : `<button data-raze="${id}" style="width:100%">${ui.rip === id ? "Tap again to pull it down" : "Pull it down"}</button>`}`;
+  return `<h2>${bd.n}</h2><p>${t}</p>${l.length ? facesOf(l) : ""}${ripB(b, l)}`;
 }
 
 function gateH() {
@@ -8978,6 +9141,7 @@ function hud() {
   else if (f === "road") h = roadH();
   else if (f === "people") h = peopleH();
   else if (f === "gate") h = gateH();
+  else if (f === "dam") h = damH();
   else if (f === "story")
     h = `<h2>Story so far</h2><ul class="log">${ui.S.log
       .slice(0, 45)
@@ -9093,7 +9257,14 @@ function tap(px, py) {
       x: Math.round(x * 2) / 2,
       y: Math.round(y * 2) / 2,
     };
-    if (ui.placing.k === "wheel") ui.spot.x = bankAt(ui.spot.x, ui.spot.y);
+    if (ui.placing.k === "wheel") {
+      // the nearest bit of bank it could stand on
+      const m = room(ui.S, "wheel", 1)
+        .map(([X, Y]) => [Math.hypot(X - x, Y - y), X, Y])
+        .sort((a, b) => a[0] - b[0])[0];
+      if (m && m[0] < 3) ui.spot = { x: m[1], y: m[2] };
+      else ui.spot.x = bankAt(ui.spot.x, ui.spot.y);
+    }
     return;
   }
   if (ui.sheet) {
@@ -9128,6 +9299,7 @@ function tap(px, py) {
     ui.sheet = {
       b: b.id,
     };
+  else if (isOpen(ui.S, "levels") && Math.abs(x - riv(DAM)) < 4.6 && Math.abs(y - DAM + 0.5) < 2.2) ui.sheet = "dam";
   else if (lake(x, y, lakeV(ui.S.cap))) mark(`Reservoir: ${ui.S.R | 0} of ${ui.S.cap}`, x, y);
   else if (at(x, y) === ROCK)
     mark(
@@ -9173,7 +9345,7 @@ const keep = () => {
 const look = (z) => {
   [ui.cam.x, ui.cam.y] = [
     [32, 17],
-    [25, 33],
+    [23, 33],
     [20, 56],
   ][z];
   keep();
@@ -10096,7 +10268,11 @@ document.addEventListener("click", (e) => {
       return hud();
     }
     ui.more = 0;
-    if (d.put === "dam") {
+    if (d.put === "gate") {
+      ui.S.st[2].t -= B.gate.t;
+      putNear(ui.S, "gate", 33.9, 74.4);
+      ui.sheet = null;
+    } else if (d.put === "dam") {
       if (build(ui.S, "dam", 0, 0)) {
         ui.sheet = null;
         ui.pondK = "";
@@ -10136,11 +10312,15 @@ document.addEventListener("click", (e) => {
       keep();
     }
   } else if (d.raze) {
-    if (ui.rip === +d.raze) {
-      raze(ui.S, +d.raze);
+    const id = d.raze === "dam" ? "dam" : +d.raze;
+    if (ui.rip === id) {
+      if (id === "dam") {
+        lower(ui.S);
+        ui.pondK = "";
+      } else raze(ui.S, id);
       ui.rip = 0;
       ui.sheet = null;
-    } else ui.rip = +d.raze;
+    } else ui.rip = id;
   } else if (d.gate) {
     admit(ui.S, +d.gate);
     ui.sheet = null;

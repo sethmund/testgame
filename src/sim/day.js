@@ -155,7 +155,7 @@ function start(seed) {
   };
   P("gate", 33.9, 74.4);
   P("home", 34, 18);
-  P("home", 29.4, 37);
+  P("home", 27, 35);
   P("home", 25, 57);
   P("home", 27, 48);
   P("field", 30, 56);
