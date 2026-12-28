@@ -93,7 +93,7 @@ export const SK = {
     days: 18,
     weak: 1,
     sign: "shook every third night",
-    how: "Gnats, off whatever water the flood left standing.",
+    how: "Gnats, up from the marsh and off whatever water the flood left standing.",
     bel: 2,
   },
   lodger: {

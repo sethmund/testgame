@@ -20,6 +20,7 @@ import {
   lake,
   lakeV,
   riv,
+  silt,
   stone,
   zone,
 } from "../sim/land.js";
@@ -136,6 +137,7 @@ export function paint() {
       else if (k === 0 && Y < 17 && soft(X * 0.8 + 3, Y * 0.8) + n * 0.12 > 0.62 + (Y - 11) * 0.05)
         col = ["#e6ecf1", "#f3f6fa", "#cfd9e3"][pick];
       else if (clay(X, Y)) col = ["#a8765a", "#b48266", "#97674d"][pick];
+      else if (k === 2 && silt(X, Y)) col = n < 0.1 ? "#5f6b34" : ["#6f8a3c", "#789443", "#667f36"][pick];
       else if (k === 1 && m > 0.7) col = ["#7c8556", "#87905f", "#717a4d"][pick];
       else if (k === 0 && stone(X, Y)) col = ["#87838a", "#938f95", "#7a767d"][pick];
       else col = LAND[k].g[pick];

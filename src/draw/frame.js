@@ -9,13 +9,66 @@ import { LOOKS, artOf, homeArt } from "./looks.js";
 import { ART, INK, person } from "./pixels.js";
 import { bridges, flooded, river } from "./river.js";
 import { roads } from "./roads.js";
-import { bad } from "../sim/building.js";
+import { bad, room } from "../sim/building.js";
 import { now } from "../sim/calendar.js";
-import { DAM, H, L, SPRING, W, clay, hi, lake, lakeV, riv, zone } from "../sim/land.js";
+import { front, thick } from "../sim/gnats.js";
+import { DAM, H, L, SPRING, W, hash, hi, lake, lakeV, riv, silt, zone } from "../sim/land.js";
 import { STEPS } from "../sim/paths.js";
 import { live } from "../sim/stores.js";
 import { clamp } from "../sim/util.js";
+import { driven } from "../sim/work.js";
 import { g, ui } from "../ui/state.js";
+
+const SOOT = ["works", "saw", "kiln", "forge"];
+
+/* where the smoke comes out: across, up, how thick */
+const STACK = { works: [1.45, 2.1, 0.8], kiln: [-0.9, 2.2, 1], forge: [-1.25, 2.7, 1.3] };
+
+function smoke(b, ms) {
+  const [dx, dy, q] = STACK[b.k],
+    z = ui.cam.z;
+  for (let i = 0; i < 5; i++) {
+    const t = (ms / 3600 + i / 5 + b.id * 0.13) % 1,
+      s = (0.28 + t * 0.75) * q * z;
+    g.fillStyle = `rgba(${70 + t * 50},${64 + t * 50},${72 + t * 48},${0.55 * (1 - t)})`;
+    g.fillRect(
+      Math.round(sx(b.x + dx + t * 1.5 + Math.sin(t * 6 + i) * 0.15) - s / 2),
+      Math.round(sy(b.y - dy - t * 2.6) - s / 2),
+      s,
+      s * 0.8,
+    );
+  }
+}
+
+/* where the thing you are holding could go */
+let roomKey = null,
+  roomPic = null;
+function where() {
+  const l = room(ui.S, ui.placing.k, ui.placing.z);
+  if (l !== roomKey) {
+    roomKey = l;
+    roomPic = document.createElement("canvas");
+    roomPic.width = W * 2;
+    roomPic.height = H * 2;
+    const c = roomPic.getContext("2d");
+    for (const [x, y] of l) {
+      c.fillStyle = ui.placing.k === "field" && silt(x, y) ? "#ffd45e" : "#c8f08a";
+      c.fillRect(Math.round(x * 2), Math.round(y * 2), 1, 1);
+    }
+  }
+  const z = ui.cam.z;
+  if (ui.placing.k === "wheel") {
+    for (const [x, y] of l) {
+      g.fillStyle = "#c8f08a";
+      g.globalAlpha = 0.55 + 0.25 * Math.sin(performance.now() / 260);
+      g.fillRect(sx(x) - z * 0.22, sy(y), z * 0.44, z * 0.5 + 1);
+    }
+  } else {
+    g.globalAlpha = 0.36 + 0.1 * Math.sin(performance.now() / 260);
+    g.drawImage(roomPic, sx(0) - z * 0.25, sy(0) - z * 0.25, W * z, H * z);
+  }
+  g.globalAlpha = 1;
+}
 
 function workBar(b) {
   const X = sx(b.x),
@@ -131,6 +184,35 @@ export function frame() {
       }
     }
   });
+  // black ground round the works, and the shafts that turn them
+  for (const b of ui.S.b) {
+    if (!SOOT.includes(b.k) || b.y < y0 - 5 || b.y > y1 + 5) continue;
+    for (const [q, al] of [
+      [1.35, 0.16],
+      [1.12, 0.22],
+    ]) {
+      g.fillStyle = `rgba(34,27,30,${al})`;
+      g.beginPath();
+      g.ellipse(sx(b.x), sy(b.y + 0.25), B[b.k].s * q * z, B[b.k].s * 0.78 * q * z, 0, 0, 7);
+      g.fill();
+    }
+    const m = b.by && ui.S.b.find((q) => q.id === b.by);
+    if (!m || b.work > 0 || m.work > 0) continue;
+    const X0 = sx(m.x),
+      Y0 = sy(m.y - 0.1),
+      X1 = sx(b.x),
+      Y1 = sy(b.y + 0.2),
+      n = Math.ceil(Math.hypot(X1 - X0, Y1 - Y0) / (3 * k)),
+      roll = ui.S.turn ? Math.floor(ms / 90) : 0;
+    for (const [c, t, o] of [
+      [INK, 6, -3],
+      ["#8a5e3f", 4, -2],
+    ])
+      for (let i = 0; i <= n; i++) {
+        g.fillStyle = t === 4 && (i + roll) % 5 === 0 ? "#d9a870" : c;
+        g.fillRect(X0 + ((X1 - X0) * i) / n + o * k, Y0 + ((Y1 - Y0) * i) / n + o * k, t * k, t * k);
+      }
+  }
   const D = [];
   for (const b of ui.S.b) {
     if (b.y < y0 - 4 || b.y > y1 + 4) continue;
@@ -186,6 +268,7 @@ export function frame() {
         }
         const ill = hm && ui.S.ppl.some((p) => p.home === b.id && p.ill && p.ill.up);
         put(b.k === "home" ? homeArt(b, 0, ill) : LOOKS[b.k](), b.x, b.y + 0.8, 1);
+        if (STACK[b.k] && (b.k !== "forge" || driven(ui.S, b))) smoke(b, ms);
         if (ill && b.k !== "home") {
           g.fillStyle = "#c8553d";
           g.fillRect(sx(b.x) - 3 * k, sy(b.y - 0.2), 6 * k, 7 * k);
@@ -270,6 +353,26 @@ export function frame() {
   }
   D.sort((a, b) => a[0] - b[0]);
   for (const d of D) d[1]();
+  // gnats, as far up as they have come
+  if (y1 > front(ui.S)) {
+    const G = ui.S.gnat || 0;
+    for (let i = 0; i < 70; i++) {
+      const Y = 46 + hash(i, 41) * 33,
+        X = riv(Y) + (hash(i, 43) - 0.5) * 24;
+      if (Y < y0 || Y > y1 || hash(i, 47) > thick(ui.S, X, Y) * (0.4 + G)) continue;
+      const a = Math.sin(ms / 1900 + i) * 0.7,
+        q = Math.max(2, k * 1.7);
+      for (let j = 0; j < 13; j++) {
+        g.fillStyle = j % 3 ? "#2a2430" : "#e8dfc6";
+        g.fillRect(
+          sx(X + a + Math.sin(ms / 190 + i * 3 + j * 2.1) * 0.55),
+          sy(Y + Math.cos(ms / 150 + j * 3 + i) * 0.4 - 0.5),
+          q,
+          q,
+        );
+      }
+    }
+  }
   if (w) {
     const f = Math.min(1, C.d / 2, C.left / 3),
       st = ui.S.flood > ui.S.day + 5;
@@ -301,11 +404,7 @@ export function frame() {
     g.fillStyle = G;
     g.fillRect(sx(b.x) - q, Y - q, q * 2, q * 2);
   }
-  if (ui.placing && B[ui.placing.k].clay) {
-    g.fillStyle = `rgba(255,214,120,${0.25 + 0.15 * Math.sin(ms / 260)})`;
-    for (let y = 60; y < 78; y += 0.5)
-      for (let x = 2; x < 34; x += 0.5) if (clay(x, y)) g.fillRect(sx(x), sy(y), z * 0.5 + 1, z * 0.5 + 1);
-  }
+  if (ui.placing) where();
   if (ui.placing && ui.spot) {
     const no = badHere(),
       s = B[ui.placing.k].s;
@@ -338,6 +437,6 @@ export function frame() {
 }
 
 export const badHere = () =>
-  zone(ui.spot.x, ui.spot.y) !== ui.placing.z && hi(ui.spot.x, ui.spot.y) < 8
+  ui.placing.k !== "wheel" && zone(ui.spot.x, ui.spot.y) !== ui.placing.z && hi(ui.spot.x, ui.spot.y) < 8
     ? `That is not in ${THE[ui.placing.z]}`
     : bad(ui.S, ui.placing.k, ui.spot.x, ui.spot.y);

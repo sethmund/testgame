@@ -48,8 +48,16 @@ const BEATS = [
     go: ["build", 2, "Put a roof over it"],
   },
   {
+    id: "works",
+    when: (S) => S.day > 19,
+    z: 1,
+    say: () => "They bring us everything they break, and we mend it on our knees in the mud. Give me a bench.",
+    builds: ["works"],
+    go: ["build", 1, "Find room for one"],
+  },
+  {
     id: "mine",
-    when: (S) => S.day > 24,
+    when: (S) => S.day > 27,
     z: 0,
     say: () => "There is iron in this hill. I keep tripping on it.",
     builds: ["mine"],
@@ -57,7 +65,7 @@ const BEATS = [
   },
   {
     id: "pit",
-    when: (S) => S.day > 34,
+    when: (S) => S.day > 36,
     z: 1,
     say: () => "Everyone goes behind the same rock. It is getting hard to find somewhere to stand.",
     opens: ["work"],
@@ -65,13 +73,11 @@ const BEATS = [
     go: ["build", 1, "Give them somewhere"],
   },
   {
+    // they say it themselves: see speakUp in sim/ideas.js
     id: "idea",
     when: (S) => S.day > 43,
-    z: 1,
-    say: () => "I have been thinking. Do not laugh.",
     opens: ["ideas"],
     builds: ["field"],
-    go: ["ideas", 1, "Hear them out"],
   },
   {
     id: "wall",
@@ -102,7 +108,7 @@ export const knows = (S, k) =>
   (!S.open ||
     S.ci > 0 ||
     !!(S.know && S.know.includes(k)) ||
-    (k !== "home" && k !== "shed" && k !== "mine" && k !== "pit" && k !== "field"));
+    (k !== "home" && k !== "shed" && k !== "mine" && k !== "pit" && k !== "works" && k !== "field"));
 
 /* the first tables are small. Whatever is not on them carries on the way it always has */
 export const onTable = (S, a, b) => !S.open || (S.ci === 1 ? a === 0 && b === 2 : S.ci === 2 ? a === 0 : true);
@@ -121,6 +127,6 @@ export function beat(S) {
   if (b.run) b.run(S);
   for (const o of b.opens || []) S.open[o] = 1;
   S.know = [...(S.know || []), ...(b.builds || [])];
-  S.voice = { z: b.z, text: b.say(S), go: b.go, t: S.day };
+  if (b.say) S.voice = { z: b.z, text: b.say(S), go: b.go, t: S.day };
   return true;
 }

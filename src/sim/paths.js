@@ -168,7 +168,7 @@ export function way(S, a, b) {
 
 const door = (b) => ({ x: b.x, y: Math.min(H - 1, b.y + 1.1) });
 const HOMES = ["home", "row", "tall", "stilt"];
-const WORKS = ["mine", "terr", "saw", "kiln", "forge", "field", "clay", "engine"];
+const WORKS = ["mine", "terr", "works", "wheel", "saw", "kiln", "forge", "field", "clay", "engine"];
 /* where carts load and unload */
 const yard = (S, z) => {
   const l = S.b.filter((b) => b.z === z && !(b.work > 0));

@@ -2,6 +2,7 @@
 import { THE } from "../data/levels.js";
 import { SK } from "../data/sicknesses.js";
 import { wet, year } from "./calendar.js";
+import { infect } from "./epi.js";
 import { die, grown, settleHomes, soul } from "./people.js";
 import { days, live, spare } from "./stores.js";
 import { T, belief, say } from "./trust.js";
@@ -102,11 +103,7 @@ export function admit(S, z) {
     const d = S.sk.find((d) => SK[d.k].road);
     if (d) {
       d.in = 1;
-      S.ppl[S.ppl.length - 1].ill = {
-        k: d.k,
-        t: -3,
-        up: 0,
-      };
+      infect(S, S.ppl[S.ppl.length - 1], d.k, "road", -1, -3);
     }
   }
   settleHomes(S);

@@ -4,6 +4,16 @@ const mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1),
 function place(S, k, z) {
   const d = C.B[k];
   if (k === "dam") return C.build(S, k, 28, 18);
+  if (z === 1 || d.z === 1) {
+    let l = C.room(S, k, 1);
+    // no ground left: a cabin comes down for something that sleeps more
+    if (!l.length && (k === "row" || k === "tall")) {
+      const h = S.b.find((b) => b.k === "home" && b.z === 1);
+      if (h) C.raze(S, h.id);
+      l = C.room(S, k, 1);
+    }
+    return l.length && C.build(S, k, ...l[(Math.random() * l.length) | 0]);
+  }
   if (d.z != null) z = d.z;
   let best = null,
     bs = 1e9;
@@ -11,7 +21,7 @@ function place(S, k, z) {
     const y = [7, 20, 40][z] + Math.random() * [24, 24, 34][z],
       x = C.riv(y) + (Math.random() - 0.5) * (z === 2 ? 40 : 34);
     if (C.zone(x, y) !== z || C.bad(S, k, x, y)) continue;
-    const s = Math.random() + (k === "levee" ? 0 : 0);
+    const s = Math.random() + (k === "field" && Math.random() < 0.6 && !C.silt(x, y) ? 1 : 0);
     if (s < bs) {
       bs = s;
       best = [x, y];
@@ -220,7 +230,11 @@ function play(seed, st) {
           if (c("terr") < 2) L.push("terr");
         }
         if (z === 1) {
+          if (!c("works")) L.push("works");
+          if (c("wheel") * 2 < c("works") + c("forge") + c("saw") && c("wheel") < 3) L.push("wheel");
           if (!c("kiln")) L.push("kiln");
+          if (!c("saw")) L.push("saw");
+          if (S.idle > 3) L.push("works");
           if (!c("drain") && smart) L.push("drain");
           if (!c("forge")) L.push("forge");
           if (!c("wash") && smart) L.push("wash");

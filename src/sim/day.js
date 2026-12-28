@@ -6,8 +6,10 @@ import { G } from "../data/levels.js";
 import { bad, build } from "./building.js";
 import { CAL, END, now, wet, year } from "./calendar.js";
 import { cards, chapter } from "./choices.js";
+import { diary } from "./epi.js";
 import { filth } from "./filth.js";
 import { flood, storms } from "./flood.js";
+import { gnats } from "./gnats.js";
 import { knowsIdea, thinking } from "./ideas.js";
 import { deal, illness } from "./illness.js";
 import { barred, oldWays, traffic } from "./paths.js";
@@ -17,11 +19,12 @@ import { capF, capW, heldBack, live, needF, needW, step } from "./stores.js";
 import { broke, endSeason, openSit, rise } from "./table.js";
 import { T, belief, moods, say } from "./trust.js";
 import { at3, clamp, rnd } from "./util.js";
-import { farm, work } from "./work.js";
+import { driven, farm, work } from "./work.js";
 
 function start(seed) {
   const S = {
     v: 2,
+    seed: seed | 0,
     r: seed | 0,
     id: 1,
     day: 0,
@@ -129,7 +132,16 @@ function start(seed) {
     moved: {},
     haul: { "01": 0.7, "02": 0.7, 12: 0.7 },
     shutR: [0, 0],
-    ideas: { done: [], on: [null, null, null], idle: [0, 0, 0], who: {} },
+    ideas: {
+      done: [],
+      on: [null, null, null],
+      idle: [0, 0, 0],
+      who: {},
+      fresh: [],
+      pitch: null,
+      rest: [0, 0, 0],
+      next: 0,
+    },
   };
   S.sk = deal(S);
   S.deck = Object.keys(REQ).sort(() => rnd(S) - 0.5);
@@ -266,7 +278,7 @@ function daily(S) {
         st[b][g] += h;
         S.moved[k] = h;
         // the wheels get more boards out of the same tree
-        if (g === "t" && b === 1 && S.turn && live(S, "saw").length) st[1].t += h * 0.5;
+        if (g === "t" && b === 1 && live(S, "saw").some((b) => driven(S, b))) st[1].t += h * 0.5;
       }
     }
   }
@@ -324,7 +336,9 @@ function daily(S) {
     }
   }
   S.pools = Math.max(0, S.pools - (w ? 0.004 : 0.011));
+  gnats(S, w);
   illness(S, care, sickn, P);
+  diary(S);
   folk(S);
   moods(S, P, sickn);
   road(S);

@@ -1,17 +1,26 @@
 // Each level's trade. The Highlands dig iron, the Lowlands cut timber and farm, the Midlands turn both into tools.
+import { B } from "../data/buildings.js";
 import { nightWork } from "./filth.js";
+import { silt } from "./land.js";
 import { live, pops } from "./stores.js";
 import { broke } from "./table.js";
 import { clamp } from "./util.js";
 
-/* how much of everyone's tools the Midlands can keep mended */
+/* is a wheel turning this, right now */
+export const driven = (S, b) => !!b.by && !!S.turn && S.b.some((w) => w.id === b.by && !(w.work > 0));
+
+/* how much of everyone's tools the Midlands can keep mended. Hands with no bench to stand at are not much use */
 const mending = (S) => {
   const h = S.hands;
-  return clamp(
-    (h[1] * (live(S, "forge").length ? 2.8 : 1.5) * (S.turn ? 1 : 0.6) * S.m.k) / Math.max(1, h[0] + h[1] + h[2]),
-    0,
-    1,
-  );
+  let left = h[1],
+    done = 0;
+  for (const b of [...live(S, "forge"), ...live(S, "works")]) {
+    const n = Math.min(left, B[b.k].jobs);
+    left -= n;
+    done += n * (b.k === "forge" ? (driven(S, b) ? 4.4 : 1.2) : driven(S, b) ? 2.8 : 1.5) * (b.near ?? 1);
+  }
+  S.idle = left;
+  return clamp(((done + left * 0.45) * S.m.k) / Math.max(1, h[0] + h[1] + h[2]), 0, 1);
 };
 
 /* the share of a day left after the walk there and back */
@@ -62,13 +71,26 @@ export function farm(S, wet, left) {
   const st = S.st,
     fl = live(S, "field").length,
     hands = S.hands[2] - inWoods(S),
-    fw = Math.min(hands, fl * 4) * afterWalk(S, "field"),
     // night soil is only worth something if somebody is bringing it
     rot = live(S, "cart").length ? 1 + 0.2 * nightWork(S) : 1;
-  let grew = 0;
+  // the best ground gets worked first, and the best ground is the ground that floods
+  let grew = 0,
+    left1 = hands,
+    fw = 0,
+    low = 0;
+  for (const b of live(S, "field").sort((p, q) => silt(q.x, q.y) - silt(p.x, p.y))) {
+    const n = Math.min(4, Math.max(0, left1)) * (b.near ?? 1),
+      good = silt(b.x, b.y) ? 2 : 1;
+    left1 -= 4;
+    fw += n * good;
+    if (good > 1) low += n;
+  }
+  // how much of the work, and of the crop, is down where the water comes
+  S.lowWork = hands > 0 ? Math.min(1, low / hands) : 0;
+  S.lowCrop = fw ? (low * 2) / fw : 0;
   if (wet) {
-    S.crop += fw * 0.5 * S.m.f * rot * clamp(S.rain + 0.15, 0.5, 1.1);
-    if (hands > fw) grew += (hands - fw) * 0.05;
+    S.crop += fw * 0.3 * S.m.f * rot * clamp(S.rain + 0.15, 0.5, 1.1);
+    if (left1 > 0) grew += left1 * 0.05;
   } else {
     const drink = S.needW2,
       use = Math.min(Math.max(0, st[2].w - drink * 9), fl * 0.09),

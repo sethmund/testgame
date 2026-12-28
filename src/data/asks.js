@@ -28,6 +28,9 @@ export function asks(S, z) {
       add(short > 8 && known(S, "tall") ? "tall" : known(S, "row") && live(S, "kiln").length ? "row" : "home", why);
     else add("home", why);
   }
+  if (z === 1 && !live(S, "works").length) add("works", "Nowhere to mend anything but the ground.");
+  if (z === 1 && known(S, "wheel") && !S.b.some((b) => b.k === "wheel")) add("wheel", "All that push, going past.");
+  if (z === 1 && S.idle > 3) add("works", `${many(Math.round(S.idle))} of us with no bench to stand at.`);
   if (z === 1 && !live(S, "kiln").length) add("kiln", "No brick without one.");
   if (z === 2 && live(S, "kiln").length && !live(S, "clay").length)
     add("clay", "The Midlands have kilns and nothing to put in them.");

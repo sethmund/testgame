@@ -1,12 +1,14 @@
 // Buttons, saving, and the loop that runs it all.
 import { B } from "../data/buildings.js";
+import { IDEAS } from "../data/ideas.js";
 import { beat } from "../data/opening.js";
 import { badHere, frame } from "../draw/frame.js";
 import { paint, scorch } from "../draw/ground.js";
 import { build, cant, raze } from "../sim/building.js";
 import { DO, answer, walk } from "../sim/choices.js";
 import { newGame, tick } from "../sim/day.js";
-import { tryIdea } from "../sim/ideas.js";
+import { dailyList, lineList } from "../sim/epi.js";
+import { notNow, tryIdea } from "../sim/ideas.js";
 import { CAN } from "../sim/index.js";
 import { riv } from "../sim/land.js";
 import { closeSteps } from "../sim/paths.js";
@@ -15,6 +17,7 @@ import { carryOn, goOn, pairs, plead, recall, shake, skip } from "../sim/table.j
 import { clamp } from "../sim/util.js";
 import { hud } from "./hud.js";
 import { keep, look, mark } from "./input.js";
+import { copyOut, readChart, reportH } from "./report.js";
 import { ending, full, seasonH, title, turnH } from "./screens.js";
 import { $, KEY, cv, ui } from "./state.js";
 import { openTable, tableH } from "./table.js";
@@ -86,6 +89,29 @@ document.addEventListener("click", (e) => {
     ui.tab = z;
     look(z);
     ui.sheet = open === "gate" && !ui.S.waiting ? null : open;
+    return hud();
+  }
+  if (a === "report") {
+    full(reportH(), 1);
+    $("full").firstElementChild.scrollTop = 0;
+    return;
+  }
+  if (a === "unreport") return ending();
+  if (a === "copylines") return copyOut(lineList(ui.S));
+  if (a === "copydays") return copyOut(dailyList(ui.S));
+  if (a === "notnow") {
+    notNow(ui.S);
+    return hud();
+  }
+  if (a === "worked" || a === "workedb") {
+    const f = ui.S.ideas.fresh.shift(),
+      k = f && (IDEAS[f.id].gives || [])[0];
+    if (a === "workedb" && k) {
+      ui.tab = B[k].z != null ? B[k].z : f.z;
+      ui.more = 1;
+      ui.sheet = "build";
+      look(ui.tab);
+    }
     return hud();
   }
   if (a === "sit") return openTable();
@@ -229,6 +255,12 @@ document.addEventListener("click", (e) => {
   if (a || d.tab || d.who) $("sheet").scrollTop = 0;
 });
 
+document.addEventListener("pointerdown", readChart);
+
+document.addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse") readChart(e);
+});
+
 document.addEventListener("keydown", (e) => {
   const m = {
     ArrowLeft: [-2, 0],
@@ -340,7 +372,7 @@ function turn(t) {
   }
   if (!stop && ui.speed && !ui.S.over && ui.S.on) {
     tick(ui.S, dt * ui.speed * 0.5);
-    const now = (ui.S.req ? ui.S.req.k : "") + (ui.S.waiting ? "g" : "");
+    const now = (ui.S.req ? ui.S.req.k : "") + (ui.S.waiting ? "g" : "") + (ui.S.ideas.pitch ? "i" : "");
     if (now.length > ui.held.length && ui.speed > 1) ui.speed = 1;
     ui.held = now;
   }
