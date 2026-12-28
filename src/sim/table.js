@@ -14,10 +14,12 @@ export function want(S, z, g, k) {
   const w = wet(S),
     d = days(S, z, g);
   if (g === "f") return z === 2 ? 0.3 : d < 10 ? 3 : d < 22 ? 2.4 : d < 45 ? 1.6 : 0.8;
-  if (g === "w") return w ? 0 : d < 8 ? 3.2 : d < 20 ? 2.6 : 1.9;
-  if (g === "i") return z === 0 ? 0 : S.st[z].i < 1.5 ? 2.4 : S.st[z].i < 8 ? 1.5 : 0.6;
+  // in the rain it is only a promise, but it is worth something to have it said
+  if (g === "w") return w ? 1.3 : d < 8 ? 3.2 : d < 20 ? 2.6 : 1.9;
+  if (g === "o") return S.st[1].o < 5 ? 2.2 : S.st[1].o < 16 ? 1.5 : 0.6;
+  if (g === "i") return S.st[z].i < 2 ? 1.6 : S.st[z].i < 9 ? 1 : 0.35;
   if (g === "t") return z === 2 ? 0 : S.st[z].t < 10 ? 1.8 : S.st[z].t < 28 ? 1.2 : 0.5;
-  if (g === "m") return S.tool[z] < 0.4 ? 2 : S.tool[z] < 0.7 ? 1.5 : 1.15;
+  if (g === "m") return S.tool[z] < 0.6 || S.st[z].m < 0.5 ? 2.2 : S.st[z].m < 3 ? 1.5 : S.st[z].m < 9 ? 1 : 0.4;
   if (g === "k") return w ? 1.2 + Math.min(1.6, (S.lastFlood || 0) * 1.6) : 0;
   if (g === "r") return w && live(S, "hall").length ? 1.4 + Math.min(1.4, (S.lastFlood || 0) * 1.4) : 0;
   if (g === "c") return 0.9 + S.foul[2] * 2.2;
@@ -29,14 +31,16 @@ export function hurt(S, z, g) {
   const d = days(S, z, g);
   if (g === "f") return d < 14 ? 2.6 : d < 30 ? 1.5 : d < 60 ? 0.8 : 0.45;
   if (g === "w") {
+    if (wet(S)) return 0.55 * (2.2 - S.aware / 60);
     const n = now(S),
       left = S.R / (Math.max(0.3, needW(S, 0) + 0.15) * Math.max(6, n.left)),
       far = 2.35 - S.aware / 48;
     return (S.R / S.cap < 0.3 ? 1.9 : left < 2.5 ? 1.35 : 0.8) * far;
   }
-  if (g === "i") return (S.st[0].i < 3 ? 1.5 : S.st[0].i < 9 ? 0.8 : 0.4) * (1.6 - S.aware / 85);
+  if (g === "o") return (S.st[0].o < 4 ? 1.3 : S.st[0].o < 14 ? 0.7 : 0.35) * (1.5 - S.aware / 100);
+  if (g === "i") return S.st[1].i < 3 ? 1.5 : S.st[1].i < 9 ? 0.8 : 0.35;
   if (g === "t") return S.st[2].t < 14 ? 1.5 : S.st[2].t < 40 ? 0.8 : 0.25;
-  if (g === "m") return S.st[1].i < 2 ? 1.5 : 0.7;
+  if (g === "m") return S.st[1].m < 2 ? 1.4 : S.st[1].m < 8 ? 0.7 : 0.35;
   if (g === "k") return 0.9 * (1.7 - S.aware / 90);
   if (g === "r") return 1.7 * (1.7 - S.aware / 80);
   if (g === "c") return 0.9 + S.muck[1] * 1.3;
@@ -70,7 +74,7 @@ export function view(S, z, o, t) {
       const w = want(S, z, g);
       get += up[u] * w;
       // nobody shakes hands on going thirsty
-      if (g === "w" && !u && w && S.R > S.cap * 0.25 && days(S, z, "w") < now(S).left) v -= 2.6;
+      if (g === "w" && !u && w && !wet(S) && S.R > S.cap * 0.25 && days(S, z, "w") < now(S).left) v -= 2.6;
       if (w > 0.7 && u < (FL[k][5] || 3) && (!best || w * (up[u + 1] - up[u] || 1) > best[0]))
         best = [w * (up[u + 1] - up[u] || 1), k];
     } else {
@@ -145,6 +149,8 @@ export function openSit(S) {
   for (const k in S.custom) if (FL[k] && legal(S, k)) t[k] = Math.max(t[k] || 0, S.custom[k]);
   S.terms = {};
   for (const k in S.custom) if (FL[k] && legal(S, k)) S.terms[k] = S.custom[k];
+  // what was promised while it was raining is on the table now it is not
+  if (!w) for (const k of ["hm_w", "hl_w"]) if (S.vow && S.vow[k] && legal(S, k)) t[k] = Math.max(t[k] || 0, S.vow[k]);
   S.sit = {
     t: S.day,
     terms: t,
@@ -168,6 +174,16 @@ export function shake(S, a, b) {
       else delete S.terms[k];
     }
   S.sit.done[pk(a, b)] = 1;
+  // saying it is one thing
+  if (!a && !wet(S) && S.vow) {
+    const k = b === 1 ? "hm_w" : "hl_w";
+    if ((S.vow[k] || 0) > (S.terms[k] || 0)) {
+      T(S, b, -4);
+      reg(S, b, 0, -1.4);
+      say(S, `${cap(THE[b])} were promised more water than that, and they have not forgotten.`, "bad", b);
+    }
+    delete S.vow[k];
+  }
   const n = Object.keys(S.terms).filter((k) => FL[k].slice(0, 2).sort().join("") === pk(a, b)).length;
   if (n) {
     reg(S, a, b, 0.25);
@@ -252,6 +268,7 @@ export function rise(S) {
   S.last[w] = {
     ...S.terms,
   };
+  if (wet(S)) S.vow = { hm_w: S.terms.hm_w || 0, hl_w: S.terms.hl_w || 0 };
   S.sit = null;
   S.fail = {};
   S.lastCard = S.day;
@@ -334,7 +351,7 @@ export function broke(S, k) {
         S.shutAt = S.ci;
         say(S, `The Highlands have shut the sluice. There is still ${S.R | 0} behind it.`, "bad");
       }
-    } else if (FL[k][2] === "m") say(S, "The Midlands have no iron left to mend anything with.", "bad");
+    } else if (FL[k][2] === "m") say(S, `The Midlands have no tools to send ${THE[b]}.`, "bad", b);
     else say(S, `${cap(THE[a])} have stopped sending ${G[FL[k][2]]} to ${THE[b]}. There is none to send.`, "bad");
   }
 }

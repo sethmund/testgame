@@ -56,24 +56,40 @@ const BEATS = [
     go: ["build", 2, "Put a roof over it", "shed"],
   },
   {
-    id: "works",
-    when: (S) => S.day > 16,
-    z: 1,
-    say: () => "They bring us everything they break, and we mend it on our knees in the mud. Give me a bench.",
-    builds: ["works"],
-    go: ["build", 1, "Find room for one", "works"],
-  },
-  {
     id: "mine",
-    when: (S) => S.day > 24,
+    when: (S) => S.day > 14,
     z: 0,
-    say: () => "There is iron in this hill. I keep tripping on it.",
+    say: () => "There is iron in this hill. I keep tripping on it. No use to us as it is. It is a rock.",
     builds: ["mine"],
     go: ["build", 0, "Let them dig", "mine"],
   },
   {
+    id: "smelt",
+    when: (S) => S.day > 20,
+    z: 1,
+    say: () => "They send us rocks. You can get iron out of a rock, if you get it hot enough and swear at it.",
+    builds: ["smelt"],
+    go: ["build", 1, "Find room for a smelter", "smelt"],
+  },
+  {
+    id: "forge",
+    when: (S) => S.day > 27,
+    z: 1,
+    say: () => "This would snap if you looked at it. It wants beating first. Give me an anvil and a roof.",
+    builds: ["forge"],
+    go: ["build", 1, "Find room for a forge", "forge"],
+  },
+  {
+    id: "works",
+    when: (S) => S.day > 34,
+    z: 1,
+    say: () => "Good iron. Now somebody has to make it into something. All three levels are down to their last spade.",
+    builds: ["works"],
+    go: ["build", 1, "And room for a workshop", "works"],
+  },
+  {
     id: "pit",
-    when: (S) => S.day > 32,
+    when: (S) => S.day > 41,
     z: 1,
     say: () => "Everyone goes behind the same rock. It is getting hard to find somewhere to stand.",
     opens: ["work"],
@@ -83,13 +99,13 @@ const BEATS = [
   {
     // they say it themselves: see thinking in sim/troubles.js
     id: "idea",
-    when: (S) => S.day > 40,
+    when: (S) => S.day > 46,
     opens: ["ideas"],
     builds: ["field"],
   },
   {
     id: "wall",
-    when: (S) => S.day > 49,
+    when: (S) => S.day > 52,
     z: 0,
     say: (S) =>
       `It stops raining in ${Math.max(1, Math.ceil(now(S).left))} days. What is behind the wall by then is all there is.`,
@@ -116,7 +132,7 @@ export const knows = (S, k) =>
   (!S.open ||
     S.ci > 0 ||
     !!(S.know && S.know.includes(k)) ||
-    (k !== "home" && k !== "shed" && k !== "mine" && k !== "pit" && k !== "works" && k !== "field"));
+    !["home", "shed", "mine", "pit", "smelt", "forge", "works", "field"].includes(k));
 
 /* the first tables are small. Whatever is not on them carries on the way it always has */
 export const onTable = (S, a, b) => !S.open || (S.ci === 1 ? a === 0 && b === 2 : S.ci === 2 ? a === 0 : true);
@@ -124,7 +140,7 @@ export const onTable = (S, a, b) => !S.open || (S.ci === 1 ? a === 0 && b === 2 
 export const inPlay = (S, k, g) => {
   if (!S.open || S.ci > 3) return true;
   if (S.ci === 1) return k === "hl_w" || k === "lh_f";
-  return "fwitm".includes(g) || (S.ci === 3 && g === "c");
+  return "fwitmo".includes(g) || (S.ci === 3 && g === "c");
 };
 
 export function beat(S) {

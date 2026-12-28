@@ -6,6 +6,7 @@ import { silt } from "./land.js";
 import { barred } from "./paths.js";
 import { pop } from "./people.js";
 import { SEEP, beds, capF, days, heldBack, live, needF, needW, step } from "./stores.js";
+import { TRADES } from "./work.js";
 
 const r1 = (v) => (v < 9.5 ? Math.round(v * 10) / 10 : Math.round(v));
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b || a + "s"}`;
@@ -130,7 +131,7 @@ export function alarms(S) {
         "They are going hungry",
         "no food left",
         hungryWhy(S, z),
-        z === 2 ? ["work", "recall", "field"] : [barred(S, 2, z) ? "open" : "", "recall"],
+        z === 2 ? ["rush", "work", "recall", "field"] : [barred(S, 2, z) ? "open" : "rush", "recall"],
       );
     else if (z === 2 ? f < Math.min(till, 45) : f < 24)
       add(
@@ -140,7 +141,7 @@ export function alarms(S) {
         "They will run out of food",
         `food for ${plural(Math.max(1, Math.round(f)), "day")}`,
         hungryWhy(S, z),
-        z === 2 ? ["work", "recall", "field"] : [barred(S, 2, z) ? "open" : "", "recall"],
+        z === 2 ? ["rush", "work", "recall", "field"] : [barred(S, 2, z) ? "open" : "rush", "recall"],
       );
     const w = waterLeft(S, z);
     if (S.th[z] > 0.15 || w < Math.min(n.left - 2, 20)) {
@@ -166,7 +167,7 @@ export function alarms(S) {
         dry ? "There is nothing to drink" : "They will run out of water",
         dry ? "no water left" : `water for ${plural(Math.max(1, Math.round(w)), "day")}`,
         why,
-        ["recall", z ? "cist" : ""],
+        ["rush", "recall", z ? "cist" : ""],
       );
     }
     if (S.tr[z] < 31 && !S.away[z]) {
@@ -254,21 +255,54 @@ export function alarms(S) {
       );
     }
   }
-  if (S.st[1].i < 1 && S.tool.some((v) => v < 0.75))
-    add(
-      "iron",
-      1,
-      1,
-      "No iron to mend with",
-      `tools down to ${Math.round((100 * (S.tool[0] + S.tool[1] + S.tool[2])) / 3)}%`,
-      [
-        "Worn tools slow down every field, mine and saw in the canyon.",
-        S.st[0].i > 6
-          ? `The Highlands are sitting on ${S.st[0].i | 0} iron.`
-          : "The Highlands have hardly any either. Another mine would help, or more people in it.",
-        S.trader ? "There is a trader at the gate with some." : "Traders bring it when they come.",
+  // tools: who is short, and which link in the chain it is
+  const worst = [0, 1, 2].filter((z) => pop(S, z)).sort((a, b) => S.st[a].m - S.st[b].m || S.tool[a] - S.tool[b])[0],
+    left = worst == null ? 99 : S.st[worst].m / Math.max(0.01, (S.toolDay || [])[worst] || 0.05);
+  if (left < 12 && S.tool[worst] < 0.97) {
+    const M = S.st[1],
+      why = [
+        `Without tools they get about ${Math.round((1 - (0.55 + 0.45 * S.tool[worst])) * 100)}% less done, and it gets worse.`,
       ],
-      ["recall", S.trader ? "trade" : "mine"],
+      go = ["recall"];
+    if (worst !== 1 && M.m > 4) why.push(`The Midlands have ${M.m | 0} on the shelf.`);
+    else {
+      const no = TRADES.find((k) => !live(S, k).length);
+      if (no) {
+        why.push(`The Midlands have no ${{ smelt: "smelter", forge: "forge", works: "workshop" }[no]}.`);
+        go.unshift(no);
+      } else if (M.t < 1) why.push("The Midlands have no timber, and nothing gets hot without it.");
+      else if (M.o < 2 && M.c < 1 && M.i < 1) {
+        why.push(
+          S.st[0].o > 6
+            ? `There is no ore in the Midlands. The Highlands have ${S.st[0].o | 0}.`
+            : "There is no ore. The Highlands are not digging enough of it.",
+        );
+        if (S.st[0].o <= 6) go.unshift("mine");
+      } else why.push("There are not enough hands or benches in the Midlands to keep up.");
+    }
+    add(
+      "tool",
+      worst,
+      S.tool[worst] < 0.7 ? 2 : 1,
+      "They are running out of tools",
+      left < 1 ? "none left" : `${plural(Math.ceil(left), "day")} left`,
+      why,
+      ["rush", S.trader ? "trade" : "", ...go],
+    );
+  }
+  if ((S.burnt || 0) > 0.08)
+    add(
+      "slag",
+      2,
+      S.burnt > 0.25 ? 2 : 1,
+      "The crops are yellowing",
+      `${Math.round(S.burnt * 100)}% lost to it`,
+      [
+        "What the fires in the Midlands leave behind comes down the river and into the ground.",
+        "The black mud gets the worst of it. Fields up the slope hardly notice, unless they are watered from the river.",
+        `${plural(TRADES.reduce((a, k) => a + live(S, k).length, 0) + live(S, "kiln").length, "fire")} burning up there.`,
+      ],
+      ["ideas", "heap", "field"],
     );
   if (S.st[2].t > 62)
     add(

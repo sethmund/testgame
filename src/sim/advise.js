@@ -6,7 +6,8 @@ import { pop } from "./people.js";
 import { SEEP, beds, days, heldBack, live, needF, needW, step } from "./stores.js";
 import { both, dry, legal, pk } from "./table.js";
 
-const LOADS = "fwti";
+/* what is worth counting between each two */
+const LOADS = { "01": "wfoim", "02": "wft", 12: "fwtim" };
 
 const between = (S, a, b) =>
   Object.keys(FL).filter((k) => pk(...FL[k].slice(0, 2).sort()) === pk(a, b) && legal(S, k) && inPlay(S, k, FL[k][2]));
@@ -29,15 +30,20 @@ function endsWith(S, z, g, t) {
     if (!z) d += live(S, "terr").length * (n.wet ? 0.11 : 0.05);
   }
   if (g === "w") d -= needW(S, z) - (z ? 0 : SEEP) - (z === 2 && S.spring ? 0.9 : 0);
-  if (g === "i") d += z === 0 ? (S.rate ? S.rate.dug : 0.2) : z === 1 ? -(S.ironDay || 0.08) : 0;
-  if (g === "t") d += z === 2 ? (S.rate ? S.rate.cut : 0.8) : z === 1 ? -0.05 * live(S, "kiln").length : 0;
+  const R = S.rate || {},
+    made = (R.made || {})[g] || 0,
+    used = (R.used || {})[g] || 0;
+  if (g === "o") d += z ? -(z === 1 ? used : 0) : R.dug || 0;
+  if (g === "i" && z === 1) d += made - used;
+  if (g === "m") d += (z === 1 ? made : 0) - ((S.toolDay || [])[z] || 0);
+  if (g === "t") d += z === 2 ? (S.rate ? S.rate.cut : 0.8) : z === 1 ? -used : 0;
   const end = v + d * n.left,
     out = d < 0 && v + d * n.left < 0 ? Math.floor(v / -d) : null;
   return { now: v, end: Math.max(0, end), out };
 }
 
-export const ledger = (S, z, t) =>
-  [...LOADS].filter((g) => !(g === "w" && now(S).wet)).map((g) => [g, endsWith(S, z, g, t)]);
+export const ledger = (S, z, t, pair) =>
+  [...LOADS[pair]].filter((g) => !(g === "w" && now(S).wet)).map((g) => [g, endsWith(S, z, g, t)]);
 
 /* how good a set of terms is for these two, and for nobody else */
 function worth(S, a, b, t) {
@@ -56,7 +62,13 @@ function worth(S, a, b, t) {
       d = Math.max(0, S.R - heldBack(S)) / Math.max(0.05, out);
     if (d < left) v -= 2 * (1 - d / left);
   }
-  for (const z of [a, b]) if (z && pop(S, z) && endsWith(S, z, "i", t).end < 3) v -= 0.7;
+  // the chain stops wherever it runs out
+  if (!a && b === 1 && endsWith(S, 1, "o", t).end < 5) v -= 1.2;
+  if (a === 1 && endsWith(S, 1, "t", t).end < 8) v -= 1.4;
+  for (const z of [a, b]) {
+    if (endsWith(S, z, "m", t).end < 1) v -= 1.2;
+    if (z !== 1 && a + b !== 2 && endsWith(S, z, "i", t).end < 2) v -= 0.4;
+  }
   if (days(S, 2, "f") < 30) v -= 0.25 * ((t.lm_f || 0) + (t.lh_f || 0));
   for (const k in S.custom) if (FL[k] && !t[k] && legal(S, k)) v -= 2;
   // the things nobody notices until they are missing

@@ -26,9 +26,10 @@ function voice(z, o, t) {
   if (v.give > 0 && v.get === 0) return ["And what do we get?", v];
   const no = {
       w: low ? "They had water last week. How fast do they drink it?" : "That much, and we go thirsty with them.",
-      i: low ? "What do they do with it all, eat it?" : "That is too much iron.",
+      o: low ? "What do they do with it all, eat it?" : "We dug that by hand. That is too much.",
+      i: "There is no more iron than that. Come and count it.",
       t: "Who is meant to cut all that?",
-      m: "We would have to mend all night.",
+      m: "We would be at it all night.",
       f: "That is food off our own table.",
       k: low ? "Pour away good water, in case it rains?" : "An empty reservoir is a hard thing to look at.",
       r: low
@@ -39,7 +40,8 @@ function voice(z, o, t) {
     },
     yes = {
       w: "We need more water than that.",
-      i: "We want iron in it.",
+      o: "There is nothing to work with. We need ore.",
+      i: "We want iron to build with.",
       t: "We want timber in it.",
       m: "Our tools are falling apart.",
       f: "We cannot eat promises. More food.",
@@ -59,11 +61,11 @@ const meter = (v) => {
 };
 
 /* what each side has now, and what it will have when the season ends */
-const LAB = { f: "Food", w: "Water", t: "Timber", i: "Iron" };
+const LAB = { f: "Food", w: "Water", t: "Timber", i: "Iron", o: "Ore", m: "Tools" };
 const sums = (a, b, t) => {
   const S = ui.S,
-    A = ledger(S, a, t),
-    B2 = Object.fromEntries(ledger(S, b, t)),
+    A = ledger(S, a, t, `${a}${b}`),
+    B2 = Object.fromEntries(ledger(S, b, t, `${a}${b}`)),
     cell = (x) =>
       x.out != null
         ? `<td class="lo">${x.now | 0} → 0<small>gone in ${x.out < 1 ? "a day" : `${x.out} days`}</small></td>`
@@ -126,13 +128,20 @@ export function tableH() {
       cu = ui.S.custom[k],
       kp = ui.S.kept[k] || 0,
       cov =
-        NEED[q] && (q === "f" || q === "w" || q === "m")
-          ? ["", "half of what they need", "all they need", "more than they need"][u]
-          : q === "i" || q === "t"
-            ? u
-              ? `about ${(step(ui.S, k, u) * 10).toFixed(0)} every ten days`
-              : ""
-            : "";
+        q === "w" && now(ui.S).wet
+          ? [
+              "",
+              "a promise: half of what they need, when it is dry",
+              "a promise: all they need, when it is dry",
+              "a promise: more than they need, when it is dry",
+            ][u]
+          : NEED[q] && (q === "f" || q === "w" || q === "m")
+            ? ["", "half of what they need", "all they need", "more than they need"][u]
+            : q === "i" || q === "t" || q === "o"
+              ? u
+                ? `about ${(step(ui.S, k, u) * 10).toFixed(0)} every ten days`
+                : ""
+              : "";
     return `<div class="tm"><div><span>${n}</span><em>${cu ? "<span style='color:var(--good)'>custom</span>" : kp >= 1 ? `kept ${Math.floor(kp)} of 3 years` : cov}</em></div><div class="seg">${Array.from(
       {
         length: m + 1,

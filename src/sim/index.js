@@ -1,4 +1,5 @@
 // Everything the test players need, in one object. The interface imports from the modules directly.
+import { asks } from "../data/asks.js";
 import { B } from "../data/buildings.js";
 import { AMT, CUST, FL, PAIR } from "../data/deals.js";
 import { factsOf } from "../data/facts.js";
@@ -46,9 +47,10 @@ import {
 import { closeSteps } from "./paths.js";
 import { grown, pop, ppl } from "./people.js";
 import { admit, come, party, pull } from "./road.js";
+import { pleas, rush } from "./rush.js";
 import { beds, capF, capW, days, heldBack, live, needF, needW, spare, step } from "./stores.js";
 import { both, dry, goOn, hurt, legal, pairs, pk, plead, recall, rise, shake, skip, view, want } from "./table.js";
-import { swap } from "./trade.js";
+import { sendOff, swap, swapOf } from "./trade.js";
 import { cantDo, known, later, openT, settle } from "./troubles.js";
 import { belief } from "./trust.js";
 import { and, cap, clamp, far } from "./util.js";
@@ -57,6 +59,11 @@ export const CAN = {
   room,
   openT,
   alarms,
+  asks,
+  swapOf,
+  sendOff,
+  rush,
+  pleas,
   swap,
   suits,
   factsOf,

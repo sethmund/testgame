@@ -35,9 +35,9 @@ function start(seed) {
     b: [],
     cut: [],
     st: [
-      { f: 16, w: 0, t: 20, i: 9 },
-      { f: 14, w: 4, t: 24, i: 6 },
-      { f: 92, w: 5, t: 20, i: 1 },
+      { f: 16, w: 0, t: 20, i: 3, o: 12, c: 0, m: 7 },
+      { f: 14, w: 4, t: 38, i: 5, o: 8, c: 3, m: 6 },
+      { f: 92, w: 5, t: 24, i: 2, o: 0, c: 0, m: 9 },
     ],
     R: 18,
     cap: 60,
@@ -56,6 +56,8 @@ function start(seed) {
     ],
     muck: [0.05, 0.1, 0.1],
     soil: 0.05,
+    slag: 0,
+    ash: {},
     rotZ: [0, 0, 0],
     grewZ: [0, 0, 0],
     trader: null,
@@ -74,10 +76,11 @@ function start(seed) {
         lm_f: 2,
         lh_t: 1,
         lm_t: 1,
-        hm_i: 1,
-        hl_i: 1,
-        mh_m: 1,
+        hm_o: 2,
+        mh_m: 2,
         ml_m: 2,
+        hl_w: 1,
+        hm_w: 1,
       },
       d: {
         lh_f: 2,
@@ -86,8 +89,7 @@ function start(seed) {
         lm_t: 1,
         hm_w: 2,
         hl_w: 1,
-        hm_i: 1,
-        hl_i: 1,
+        hm_o: 2,
         mh_m: 2,
         ml_m: 2,
       },
@@ -256,7 +258,7 @@ function daily(S) {
   for (const k in S.terms) {
     const [a, b, g] = FL[k],
       u = S.terms[k];
-    if (!G[g] || (g !== "w" && barred(S, a, b))) continue;
+    if (!G[g] || (g === "w" && w) || (g !== "w" && barred(S, a, b))) continue;
     const m = step(S, k, u);
     if (g === "w") {
       const av = Math.max(0, S.R - heldBack(S)),
@@ -269,7 +271,7 @@ function daily(S) {
       }
     } else {
       const keep = g === "f" ? needF(S, a) * (n.wet ? 10 : 14) : 0,
-        full = g === "f" ? capF(S, b) * 1.1 : 90,
+        full = g === "f" ? capF(S, b) * 1.1 : g === "t" ? 90 : g === "o" ? 60 : 40,
         h = Math.min(m, Math.max(0, st[a][g] - keep));
       if (h < m * 0.4) broke(S, k);
       if (st[b][g] < full) {
@@ -296,7 +298,7 @@ function daily(S) {
   // work
   S.turn = w || ((S.terms.hm_w || 0) >= 2 && S.R > 1) ? 1 : 0;
   S.needW2 = wn[2];
-  const { cut, dug } = work(S),
+  const { cut, dug, made, used } = work(S),
     grew = farm(S, w);
   if (w && n.left <= 1.01) {
     say(S, `Harvest: ${Math.round(S.crop)} food into the Lowlands.`, "good");
@@ -327,6 +329,8 @@ function daily(S) {
     cut,
     dug,
     grew,
+    made,
+    used,
   };
   // filth. In the dry it piles up. The first rain moves it
   filth(S, clean, w, d);

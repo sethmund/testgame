@@ -13,8 +13,9 @@ import { CAN } from "../sim/index.js";
 import { DAM, riv } from "../sim/land.js";
 import { closeSteps } from "../sim/paths.js";
 import { admit, party } from "../sim/road.js";
+import { rush } from "../sim/rush.js";
 import { carryOn, goOn, pairs, plead, recall, shake, skip } from "../sim/table.js";
-import { swap } from "../sim/trade.js";
+import { sendOff, swap } from "../sim/trade.js";
 import { later, settle } from "../sim/troubles.js";
 import { clamp } from "../sim/util.js";
 import { hud, waitingOn } from "./hud.js";
@@ -150,6 +151,12 @@ document.addEventListener("click", (e) => {
     hud();
     return;
   }
+  if (a === "nottrade" || a === "sendoff") {
+    if (a === "sendoff") sendOff(ui.S, 1);
+    else if (ui.S.trader) ui.S.trader.hush = 1;
+    ui.sheet = null;
+    return hud();
+  }
   if (a === "unbar") {
     ui.S.shutR.forEach((v, n) => v && closeSteps(ui.S, n));
     ui.sheet = null;
@@ -189,9 +196,21 @@ document.addEventListener("click", (e) => {
     ui.S.turnc = null;
     full("");
   } else if (
-    ["build", "work", "ideas", "deals", "road", "people", "goal", "gate", "fork", "story", "trade", "alarms"].includes(
-      a,
-    )
+    [
+      "build",
+      "work",
+      "ideas",
+      "deals",
+      "road",
+      "people",
+      "goal",
+      "gate",
+      "fork",
+      "story",
+      "trade",
+      "alarms",
+      "rush",
+    ].includes(a)
   ) {
     ui.sheet = ui.sheet === a ? null : a;
     if (a === "build") {
@@ -215,9 +234,15 @@ document.addEventListener("click", (e) => {
     const al = alarms(ui.S).find((q) => q.id === d.al);
     if (al) look(al.z);
     if (al) ui.tab = al.z;
+    if (al) ui.ask = al.z;
     ui.sheet = { al: d.al };
   } else if (d.swap) {
     swap(ui.S, +d.swap, ui.to ?? 1);
+  } else if (d.ask) {
+    ui.ask = +d.ask;
+  } else if (d.rush) {
+    const [g, w] = d.rush.split(",");
+    rush(ui.S, ui.ask, g, +w);
   } else if (d.to) {
     ui.to = +d.to;
   } else if (d.info) {
@@ -242,6 +267,7 @@ document.addEventListener("click", (e) => {
   } else if (d.lv) {
     look(+d.lv);
     ui.tab = +d.lv;
+    ui.ask = +d.lv;
     ui.sheet =
       ui.sheet && ui.sheet.lv === +d.lv
         ? null
@@ -449,7 +475,7 @@ function turn(t) {
       (ui.S.req ? ui.S.req.k : "") +
       (ui.S.waiting ? "g" : "") +
       (ui.S.ideas.pitch ? "i" : "") +
-      (ui.S.trader ? "t" : "") +
+      (ui.S.trader && !ui.S.trader.hush ? "t" : "") +
       "!".repeat(alarms(ui.S).filter((q) => q.hot > 1).length);
     if (now.length > ui.held.length && ui.speed > 1) ui.speed = 1;
     ui.held = now;

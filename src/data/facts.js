@@ -28,14 +28,14 @@ export function factsOf(S, k, z) {
       ];
     case "row":
       return [
-        [1, "14 beds"],
-        [1, "More than twice a home, on the same ground"],
+        [1, "10 beds"],
+        [1, "Nearly twice a home, on the same ground"],
         [-1, "Coughs spread faster on the whole level"],
       ];
     case "tall":
       return [
-        [1, "28 beds"],
-        [1, "Nearly five homes, on the ground of one"],
+        [1, "18 beds"],
+        [1, "Three homes, on the ground of one"],
         [-1, "Coughs spread much faster on the whole level"],
       ];
     case "pit":
@@ -71,7 +71,7 @@ export function factsOf(S, k, z) {
       ];
     case "mine":
       return [
-        [1, `Work for 6, about ${(6 * 0.1 * 10 * (S.m.i || 1)).toFixed(0)} iron every ten days`],
+        [1, `Work for 6, about ${(6 * 0.2 * 10 * (S.m.i || 1)).toFixed(0)} iron every ten days`],
         [-1, "Empty places dig nothing"],
       ];
     case "terr":
@@ -91,22 +91,40 @@ export function factsOf(S, k, z) {
         [-1, "Only if the Highlands agree to open it"],
         [-1, "Coughs spread while they are in it"],
       ];
-    case "works":
+    case "smelt":
       return [
-        [1, "6 benches. One person keeps tools for 1.5"],
-        [1, "With a wheel or fire: for 2.8"],
-        [1, "Good tools nearly double what every level gets done"],
+        [1, "6 places. Each turns 2.6 ore into 1.6 crude iron every ten days"],
+        [1, "Nearly twice that on a wheel, or with a kiln going"],
+        [-1, "Burns timber: about 3.4 every ten days when it is full"],
+        [-1, "Its waste scorches Lowland crops"],
       ];
     case "forge":
       return [
-        [1, "8 benches. One person keeps tools for 4.4"],
-        [1, "Mending takes 40% less iron, everywhere"],
-        [-1, "Without a wheel or fire it only manages 1.2"],
+        [1, "6 places. Each makes 1.4 good iron every ten days, from crude"],
+        [1, "Good iron is what every level builds with, and what tools are made of"],
+        [-1, "Some waste goes in the river"],
+      ];
+    case "works":
+      return [
+        [1, "6 places. Each makes 1.7 tools every ten days, from good iron"],
+        [1, "Every level wears tools out, and works at half speed without them"],
+        [-1, "A little waste goes in the river"],
+      ];
+    case "heap":
+      return [
+        [1, "Keeps nearly all the waste of three works out of the river"],
+        [-1, "Takes as much ground as a workshop"],
+      ];
+    case "shack":
+      return [
+        [1, "3 places to lie down"],
+        [-1, "Coughs go through it fast"],
+        [-1, "Comes down by itself when you build on it, or when there are beds"],
       ];
     case "wheel":
       return [
         [1, "Drives the 2 nearest works"],
-        [1, "Workshop: nearly twice as fast. Forge: nearly four times"],
+        [1, "They make nearly twice as much"],
         [-1, "Stops in the dry unless the Highlands send plenty of water"],
       ];
     case "saw":
@@ -135,7 +153,7 @@ export function factsOf(S, k, z) {
         [-1, "Drinks as much as six people"],
       ];
     case "field": {
-      const v = 4 * 0.62 * (S.m.f || 1) * (wet(S) ? now(S).n : now(S).rain) * 0.85;
+      const v = 4 * 0.7 * (S.m.f || 1) * (wet(S) ? now(S).n : now(S).rain) * 0.85;
       return [
         [1, `Work for 4. About ${Math.round(v)} food at harvest`],
         [1, "Double that on black mud by the river"],

@@ -4,12 +4,15 @@ import { THE } from "../data/levels.js";
 import { lake, lakeV, runs } from "./land.js";
 import { grown, pop } from "./people.js";
 import { beds, live } from "./stores.js";
+import { chose } from "./troubles.js";
 import { T, belief, say } from "./trust.js";
 import { clamp } from "./util.js";
 
 /* one pit takes twelve people, and twelve people fill it in about eight weeks */
 const HOLDS = 12;
 const FULL = 660;
+/* how far anybody will walk to one in the dark */
+const REACHES = 12;
 
 /* who empties the pits: 0 nobody, 1 whoever came last, 2 everyone in turn */
 const nightmen = (S) => S.ppl.filter((p) => p.from === 3 && grown(p) && !p.held && !(p.ill && p.ill.up));
@@ -22,6 +25,26 @@ export const nightWork = (S) =>
       : 0;
 
 const fieldHands = (S) => Math.min(S.hands[2] || 0, live(S, "field").length * 4);
+
+/* what the fires leave behind. Nobody ever caught anything from it. It does for the crops instead */
+const LEAVES = { smelt: 1, forge: 0.6, works: 0.35, kiln: 0.5, saw: 0.15 };
+function slag(S, wet) {
+  S.ash = S.ash || {};
+  for (const k in S.ash) if ((S.ash[k].v *= 0.9) < 0.0006) delete S.ash[k];
+  let kept = live(S, "heap").length * 3,
+    out = 0;
+  for (const b of S.b.filter((b) => LEAVES[b.k] && !(b.work > 0)).sort((p, q) => LEAVES[q.k] - LEAVES[p.k])) {
+    const busy = b.k === "kiln" || b.k === "saw" ? 1 : (b.at || 0) / 6,
+      v = LEAVES[b.k] * (0.15 + 0.85 * busy) * (0.5 + 0.5 * runs(b.x, b.y)) * (chose(S, "rest") ? 0.42 : 1);
+    // a heap keeps nearly all of what the worst three make
+    const left = kept-- > 0 ? 0.12 : 1;
+    out += v * left;
+    const e = S.ash["a" + b.id] || (S.ash["a" + b.id] = { x: b.x, y: b.y, v: 0, why: `the ${B[b.k].n.toLowerCase()}` });
+    e.v += v * left * 0.05;
+  }
+  // a low river carries it down thicker, and leaves it wherever it slows
+  S.slag = clamp((S.slag || 0) + out * (wet ? 0.0056 : 0.0078) - (S.slag || 0) * (wet ? 0.0225 : 0.013), 0, 1);
+}
 
 export function filth(S, clean, wet, seasonDay) {
   const P = [0, 1, 2].map((z) => pop(S, z)),
@@ -43,15 +66,11 @@ export function filth(S, clean, wet, seasonDay) {
     const e = S.src[id] || (S.src[id] = { x, y, v: 0, why });
     e.v += v;
   };
-  // the streets drain the way the ground does: only the doors near the water run down to it
-  const doors = (z) => {
-    const l = S.b.filter((b) => b.z === z && B[b.k].beds && !(b.work > 0));
-    if (!l.length) return { x: 25, y: 34, f: 0 };
-    const f = l.map((b) => runs(b.x, b.y)),
-      m = f.indexOf(Math.max(...f));
-    return { x: l[m].x, y: l[m].y, f: f.reduce((a, b) => a + b, 0) / l.length };
-  };
-  const yards = [0, 1, 2].map(doors);
+  // every house makes its own. A pit takes it from the doors nearest to it, twelve people and no more
+  const homes = S.b.filter((b) => B[b.k].beds && !(b.work > 0)),
+    lives = {};
+  for (const p of S.ppl) lives[p.home] = (lives[p.home] || 0) + 1;
+  for (const h of homes) h.loose = lives[h.id] || 0;
 
   S.pitDays = S.pitDays || { all: 0, full: 0, by: [0, 0, 0] };
   S.pitDays.by[S.jobs.night]++;
@@ -62,8 +81,22 @@ export function filth(S, clean, wet, seasonDay) {
       out = z === 2 ? inField : 0,
       home = Math.max(0, P[z] - out),
       open = pits.filter((b) => (b.fill || 0) < 1),
-      caught = Math.min(home, open.length * HOLDS);
-    for (const b of open) b.fill = (b.fill || 0) + caught / open.length / FULL;
+      here = homes.filter((h) => h.z === z),
+      stay = P[z] ? home / P[z] : 1;
+    let caught = 0;
+    for (const h of here) h.loose *= stay;
+    for (const b of open) {
+      let room = HOLDS;
+      for (const h of here
+        .filter((h) => h.loose > 0.01 && Math.hypot(h.x - b.x, h.y - b.y) < REACHES)
+        .sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y))) {
+        const v = Math.min(room, h.loose);
+        h.loose -= v;
+        room -= v;
+      }
+      caught += HOLDS - room;
+      b.fill = (b.fill || 0) + (HOLDS - room) / FULL;
+    }
     let spill = 0;
     for (const b of pits) {
       const f = runs(b.x, b.y);
@@ -108,13 +141,13 @@ export function filth(S, clean, wet, seasonDay) {
     // works leave ash, scale and scraps, and in a gorge there is nowhere to put any of it down
     const trade =
         z === 1
-          ? 1.2 * ["works", "forge", "kiln", "saw"].reduce((a, k) => a + live(S, k, 1).length, 0) +
+          ? 0.8 * ["works", "forge", "smelt", "kiln", "saw"].reduce((a, k) => a + live(S, k, 1).length, 0) +
             Math.max(0, home - 9) * 0.4
           : 0,
       loose = home - caught + caught * 0.12 + trade;
     S.muck[z] = clamp(
       S.muck[z] +
-        loose * 0.00125 * [0.6, 1.25, 0.6][z] * S.m.muck * (beds(S, z) < P[z] ? 1.25 : 1) +
+        loose * 0.00095 * [0.6, 1.25, 0.6][z] * S.m.muck * (beds(S, z) < P[z] ? 1.25 : 1) +
         spill * 0.35 -
         clean[z] * 0.006 -
         (belief(S, z) === 2 ? 0.002 : 0) -
@@ -123,6 +156,20 @@ export function filth(S, clean, wet, seasonDay) {
       0,
       1,
     );
+    // what is lying outside each door, for anybody who looks
+    for (const h of here) {
+      const some = (h.loose + (lives[h.id] || 0) * 0.12) / Math.max(1, lives[h.id] || 1);
+      h.dirt = clamp((h.dirt || 0) + (S.muck[z] * (0.35 + some) - (h.dirt || 0)) * 0.12, 0, 1);
+      // and in the rain it goes where the ground takes it
+      if (wet && lives[h.id])
+        into(
+          "h" + h.id,
+          h.x,
+          h.y,
+          (h.loose * 0.0011 + lives[h.id] * 0.0002) * (keep && z === 1 ? 0.3 : 1) * runs(h.x, h.y) * (0.4 + S.muck[z]),
+          `what is lying outside the doors in ${THE[z]}`,
+        );
+    }
   }
 
   // the fields. It is on the hands, and then it is on the food, and the food goes to every level
@@ -139,35 +186,34 @@ export function filth(S, clean, wet, seasonDay) {
   if (S.jobs.night === 1)
     for (let z = 0; z < 3; z++) T(S, z, (-0.13 * nightmen(S).filter((p) => p.z === z).length) / Math.max(1, P[z]));
 
-  // the river takes the rest, and the river goes to the Lowlands
+  // the first days of rain clear the streets, and what was in them goes down to whoever lives below
+  const near = (z) => {
+    const l = homes.filter((h) => h.z === z && runs(h.x, h.y) > 0.05);
+    return l.sort((p, q) => (q.dirt || 0) - (p.dirt || 0));
+  };
   if (wet && seasonDay < 6) {
-    const wash = S.muck[1] * 0.3;
+    const wash = S.muck[1] * 0.3,
+      l = near(1).slice(0, 6);
     if (!keep) {
       S.muck[1] -= wash;
-      const m = yards[1];
-      into("m", m.x, m.y, wash * 1.5 * m.f, "the Midlands' streets");
+      for (const h of l) into("h" + h.id, h.x, h.y, (wash * 1.1) / l.length, "the Midlands' streets");
     }
     S.muck[2] *= 0.93;
-    const l = yards[2];
-    into("l", l.x, l.y, S.muck[2] * 0.09 * l.f, "the Lowlands' own yards");
+    for (const h of near(2).slice(0, 4)) into("h" + h.id, h.x, h.y, S.muck[2] * 0.02, "the Lowlands' own yards");
   }
   const dr = live(S, "drain")[0];
   if (wet && dr) into("d", dr.x, dr.y, (keep ? 0.004 : 0.016) * Math.min(1, P[1] / 20), "the Midlands' drains");
-  if (wet && !keep) {
-    const m = yards[1];
-    into("m", m.x, m.y, P[1] * 0.0005 * m.f, "the Midlands' streets");
-  }
   S.foul[2] = clamp(
     S.foul[2] +
-      river * (live(S, "pond").length ? 0.45 : 1) +
+      river * 0.8 +
       (S.flood > S.day ? 0.035 * (0.4 + S.muck[2]) : 0) -
       (wet ? 0.022 : 0.012) * (S.foulup ? 0.6 : 1) -
-      live(S, "pond").length * 0.02 -
       (S.spring ? 0.04 : 0),
     0,
     1,
   );
-  S.foul[1] = clamp(S.foul[1] + S.muck[1] * (0.01 + 0.016 * yards[1].f) - (wet ? 0.025 : 0.012), 0, 1);
+  S.foul[1] = clamp(S.foul[1] + S.muck[1] * (0.01 + (near(1).length ? 0.012 : 0)) - (wet ? 0.025 : 0.012), 0, 1);
+  slag(S, wet);
   // up there it is the reservoir, and only what stands over the edge of it gets in
   const v = lakeV(S.cap),
     over = (b) => [0, 1, 2, 3].some((q) => lake(b.x - q, b.y, v) || lake(b.x + q, b.y, v) || lake(b.x, b.y + q, v)),

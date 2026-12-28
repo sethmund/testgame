@@ -15,7 +15,7 @@ const BED = [
 const EDGES = ["#b5b6b3", "#a59c8a", "#d9c188"].map(rgb);
 const MUD = [106, 92, 42];
 const CELL = 8;
-const MOUTH = 75.5;
+const MOUTH = 81;
 /* the banks are not parallel */
 const bank = (y, s) => (soft(y * 0.62, s * 9 + 20) - 0.5) * 0.75 + (soft(y * 2.3, s * 5 + 40) - 0.5) * 0.26;
 let waterImg = null,
@@ -63,6 +63,19 @@ function dirtRow(y) {
     return out > 1 ? 1 : out;
   };
 }
+/* what the works leave in it. No smell to speak of. It comes down black */
+export const slagAt = (y) => {
+  const S = ui.S,
+    l = Object.values(S.ash || {});
+  if (y < DAM || !(S.slag > 0.05) || !l.length) return 0;
+  let a = 0,
+    all = 0;
+  for (const e of l) {
+    all += e.v;
+    if (inAt(e) <= y) a += e.v * Math.min(1, (y - inAt(e)) / 2.5);
+  }
+  return all ? (a / all) * S.slag : 0;
+};
 export const dirtAt = (x, y) => {
   const f = dirtRow(y);
   return f ? f(x) : 0;
@@ -109,7 +122,8 @@ function paintRiver(run, from, to) {
       e = [hw + bank(Y, 0), hw + bank(Y, 1)],
       low = wet && Y < DAM ? 1 : fills(Y, run),
       swing = Math.sin(Y * 0.33) * 0.32,
-      foul = dirtRow(Y);
+      foul = dirtRow(Y),
+      dark = slagAt(Y);
     for (let c = Math.max(0, ((X0 - hw - 2) * CELL) | 0); c < Math.min(W * CELL, (X0 + hw + 2) * CELL); c++) {
       const lv = under[r * W * CELL + c];
       if (!lv) continue;
@@ -142,6 +156,12 @@ function paintRiver(run, from, to) {
             B1 = B1 * (1 - m) + (MUD[2] + (B1 - 130) * 0.3) * m;
           }
         }
+        if (dark > 0.04) {
+          const m = Math.min(0.82, dark * 1.15) * (0.8 + 0.2 * soft(X * 1.4, Y * 0.5));
+          R = R * (1 - m) + (58 + (R - 130) * 0.25) * m;
+          G = G * (1 - m) + (50 + (G - 130) * 0.25) * m;
+          B1 = B1 * (1 - m) + (70 + (B1 - 130) * 0.25) * m;
+        }
         // thin at the edge, so the bed shows through
         const thin = (w - u) / 0.34;
         if (thin < 1) {
@@ -151,12 +171,18 @@ function paintRiver(run, from, to) {
           G = b[1] + (G - b[1]) * m;
           B1 = b[2] + (B1 - b[2]) * m;
         }
-        if (Y > MOUTH - 3 && n < (Y - MOUTH + 3) / 3) continue;
+        // it does not end. It gets shallower, and there is more and more marsh in it
+        if (Y > 72) {
+          const gone = (Y - 72) / (MOUTH - 72);
+          if (soft(X * 0.9 + 7, Y * 0.9) * 0.75 + soft(X * 2.6, Y * 2.6 + 5) * 0.25 + (n - 0.5) * 0.1 < gone * 1.08)
+            continue;
+          al = 255 * clamp(1.5 - gone * 1.1, 0.35, 1);
+        }
       } else {
         // wet ground, drying out as it leaves the water
         const wide = u < e[s] ? e[s] - w + 0.7 : 0.7,
           off = (u - w) / wide;
-        if (off >= 1 || Y > 74) continue;
+        if (off >= 1 || Y > 71 + soft(X, Y) * 4) continue;
         const b = BED[lv - 1][n < 0.16 ? 1 : n < 0.3 ? 2 : 0],
           m = Math.min(1, off * 1.7);
         R = 96 + (b[0] - 96) * m;
@@ -250,7 +276,7 @@ export function river(run, y0, y1, ms) {
     z = ui.cam.z,
     C = now(S),
     q = (v) => Math.round(v * 12) / 12,
-    k = `${q(run)}|${q(S.foul[1])}|${q(S.foul[2])}|${leaks().map((e) => e.y.toFixed(1) + Math.round(Math.log2(e.v)))}|${C.wet}`,
+    k = `${q(run)}|${q(S.foul[1])}|${q(S.foul[2])}|${q(S.slag || 0)}|${leaks().map((e) => e.y.toFixed(1) + Math.round(Math.log2(e.v)))}|${C.wet}`,
     all = H * CELL;
   if (!ui.river) {
     ui.river = document.createElement("canvas");
@@ -283,7 +309,7 @@ export function river(run, y0, y1, ms) {
   const quick = C.wet ? 1.7 : 0.8,
     e = Math.max(1.4, z * 0.07);
   for (let i = 0; i < 110; i++) {
-    const span = MOUTH - 4 - SPRING - 1,
+    const span = 72 - SPRING - 1,
       y = SPRING + 1 + ((hash(i, 3) * span + (ms / 1000) * quick * (0.8 + hash(i, 4) * 0.7)) % span);
     if (y < y0 - 1 || y > y1 + 1 || (y > DAM - 1.5 && y < DAM + 3.6) || (y > FALLS - 0.6 && y < FALLS + 3.4)) continue;
     const lane = (hash(i, 5) - 0.5) * 1.5,
@@ -321,40 +347,78 @@ export function river(run, y0, y1, ms) {
     g.drawImage(m, sx(r.x) - (m.width * s) / 2, sy(r.y) - m.height * s * 0.6, m.width * s, m.height * s);
   }
 
-  // the falls
-  if (y0 < FALLS + 5 && y1 > FALLS - 2) {
-    const top = FALLS - 0.05,
-      foot = FALLS + 3.05,
-      strands = 15;
-    for (let i = 0; i < strands; i++) {
-      const u = ((i + 0.5) / strands - 0.5) * 2;
-      if (Math.abs(u) > run) continue;
-      const X0 = riv(top) + u * half(top),
-        X1 = riv(foot) + u * half(foot) * 1.05,
-        f = dirtAt(X0, FALLS),
-        w = (half(foot) * 2.1 * z) / strands + 1;
-      for (let j = 0; j < 12; j++) {
-        const t = j / 12,
-          m = (ms / 520 + hash(i, 9) - j * 0.09 + 2) % 1,
-          c = f > 0.35 ? ["#a99a66", "#c8bb8b", "#8d7f50"] : ["#7cc6d3", "#e9f8fa", "#4b9db4"];
-        g.fillStyle = m < 0.34 ? c[1] : hash(i, (j / 4) | 0) < 0.62 ? c[0] : c[2];
-        g.fillRect(sx(X0 + (X1 - X0) * t) - w / 2, sy(top + (foot - top) * t), w, ((foot - top) / 12) * z + 1);
-      }
+  if (y0 < FALLS + 6 && y1 > FALLS - 2) falls(run, ms);
+}
+
+/* over the edge, down the rock, and into the pool it has dug for itself */
+const BRINK = riv(FALLS),
+  CURTAIN = half(FALLS) + 0.12,
+  THREADS = 26,
+  /* where the rock starts and stops under each thread of it */
+  FALLING = Array.from({ length: THREADS }, (_, i) => {
+    const x = BRINK + ((i + 0.5) / THREADS - 0.5) * 2 * CURTAIN;
+    let a = FALLS - 2;
+    while (a < FALLS + 3 && face(x, a) <= 0) a += 0.05;
+    let b = a;
+    while (b < a + 4 && face(x, b) > 0) b += 0.05;
+    return { x, a: a - 0.1, b: b + 0.12 };
+  });
+function falls(run, ms) {
+  const z = ui.cam.z,
+    w = ((CURTAIN * 2) / THREADS) * z + 1,
+    e = Math.max(1.4, z * 0.07),
+    f = dirtAt(BRINK, FALLS),
+    dark = slagAt(FALLS),
+    tone =
+      dark > 0.45
+        ? ["#5d5568", "#a79db2", "#453e52", "#cfc8d6"]
+        : f > 0.35
+          ? ["#a99a66", "#d2c696", "#85774a", "#ece3bd"]
+          : ["#6fbfce", "#c3eaf0", "#3f8fa8", "#f7fdfe"];
+  // the pool, churned white where it lands
+  const pool = FALLING[THREADS >> 1].b;
+  for (const [r, c, al] of [
+    [1.5, tone[2], 0.55],
+    [1.22, tone[0], 0.7],
+    [0.98, tone[1], 0.75],
+  ]) {
+    g.globalAlpha = al * (0.45 + 0.55 * run);
+    g.fillStyle = c;
+    const h = 0.36 + r * 0.36 + Math.sin(ms / 480 + r * 5) * 0.03;
+    for (let q = -6; q <= 6; q++) {
+      const u = q / 6.5,
+        W1 = CURTAIN * run * r * Math.sqrt(1 - u * u) * (1 + 0.05 * Math.sin(ms / 260 + q));
+      g.fillRect(sx(BRINK - W1), sy(pool + 0.22 + u * h), W1 * 2 * z, ((h * 2) / 13) * z + 1);
     }
-    g.fillStyle = "#e9f8fa";
-    g.fillRect(sx(riv(top) - half(top) * run), sy(top) - e, half(top) * run * 2 * z, e * 1.6);
-    for (let i = 0; i < 22 * run; i++) {
-      const t = (ms / 900 + hash(i, 21)) % 1,
-        u = (hash(i, 22) - 0.5) * 2.5;
-      g.fillStyle = `rgba(244,252,253,${0.75 * (1 - t)})`;
-      const s = z * (0.16 + t * 0.2);
-      g.fillRect(
-        sx(riv(foot) + u * half(foot) * run) - s / 2,
-        sy(foot + 0.05 - t * 0.55 + hash(i, 23) * 0.3),
-        s,
-        s * 0.7,
-      );
+  }
+  g.globalAlpha = 1;
+  FALLING.forEach((t, i) => {
+    const u = ((i + 0.5) / THREADS - 0.5) * 2;
+    if (Math.abs(u) > run) return;
+    // low water breaks into separate threads
+    if (run < 0.8 && hash(i, 57) > run + 0.15) return;
+    const n = 16,
+      h = (t.b - t.a) / n;
+    for (let j = 0; j < n; j++) {
+      const y = t.a + h * j,
+        fall = (ms / 430 + (hash(i >> 1, 9) + hash(i, 9) * 0.25) * 3 - (j * 0.085) / (1 + j * 0.012) + 9) % 1,
+        c = fall < 0.16 ? tone[3] : fall < 0.5 ? tone[1] : hash(i >> 1, 13) < 0.72 ? tone[0] : tone[2];
+      g.fillStyle = c;
+      g.fillRect(sx(t.x) - w / 2, sy(y), w, h * z + 1);
     }
+    // smooth and dark where it bends over, bright just after
+    g.fillStyle = tone[2];
+    g.fillRect(sx(t.x) - w / 2, sy(t.a) - e * 1.5, w, e * 1.5);
+    g.fillStyle = tone[3];
+    g.fillRect(sx(t.x) - w / 2, sy(t.a), w, e * (0.8 + hash(i, 4)));
+  });
+  // spray
+  for (let i = 0; i < 26 * run; i++) {
+    const t = (ms / 1000 + hash(i, 21)) % 1,
+      u = (hash(i, 22) - 0.5) * 2.3,
+      s = z * (0.12 + t * 0.26);
+    g.fillStyle = `rgba(244,252,253,${0.62 * (1 - t)})`;
+    g.fillRect(sx(BRINK + u * CURTAIN * run) - s / 2, sy(pool + 0.1 - t * 0.9 + hash(i, 23) * 0.35), s, s * 0.7);
   }
 }
 

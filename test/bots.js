@@ -119,12 +119,14 @@ function sit(S, st) {
                 ? C.days(S, f[1], "f") < 25
                   ? 3
                   : 2
+                : g === "o"
+                  ? S.st[1].o < 12 ? 3 : 2
                 : g === "i" || g === "m"
-                  ? 2
+                  ? S.st[f[1]][g] < 4 ? 2 : 1
                   : g === "t"
-                    ? S.st[f[1]].t < 20
-                      ? 2
-                      : 1
+                    ? S.st[f[1]].t < 26 && f[1] === 1
+                      ? 3
+                      : S.st[f[1]].t < 20 ? 2 : 1
                     : 1;
           v -= Math.abs(u - nd) * 0.8 + (g === "k" && !(S.lastFlood > 0.6) ? 1.5 : 0);
         }
@@ -211,9 +213,15 @@ function play(seed, st) {
     if (smart && !S.party && d > 50 && d > (S.lastParty || 0) + 70 && S.st[2].f > 25)
       C.party(S, S.st[2].i < 2 ? "scrap" : "people");
     if (S.trader && (smart || Math.random() < 0.1)) {
-      if (S.st[2].t > 34) C.swap(S, C.days(S, 2, "f") < 15 ? 1 : 0, C.days(S, 2, "f") < 15 ? 2 : 1);
+      S.trader.offers.forEach((o, i) => {
+        const w = C.swapOf(S, i);
+        if (S.st[w.z][w.a] > w.n * 2 && w.left > 0) C.swap(S, i, [0, 1, 2].sort((a, b) => S.st[a][w.b] - S.st[b][w.b])[0]);
+      });
     }
     // reads the warnings, and does the obvious thing about them
+    if (st === "advised")
+      for (const al of C.alarms(S))
+        if (al.hot > 1 && /food|water/.test(al.id)) C.rush(S, al.z, al.id[0], 0);
     if (st === "advised")
       for (const al of C.alarms(S))
         if (al.hot > 1 && /food|water/.test(al.id) && S.recalled !== S.ci && !S.sit) {
@@ -248,13 +256,15 @@ function play(seed, st) {
           if (c("terr") < 2) L.push("terr");
         }
         if (z === 1) {
-          if (!c("works")) L.push("works");
-          if (S.ideas.done.includes("wheel") && c("wheel") * 2 < c("works") + c("forge") + c("saw") && c("wheel") < 3) L.push("wheel");
-          if (!c("kiln")) L.push("kiln");
-          if (!c("saw")) L.push("saw");
-          if (S.idle > 3) L.push("works");
-          if (!c("drain") && smart) L.push("drain");
+          if (!c("smelt")) L.push("smelt");
           if (!c("forge")) L.push("forge");
+          if (!c("works")) L.push("works");
+          if (S.ideas.done.includes("wheel") && c("wheel") * 2 < c("works") + c("forge") + c("smelt") + c("saw") && c("wheel") < 3) L.push("wheel");
+          if (!c("kiln")) L.push("kiln");
+          if (c("heap") * 3 < c("works") + c("forge") + c("smelt")) L.push("heap");
+          if (!c("saw")) L.push("saw");
+          if (S.idle > 2.5) L.push(...C.asks(S, 1).map((a) => a.k).filter((k) => ["smelt", "forge", "works"].includes(k)));
+          if (!c("drain") && smart) L.push("drain");
           if (!c("wash") && smart) L.push("wash");
         }
         if (z === 2) {

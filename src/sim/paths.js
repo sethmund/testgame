@@ -66,7 +66,8 @@ function ground(S) {
       field = b.k === "field" || b.k === "terr";
     for (let y = Math.floor(b.y - r * 0.8); y <= b.y + r * 0.2; y++)
       for (let x = Math.floor(b.x - r * 0.7); x <= b.x + r * 0.7; x++)
-        if (x >= 0 && y >= 0 && x < W && y < H && toll[y * W + x]) toll[y * W + x] = field ? 3.5 : 9;
+        if (x >= 0 && y >= 0 && x < W && y < H && toll[y * W + x])
+          toll[y * W + x] = field ? 3 : b.k === "shack" ? 2 : 3.6;
   }
 }
 
@@ -181,8 +182,8 @@ const door = (b) => {
     }
   return best || { x: b.x, y: Math.min(H - 1, b.y + 1.1) };
 };
-const HOMES = ["home", "row", "tall", "stilt"];
-const WORKS = ["mine", "terr", "works", "wheel", "saw", "kiln", "forge", "field", "clay", "engine"];
+const HOMES = ["shack", "home", "row", "tall", "stilt"];
+const WORKS = ["mine", "terr", "smelt", "forge", "works", "wheel", "saw", "kiln", "heap", "field", "clay", "engine"];
 /* where carts load and unload */
 const yard = (S, z) => {
   const l = S.b.filter((b) => b.z === z && !(b.work > 0));
@@ -205,22 +206,31 @@ function errands(S) {
     homes = up.filter((b) => HOMES.includes(b.k)),
     dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
     nearest = (b, l) => l.slice().sort((p, q) => dist(p, b) - dist(q, b))[0],
-    add = (a, b, v, tag) => {
+    trace = (a, b) => {
       const p = a && b && trail(door(a), door(b));
       if (!p) return null;
       let far = 0;
       for (const i of p) far += toll[i] || 1;
-      const e = { p, v, far, tag };
+      return { p, far };
+    },
+    add = (a, b, v, tag) => {
+      const t = trace(a, b);
+      if (!t) return null;
+      const e = { ...t, v, tag };
       out.list.push(e);
       return e;
     };
   for (const b of up) {
     if (WORKS.includes(b.k)) {
-      const h = nearest(
-          b,
-          homes.filter((h) => h.z === b.z),
-        ),
-        e = add(h, b, b.k === "mine" ? 3 : 2);
+      // whoever has the shortest walk, and not only whoever is closest: there might be a river in the way
+      const e = homes
+        .filter((h) => h.z === b.z)
+        .sort((p, q) => dist(p, b) - dist(q, b))
+        .slice(0, 4)
+        .map((h) => trace(h, b))
+        .filter(Boolean)
+        .sort((p, q) => p.far - q.far)[0];
+      if (e) out.list.push(Object.assign(e, { v: b.k === "mine" ? 3 : 2 }));
       // half an hour there and half an hour back is an hour nobody worked
       b.near = e ? clamp(1.12 - e.far / 48, 0.4, 1) : 0.4;
     } else if (["pit", "well", "cist", "wash", "sick", "hall"].includes(b.k))

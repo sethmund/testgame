@@ -35,9 +35,10 @@ export function peaks(x) {
   };
   for (const p of PEAKS) {
     const top = Math.round((p.y - p.h) * N),
-      foot = Math.round(p.y * N);
-    for (let j = top; j <= foot; j++) {
-      const t = (j - top) / (foot - top),
+      foot = Math.round(p.y * N),
+      base = Math.round(p.w * 0.26 * N);
+    for (let j = top; j <= foot + base; j++) {
+      const t = Math.min(1, (j - top) / (foot - top)),
         rough = (n) => (soft(j * 0.55 + n * 9, p.id * 3.7) - 0.5) * 2,
         half = p.w * N * Math.pow(t, 0.86) + 0.5,
         a = Math.round(p.x * N - half + rough(1) * t * 2.4),
@@ -46,10 +47,17 @@ export function peaks(x) {
       for (let i = a; i <= b; i++) {
         const lit = i < ridge,
           n = hash(i, j),
-          snow = t < 0.36 + 0.1 * Math.sin(i * 1.3 + p.id) + (lit ? 0.07 : -0.03) && p.h > 3.6,
+          // it comes down to the ground in a curve, and falls to bits at the bottom
+          u = Math.min(1, Math.abs(i - p.x * N) / (p.w * N)),
+          under = foot + base * Math.sqrt(1 - u * u) - base * 0.45 + rough(4) * 1.5 - j;
+        if (under < 0) {
+          if (under > -5 && n < 0.3 + under * 0.05) px(n < 0.12 ? "#8b8a9b" : "#6d6b7d", i, j);
+          continue;
+        }
+        const snow = t < 0.36 + 0.1 * Math.sin(i * 1.3 + p.id) + (lit ? 0.07 : -0.03) && p.h > 3.6,
           s = n < 0.16 ? 1 : n < 0.3 ? 2 : 0;
         px(
-          i === a || i === b
+          i === a || i === b || under < 1
             ? INK
             : snow
               ? lit

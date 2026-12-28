@@ -36,10 +36,11 @@ Edit `src/`, then:
 `src/sim/building.js` says where things fit, and which works each water wheel turns. Wheels only run in the Midlands. Anything can be pulled down again: `raze` and `lower` are in there too.
 `src/sim/gnats.js` is the marsh: what breeds there and how far up the valley it comes.
 `src/sim/epi.js` logs every infection with its true source. `src/ui/report.js` turns that into the numbers at the end.
-`src/sim/filth.js` decides what leaks: only things near the water reach it (`runs` in `land.js`). It keeps a list of every place filth gets into the river (`S.src`). The map and the tap text read from it.
+`src/sim/filth.js` decides what leaks: only things near the water reach it (`runs` in `land.js`). Every house and pit makes its own. It keeps a list of every place filth gets into the river (`S.src`), and another for what the fires leave behind (`S.ash`), which nobody catches but which burns the crops. The map and the tap text read from it.
 `src/sim/alarm.js` looks ahead: what will run out, when, and why. The warnings and the food table read from it.
 `src/sim/advise.js` works out what each side ends a season with, and the terms both would take.
-`src/sim/trade.js` is the trader at the gate.
+`src/sim/work.js` is what each level does all day. `CHAIN` is the whole of the metal trade: ore to crude iron to good iron to tools, with what each step uses and how fast it goes.
+`src/sim/trade.js` is the trader at the gate. `src/sim/rush.js` is one level asking another for help in the middle of a season, and what that costs.
 `src/data/facts.js` is what every building is worth in numbers. If you change a rule, change the number there too.
 `src/data/asks.js` decides which one to three buildings a level asks for.
 `src/sim/land.js` is the shape of the canyon: the spring, the levels, the clay banks.

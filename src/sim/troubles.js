@@ -7,9 +7,10 @@ import { grown, pop, ppl } from "./people.js";
 import { days, live } from "./stores.js";
 import { T, say } from "./trust.js";
 import { clamp } from "./util.js";
+import { TRADES } from "./work.js";
 
 /* what everybody already knew how to build, and what turns up once there is time for it */
-const OLD = ["home", "shed", "field", "pit", "mine", "works", "gate"];
+const OLD = ["home", "shed", "field", "pit", "mine", "smelt", "forge", "works", "gate"];
 const LATER = ["terr", "hall", "fire"];
 
 export const chose = (S, k) => S.ideas.done.includes(k);
@@ -106,7 +107,7 @@ export function thinking(S) {
 /* what the ways cost, every day, for good */
 export function upkeep(S) {
   const burn = (z, v) => (S.st[z].t = Math.max(0, S.st[z].t - v));
-  if (chose(S, "hearth")) burn(1, 0.055 * (live(S, "works").length + live(S, "forge").length));
+  if (chose(S, "hearth")) burn(1, 0.055 * TRADES.reduce((a, k) => a + live(S, k).length, 0));
   if (chose(S, "smoke")) for (let z = 0; z < 3; z++) burn(z, 0.03 * live(S, "shed", z).length);
   if (chose(S, "smudge")) burn(2, 0.02 * live(S, "home", 2).length);
   if (chose(S, "watch"))

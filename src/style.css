@@ -1558,3 +1558,68 @@ h1 {
 .new + .new {
   margin-top: 10px;
 }
+
+.chain {
+  display: grid;
+  gap: 3px;
+  margin: 6px 0;
+}
+.chain > div {
+  display: grid;
+  grid-template-columns: 46px 1fr auto;
+  gap: 9px;
+  align-items: center;
+  background: var(--deep);
+  border-radius: 9px;
+  padding: 6px 10px;
+}
+.chain > div + div::before {
+  content: "";
+}
+.chain > div.stuck {
+  outline: 2px solid var(--bad);
+}
+.chain b {
+  font-size: 18px;
+  text-align: right;
+  grid-column: 1;
+  grid-row: 1;
+}
+.chain span {
+  grid-column: 2;
+}
+.chain small {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--dim);
+}
+.chain em {
+  grid-column: 3;
+  font-style: normal;
+  font-size: 13.5px;
+  text-align: right;
+}
+.chain > div + div::before {
+  display: none;
+}
+.plea {
+  background: var(--deep);
+  border-left: 6px solid var(--z);
+  border-radius: 10px;
+  padding: 8px 11px;
+  margin-top: 7px;
+}
+.plea p {
+  margin: 0 0 7px;
+}
+.plea i,
+.picks i {
+  font-style: normal;
+}
+.plea .deal {
+  margin: 0;
+}
+.picks button[class*="z"] {
+  border-left: 6px solid var(--z);
+}

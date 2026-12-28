@@ -7,16 +7,15 @@ import { beds, live } from "../sim/stores.js";
 // ways: k is what it is called in the rules, z pays for it, by is who says it, get and pay are what they would tell you.
 
 const sickDead = (S) => S.dead.filter((d) => !["age", "hunger", "thirst", "flood", "sand"].includes(d.k)).length;
-const tools = (S) => (S.tool[0] + S.tool[1] + S.tool[2]) / 3;
 const some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export const TROUBLES = {
   hands: {
     z: 1,
     n: "Slow hands",
-    q: "Every tool in the canyon comes to a few people with hammers. They cannot keep up, and it gets worse with everyone who arrives.",
-    cost: (S) => `Tools are down to ${Math.round(100 * tools(S))}%`,
-    when: (S) => live(S, "works").length && S.day > 36 && tools(S) < 0.86,
+    q: "Every tool in the canyon starts as a rock and goes through three lots of hands. They cannot keep up, and it gets worse with everyone who arrives.",
+    cost: (S) => `${Math.round(S.st[0].m + S.st[1].m + S.st[2].m)} tools left between everyone`,
+    when: (S) => live(S, "smelt").length + live(S, "forge").length + live(S, "works").length > 1 && S.day > 44,
     ways: [
       {
         k: "wheel",
@@ -24,7 +23,7 @@ export const TROUBLES = {
         by: 1,
         n: "Put the river to work",
         say: "It pushes all day long and nobody is paying it.",
-        get: ["Water wheels, a sawmill and a forge", "Work goes nearly twice as fast"],
+        get: ["Water wheels, and a sawmill", "A smelter, forge or workshop on a wheel makes nearly twice as much"],
         pay: [
           "It all stops when the Highlands hold the water back",
           "There are only a few good places to stand a wheel",
@@ -32,7 +31,7 @@ export const TROUBLES = {
         d: 34,
         t: 8,
         i: 2,
-        gives: ["wheel", "saw", "forge"],
+        gives: ["wheel", "saw"],
       },
       {
         k: "hearth",
@@ -40,12 +39,12 @@ export const TROUBLES = {
         by: 2,
         n: "Put it in the fire",
         say: "We have wood, and we have clay. You want it soft? Get it hot.",
-        get: ["Kilns and a forge, built anywhere", "Works just as fast, in the rain and in the dry"],
+        get: ["One kiln keeps every works hot, wherever it stands", "Just as fast, in the rain and in the dry"],
         pay: ["Every works burns Lowland timber, every day", "It all stops if the Lowlands stop sending it"],
         d: 34,
         t: 12,
         i: 1,
-        gives: ["clay", "kiln", "forge"],
+        gives: ["clay", "kiln"],
       },
     ],
   },
@@ -98,7 +97,7 @@ export const TROUBLES = {
         by: 1,
         n: "Build up",
         say: "There is no more ground. There is plenty of up.",
-        get: ["Brick rows and tenements", "Two to four times the beds on the same ground"],
+        get: ["Brick rows and tenements", "Two or three times the beds on the same ground"],
         pay: ["One cough reaches everybody under the roof", "It needs a kiln, and Lowland clay to put in it"],
         d: 26,
         t: 6,
@@ -340,6 +339,42 @@ export const TROUBLES = {
         d: 48,
         t: 14,
         i: 1,
+      },
+    ],
+  },
+  slag: {
+    z: 2,
+    n: "The river runs dark",
+    q: "It comes over the falls black, and it smells of the fires. Where it lies on the mud, nothing comes up. Where it does come up, it comes up yellow.",
+    cost: (S) =>
+      S.burnt > 0.02 ? `${Math.round(S.burnt * 100)}% of the crop scorched, and climbing` : "Yellow at the edges",
+    when: (S) => S.ci > 1 && S.slag > 0.42,
+    ways: [
+      {
+        k: "tip",
+        z: 1,
+        by: 2,
+        n: "Pile it up",
+        say: "They made it. They can look at it.",
+        get: ["Slag heaps. Each one keeps the waste of three works out of the river"],
+        pay: ["A heap takes as much Midland ground as a workshop", "The Midlands have to live beside it"],
+        d: 22,
+        t: 6,
+        i: 1,
+        tr: [0, -5, 4],
+        gives: ["heap"],
+      },
+      {
+        k: "rest",
+        z: 1,
+        by: 0,
+        n: "Bank the fires",
+        say: "Two days in ten with the fires down. Nobody ever died of having a day off.",
+        get: ["Less than half as much goes in the river, at once", "Nothing to build"],
+        pay: ["The Midlands make a fifth less of everything, for good"],
+        d: 8,
+        t: 0,
+        tr: [2, -6, 3],
       },
     ],
   },

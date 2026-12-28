@@ -1,10 +1,10 @@
 // People: births, weddings, homes, deaths.
 import { B } from "../data/buildings.js";
 import { FIRST } from "../data/names.js";
-import { putNear } from "./building.js";
+import { putNear, squat } from "./building.js";
 import { year } from "./calendar.js";
 import { over } from "./epi.js";
-import { beds, sleeps } from "./stores.js";
+import { beds, days, sleeps } from "./stores.js";
 import { T, belief, reg, say, see, witness } from "./trust.js";
 import { pick, rnd } from "./util.js";
 
@@ -216,6 +216,35 @@ export function folk(S) {
       settleHomes(S);
     }
   }
+  // the work is in the Midlands, and people go where the work is
+  if (!S.stair || !S.shutR[1]) {
+    const jobs = S.b.reduce((a, b) => a + (b.z === 1 && !(b.work > 0) ? B[b.k].jobs || 0 : 0), 0),
+      has = ppl(S, 1).filter(grown).length,
+      // nobody leaves a field with nobody else to work it
+      spare2 = pop(S, 2) > 15 && pop(S, 2) * 2.2 > pop(S, 1) && S.hz[2] < 0.05,
+      from = spare2 ? 2 : pop(S, 0) > 11 ? 0 : -1;
+    if (
+      from >= 0 &&
+      jobs > has &&
+      days(S, 1, "f") > 14 &&
+      !S.shutR[from ? 1 : 0] &&
+      rnd(S) < 0.09 + 0.02 * (jobs - has)
+    ) {
+      const p = pick(
+        S,
+        ppl(S, from).filter((p) => p.age > 15 && p.age < 40 && !p.ill && !p.held),
+      );
+      if (p) {
+        const g = S.ppl
+          .filter((q) => q === p || q.id === p.sp || (q.age < 12 && (q.ma === p.id || q.pa === p.id)))
+          .slice(0, 4);
+        for (const q of g) q.z = 1;
+        settleHomes(S);
+        say(S, `${p.n} ${g.length > 1 ? "and the family have" : "has"} gone to the Midlands to find work.`, "quiet", 1);
+      }
+    }
+  }
+  if ((S.day | 0) % 3 === 0) squat(S);
   for (let z = 0; z < 3; z++) {
     if (S.hz[z] > 0.6)
       for (const p of ppl(S, z))
