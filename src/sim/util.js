@@ -24,4 +24,25 @@ export const rnd = (S) => {
 
 export const pick = (S, a) => a[(rnd(S) * a.length) | 0];
 
+/* how many times something that happens v times a day on average happens today */
+export const often = (S, v) => {
+  let n = 0;
+  for (let p = Math.exp(-v), u = rnd(S), q = p; u > q && n < 30;) {
+    n++;
+    p *= v / n;
+    q += p;
+  }
+  return n;
+};
+
+/* the same things in another order, fairly */
+export const shuffle = (S, l) => {
+  const a = [...l];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = (rnd(S) * (i + 1)) | 0;
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
 export const at3 = (f) => [f(0), f(1), f(2)];

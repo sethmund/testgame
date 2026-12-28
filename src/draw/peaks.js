@@ -1,76 +1,130 @@
-// The high mountains the river comes out of.
+// The high mountains. Big flat faces, light from the left, and nothing on them that is not a shape.
 import { INK } from "./pixels.js";
-import { H, W, alpine, hash, lev, soft } from "../sim/land.js";
+import { W, alpine, hash, lev } from "../sim/land.js";
 import { P } from "../ui/state.js";
 
-/* one mountain: foot x and y, height, half width. Back ones first */
+const CELLS = 4;
+/* how far back from the edge of the canyon a mountain has to stand, in cells */
+const CLEAR = 5;
+
+/* where there is room for one: up on the rock, and away from the edge of it */
+const ROOM = (() => {
+  const w = W * CELLS,
+    h = 46 * CELLS,
+    far = new Uint8Array(w * h).fill(99);
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) if (lev((i + 0.5) / CELLS, (j + 0.5) / CELLS) < 4) far[j * w + i] = 0;
+  for (const s of [1, -1])
+    for (let q = 0; q < w * h; q++) {
+      const k = s > 0 ? q : w * h - 1 - q,
+        i = k % w;
+      if (s > 0 ? i > 0 : i < w - 1) far[k] = Math.min(far[k], far[k - s] + 1);
+      const up = k - s * w;
+      if (up >= 0 && up < w * h) far[k] = Math.min(far[k], far[up] + 1);
+    }
+  return (x, y) => {
+    const i = Math.floor(x * CELLS),
+      j = Math.floor(y * CELLS);
+    // off the map on either side there is only more of it
+    if (j < 0) return true;
+    return j < h && far[j * w + Math.max(0, Math.min(w - 1, i))] >= CLEAR;
+  };
+})();
+
+/* does the whole of it stand on rock */
+const fits = (x, y, h, w) => {
+  for (let q = 0; q <= 8; q++) {
+    const t = q / 8;
+    for (const e of [-1, -0.5, 0, 0.5, 1]) if (!ROOM(x + e * w * t, y - h * (1 - t))) return false;
+  }
+  return ROOM(x - w * 0.7, y + 0.5) && ROOM(x, y + 0.9) && ROOM(x + w * 0.7, y + 0.5);
+};
+
+/* the biggest ones first, wherever they fit, then smaller ones in the gaps. x and y are the middle of the foot */
 const PEAKS = (() => {
   const l = [];
-  for (let row = 0; row < 13; row++)
-    for (let col = -1; col < 10; col++) {
-      const h = (n) => hash(row * 31 + n, col * 17 + n * 7),
-        x = col * 5.6 + (row % 2) * 2.8 + (h(1) - 0.5) * 2.6,
-        y = 3.4 + row * 2.7 + (h(2) - 0.5) * 1.4,
-        a = alpine(x, y);
-      if (y > H || lev(Math.max(0, Math.min(W - 0.1, x)), y) < 4 || a < 0.25 + h(3) * 0.3) continue;
-      const tall = (5.4 + h(4) * 3.8) * (0.45 + 0.55 * a);
-      l.push({ x, y, h: tall, w: tall * (0.52 + h(5) * 0.16), id: row * 40 + col });
+  let id = 0;
+  for (const [tall, apart] of [
+    [9.6, 6.2],
+    [7.2, 4.6],
+    [5, 3.3],
+    [3.2, 2.3],
+  ])
+    for (let n = 0; n < 900; n++) {
+      const x = hash(n, tall * 10) * (W + 4) - 2,
+        y = 2.4 + hash(n + 77, tall * 10) * 38,
+        h = tall * (0.86 + hash(n, 5) * 0.28),
+        w = h * (0.56 + hash(n, 9) * 0.1);
+      if (alpine(Math.max(0, Math.min(W, x)), y) < 0.42 || !fits(x, y, h, w)) continue;
+      if (l.some((p) => Math.hypot((p.x - x) * 0.8, (p.y - y) * 1.35) < (apart + p.apart) / 2)) continue;
+      l.push({ x, y, h, w, apart, id: id++ });
     }
   return l.sort((a, b) => a.y - b.y);
 })();
 
-const LIT = ["#a3a2b0", "#9695a5", "#8b8a9b"];
-const DIM = ["#6d6b7d", "#605e70", "#555366"];
+const FACE = {
+  lit: "#a7a5b4",
+  mid: "#8f8c9e",
+  dim: "#6c697d",
+  low: "#565366",
+  snow: "#f4f7fb",
+  shade: "#b9c6da",
+};
+
+/* a line that bends at a few places and is straight in between */
+const bent = (id, k, n, amp) => {
+  const at = Array.from({ length: n + 1 }, (_, i) => (i ? (hash(id * 7 + i, k) - 0.5) * 2 * amp : 0));
+  return (t) => {
+    const v = Math.min(0.9999, Math.max(0, t)) * n,
+      i = Math.floor(v);
+    return at[i] + (at[i + 1] - at[i]) * (v - i);
+  };
+};
 
 export function peaks(x) {
-  const N = 4,
-    C = P / N,
-    open = new Uint8Array(W * N * H * N);
-  for (let j = 0; j < 46 * N; j++)
-    for (let i = 0; i < W * N; i++) open[j * W * N + i] = lev((i + 0.5) / N, (j + 0.5) / N) >= 4 ? 1 : 0;
-  const px = (c, i, j) => {
-    if (i < 0 || j < 0 || i >= W * N || j >= H * N || !open[j * W * N + i]) return;
-    x.fillStyle = c;
-    x.fillRect(i * C, j * C, C, C);
-  };
+  const C = P / CELLS;
   for (const p of PEAKS) {
-    const top = Math.round((p.y - p.h) * N),
-      foot = Math.round(p.y * N),
-      base = Math.round(p.w * 0.26 * N);
-    for (let j = top; j <= foot + base; j++) {
-      const t = Math.min(1, (j - top) / (foot - top)),
-        rough = (n) => (soft(j * 0.55 + n * 9, p.id * 3.7) - 0.5) * 2,
-        half = p.w * N * Math.pow(t, 0.86) + 0.5,
-        a = Math.round(p.x * N - half + rough(1) * t * 2.4),
-        b = Math.round(p.x * N + half + rough(2) * t * 2.4),
-        ridge = p.x * N + rough(3) * 2.2 * t + Math.sin(t * 9 + p.id) * t * 1.6;
+    const n = Math.round(p.h * CELLS),
+      foot = Math.round(p.y * CELLS),
+      mid = Math.round(p.x * CELLS),
+      half = p.w * CELLS,
+      L1 = bent(p.id, 1, 4, half * 0.09),
+      R1 = bent(p.id, 2, 4, half * 0.09),
+      ridge = bent(p.id, 3, 3, half * 0.24),
+      cut = bent(p.id, 4, 2, half * 0.1),
+      line = 0.3 + hash(p.id, 6) * 0.1;
+    // it ends in a low curve, not a straight cut
+    const sag = Math.max(1, Math.round(half * 0.13));
+    for (let j = 0; j <= n + sag; j++) {
+      const t = Math.min(1, j / n),
+        in1 = j > n ? Math.sqrt(Math.max(0, 1 - ((j - n) / (sag + 0.5)) ** 2)) : 1,
+        a = Math.round(mid - (half * t + 0.6) * in1 + L1(t) * t),
+        b = Math.round(mid + (half * t + 0.6) * in1 + R1(t) * t),
+        r = mid + ridge(t),
+        // one more fold on each side, so that it is not only two flat halves
+        f1 = mid - half * t * 0.5 + cut(t),
+        f2 = mid + half * t * 0.52 - cut(t);
       for (let i = a; i <= b; i++) {
-        const lit = i < ridge,
-          n = hash(i, j),
-          // it comes down to the ground in a curve, and falls to bits at the bottom
-          u = Math.min(1, Math.abs(i - p.x * N) / (p.w * N)),
-          under = foot + base * Math.sqrt(1 - u * u) - base * 0.45 + rough(4) * 1.5 - j;
-        if (under < 0) {
-          if (under > -5 && n < 0.3 + under * 0.05) px(n < 0.12 ? "#8b8a9b" : "#6d6b7d", i, j);
-          continue;
-        }
-        const snow = t < 0.36 + 0.1 * Math.sin(i * 1.3 + p.id) + (lit ? 0.07 : -0.03) && p.h > 3.6,
-          s = n < 0.16 ? 1 : n < 0.3 ? 2 : 0;
-        px(
-          i === a || i === b || under < 1
+        const left = i < r,
+          // the snow comes down further in the folds
+          deep =
+            line + 0.09 * Math.abs((((i - mid) / 5 + p.id * 0.37) % 2) - (i - mid < 0 ? -1 : 1)) - (left ? 0 : 0.05),
+          white = t < deep && p.h > 3.4;
+        x.fillStyle =
+          i === a || i === b || j === n + sag
             ? INK
-            : snow
-              ? lit
-                ? n < 0.12
-                  ? "#dfe7ef"
-                  : "#f3f6fa"
-                : n < 0.2
-                  ? "#a9b7cc"
-                  : "#bccadb"
-              : (lit ? LIT : DIM)[(i + j * 2 + p.id) % 9 === 0 ? 2 : s],
-          i,
-          j,
-        );
+            : white
+              ? left
+                ? FACE.snow
+                : FACE.shade
+              : left
+                ? i < f1
+                  ? FACE.mid
+                  : FACE.lit
+                : i > f2
+                  ? FACE.low
+                  : FACE.dim;
+        x.fillRect(i * C, (foot - n + j) * C, C, C);
       }
     }
   }

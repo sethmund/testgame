@@ -183,7 +183,7 @@ const door = (b) => {
   return best || { x: b.x, y: Math.min(H - 1, b.y + 1.1) };
 };
 const HOMES = ["shack", "home", "row", "tall", "stilt"];
-const WORKS = ["mine", "terr", "smelt", "forge", "works", "wheel", "saw", "kiln", "heap", "field", "clay", "engine"];
+const WORKS = ["mine", "terr", "smelt", "forge", "works", "wheel", "heap", "field", "clay"];
 /* where carts load and unload */
 const yard = (S, z) => {
   const l = S.b.filter((b) => b.z === z && !(b.work > 0));
@@ -233,7 +233,7 @@ function errands(S) {
       if (e) out.list.push(Object.assign(e, { v: b.k === "mine" ? 3 : 2 }));
       // half an hour there and half an hour back is an hour nobody worked
       b.near = e ? clamp(1.12 - e.far / 48, 0.4, 1) : 0.4;
-    } else if (["pit", "well", "cist", "wash", "sick", "hall"].includes(b.k))
+    } else if (["pit", "cist", "sick"].includes(b.k))
       add(
         nearest(
           b,

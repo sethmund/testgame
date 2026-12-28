@@ -4,16 +4,16 @@ import { factsOf } from "../data/facts.js";
 import { G, NM, THE } from "../data/levels.js";
 import { knows } from "../data/opening.js";
 import { artOf, portrait, url } from "../draw/looks.js";
-import { alarms, foodDay, foodLeft, harvest } from "../sim/alarm.js";
-import { cant } from "../sim/building.js";
-import { now } from "../sim/calendar.js";
+import { alarms, foodDay, foodLeft, standing } from "../sim/alarm.js";
+import { cant, costOf } from "../sim/building.js";
 import { DO } from "../sim/choices.js";
+import { READY, floors } from "../sim/flood.js";
 import { runs } from "../sim/land.js";
 import { pop } from "../sim/people.js";
-import { pleas, waitFor } from "../sim/rush.js";
+import { doorway, lenders, pleas, waitFor } from "../sim/rush.js";
+import { openT } from "../sim/schemes.js";
 import { capF, live } from "../sim/stores.js";
 import { nextTrader, stays, swapOf } from "../sim/trade.js";
-import { openT } from "../sim/troubles.js";
 import { cap } from "../sim/util.js";
 import { CHAIN, driven } from "../sim/work.js";
 import { ui } from "./state.js";
@@ -34,9 +34,11 @@ export const plainly = (t) =>
 function missing(k, z) {
   const S = ui.S,
     out = [];
+  const c = costOf(S, k);
   for (const [g, n, name] of [
-    ["t", B[k].t || 0, "timber"],
-    ["i", B[k].i || 0, "iron"],
+    ["t", c.t, "timber"],
+    ["y", c.y, "clay"],
+    ["i", c.i, "iron"],
   ]) {
     const short = Math.ceil(n - S.st[z][g]);
     if (short <= 0) continue;
@@ -80,7 +82,7 @@ const act = (g) => {
 export function alarmH(id) {
   const q = alarms(ui.S).find((a) => a.id === id);
   if (!q) return `<h2>That has passed</h2><p>It is not a worry any more.</p>`;
-  return `<p class="tag"><b class="f${q.z}">${NM[q.z]}</b></p><h2>${q.t}</h2><p class="cost">${cap(q.s)}</p><h3>Why</h3><ul class="why">${q.why.map((w) => `<li>${w}</li>`).join("")}</ul>${id.startsWith("food") ? bookH(q.z) : ""}<div class="picks acts2">${q.go.map(act).join("")}</div>`;
+  return `<p class="tag"><b class="f${q.z}">${NM[q.z]}</b></p><h2>${q.t}</h2><p class="cost">${cap(q.s)}</p>${q.storm ? "" : "<h3>Why</h3>"}<ul class="why">${q.why.map((w) => `<li>${w}</li>`).join("")}</ul>${id.startsWith("food") ? bookH(q.z) : ""}${q.storm ? stormH() : ""}<div class="picks acts2">${q.go.map(act).join("")}</div>`;
 }
 
 export const alarmsH = () => {
@@ -88,19 +90,38 @@ export const alarmsH = () => {
   return `<h2>Warnings</h2>${l.length ? l.map((q) => `<button class="tr1 z${q.z} ${q.hot > 1 ? "hot" : ""}" data-al="${q.id}"><b><i class="f${q.z}">${NM[q.z]}</i> ${plainly(q.t)}</b><span>${cap(q.s)}</span></button>`).join("") : `<p>Nothing is about to go wrong that anybody can see.</p>`}`;
 };
 
+/* a week of black sky, and what can be done with it */
+function stormH() {
+  const S = ui.S,
+    d = doorway(S),
+    say = {
+      cut: "Half of what is standing on the low fields, now, instead of none of it.",
+      sluice:
+        "Loses more than half of the reservoir, and sends a small flood down first. The wall is far less likely to go, and it can swallow more.",
+      lift: "They stop turning until it goes down. Left in, they push twice as hard, and the river might keep one.",
+    };
+  return `<div class="picks">${Object.keys(READY)
+    .filter((k) => READY[k].can(S) || S.prep[k])
+    .map(
+      (k) =>
+        `<button data-ready="${k}" ${S.prep[k] || !READY[k].can(S) ? "disabled" : ""}><b>${READY[k].n}${S.prep[k] ? " ✓" : ""}</b><span class="dim">${say[k]}</span></button>`,
+    )
+    .join(
+      "",
+    )}</div><h3>Somewhere to go</h3>${d.set ? `<p>The Highlands will open their doors. There is floor for about ${floors(S)} people.</p>` : d.no ? `<p class="lo">There is no way up, or nobody up there is talking to you.</p>` : `<p class="dim">Nobody agreed on this at the table, so it costs more tonight. There is floor for about ${floors(S)} people. They bring whatever they have with them, and they sleep on top of whoever is there.</p><div class="deal"><button data-shelter="0" ${d.g ? "" : "disabled"}>${d.g ? `Pay ${d.n} ${G[d.g]}` : "Nothing to pay with"}</button><button data-shelter="1">Highlands' trust, −8</button></div>`}`;
+}
+
 /* where a level's food goes, every ten days */
 export function bookH(z) {
   const S = ui.S,
     f = foodDay(S, z),
-    n = now(S),
     d = foodLeft(S, z),
     row = (t, v, s) =>
       v < 0.005
         ? ""
         : `<div class="rl"><span>${t}</span><b class="${s > 0 ? "hi" : ""}">${s > 0 ? "+" : "−"}${(v * 10).toFixed(v * 10 < 10 ? 1 : 0)}</b></div>`,
-    due = harvest(S),
-    fl = live(S, "field");
-  return `<h3>Food, every ten days</h3>${row(z === 2 ? "Off the fields" : z ? "" : "Off the terraces", f.grew, 1)}${row("From the Lowlands", f.got, 1)}${row("Eaten", f.eat, -1)}${row("Sent to the others", f.sent, -1)}${row("Lost to damp and rats", f.rot, -1)}<div class="rl"><span><b>${S.st[z].f | 0}</b> in store, room for ${Math.round(capF(S, z))}</span><b class="${d < 20 ? "lo" : ""}">${d > 300 ? "holding" : `${Math.round(d)} days left`}</b></div>${z === 2 && n.wet && fl.length ? `<div class="rl"><span>Standing in the fields. Comes in when the rain stops, in ${Math.ceil(n.left)} days</span><b class="hi">about ${Math.round(due)}</b></div>` : ""}`;
+    due = standing(S);
+  return `<h3>Food, every ten days</h3>${row(z === 2 ? "Off the fields" : z ? "" : "Off the terraces", f.grew, 1)}${row("From the Lowlands", f.got, 1)}${row("Eaten", f.eat, -1)}${row("Sent to the others", f.sent, -1)}${row("Lost to damp and rats", f.rot, -1)}<div class="rl"><span><b>${S.st[z].f | 0}</b> in store, room for ${Math.round(capF(S, z))}</span><b class="${d < 20 ? "lo" : ""}">${d > 300 ? "holding" : `${Math.round(d)} days left`}</b></div>${z === 2 && due > 1 ? `<div class="rl"><span>Standing in the fields. A little comes in every day, and a flood takes what it reaches</span><b class="hi">${Math.round(due)}</b></div>` : ""}`;
 }
 
 /* rock to spade, a step at a time, and where it is stuck */
@@ -145,7 +166,15 @@ export function rushH() {
           )
           .join("")
       : `<p>Nobody has anything ${THE[z]} could use, and could do without it themselves.</p>`
-  }`;
+  }<h3>Or ask for hands</h3><p class="dim">Four people for three and a half weeks. ${cap(THE[z])} feed them. They sleep where they work, and one in eight does not go home. They take whatever is going round with them, both ways.</p>${lenders(
+    S,
+    z,
+  )
+    .map(
+      (o) =>
+        `<div class="plea z${o.from}"><p><b>4 people</b> from <i class="f${o.from}">${NM[o.from]}</i>${o.no ? `<br><span class="lo">${o.no}</span>` : ""}</p><div class="deal"><button data-borrow="${o.from},0" ${!o.no && o.pay ? "" : "disabled"}>${o.pay ? `Pay ${o.much} ${G[o.pay]}` : "Nothing to pay with"}</button><button data-borrow="${o.from},1" ${o.no ? "disabled" : ""}>Their trust, −8</button></div></div>`,
+    )
+    .join("")}`;
 }
 
 /* someone with a mule and no opinion about any of you */
@@ -176,7 +205,14 @@ export function today(b) {
       n < 0.3 ? "Nobody is working in it" : `${n.toFixed(n % 1 > 0.05 ? 1 : 0)} of 4 places worked`,
     ]);
     if (b.burnt > 0.04) out.push([-1, `${Math.round(b.burnt * 100)}% of it is scorched by what comes down the river`]);
-  } else if (b.k === "mine")
+    if (b.c > 0.5) out.push([1, `${Math.round(b.c)} food standing in it`]);
+  } else if (b.k === "clay")
+    out.push(
+      S.wetpit > S.day
+        ? [-1, `Full of river. Another ${Math.ceil(S.wetpit - S.day)} days before anybody can dig`]
+        : [(b.at || 0) > 1 ? 1 : -1, `${Math.round(b.at || 0)} of 3 places worked`],
+    );
+  else if (b.k === "mine")
     out.push([
       (b.at || 0) >= 3 ? 1 : -1,
       `${Math.round(b.at || 0)} of 6 places worked. All mines: ${((S.rate ? S.rate.dug : 0) * 10).toFixed(1)} ore every ten days`,

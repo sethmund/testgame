@@ -2,7 +2,27 @@
 import { sx, sy } from "./camera.js";
 import { INK, rgb, spr } from "./pixels.js";
 import { now } from "../sim/calendar.js";
-import { BRIDGE, DAM, FALLS, H, L, SPRING, W, face, half, hash, hi, riv, soft, zone } from "../sim/land.js";
+import {
+  BRIDGE,
+  DAM,
+  FALLS,
+  H,
+  L,
+  SPANNED,
+  SPRING,
+  STREAMS,
+  W,
+  face,
+  half,
+  hash,
+  hi,
+  lake,
+  lakeV,
+  lie,
+  riv,
+  soft,
+  zone,
+} from "../sim/land.js";
 import { clamp } from "../sim/util.js";
 import { g, ui } from "../ui/state.js";
 
@@ -246,27 +266,6 @@ const ROCKS = [14.6, 17.4, 29.8, 32.6, 36.2, 47.5, 60.4].map((y, i) => ({
   r: 0.6 + hash(i, 31) * 0.3,
 }));
 
-const SPANS = (() => {
-  const out = [];
-  for (let y = 0; y < H; y++) {
-    let a = -1;
-    for (let x = 0; x <= W; x++) {
-      const on = x < W && L.t[y * W + x] === BRIDGE;
-      if (on && a < 0) a = x;
-      if (!on && a >= 0) {
-        const p = out.find((s) => s.y + s.h === y);
-        if (p) {
-          p.h++;
-          p.a = Math.min(p.a, a);
-          p.b = Math.max(p.b, x);
-        } else out.push({ y, h: 1, a, b: x });
-        a = -1;
-      }
-    }
-  }
-  return out;
-})();
-
 let strip = 0,
   doing = null,
   rested = 0;
@@ -422,70 +421,194 @@ function falls(run, ms) {
   }
 }
 
-/* plank bridges, drawn over the water */
+/* plank bridges, square across the current. Each is painted once, in the same small blocks as everything else */
+const DECK = 0.58;
+let deckArt = null;
+const decks = () =>
+  (deckArt =
+    deckArt ||
+    SPANNED.map((b) => {
+      const R = Math.ceil(b.r + 1.6),
+        c = document.createElement("canvas"),
+        n = R * 2 * CELL;
+      c.width = c.height = n;
+      const x = c.getContext("2d");
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < n; i++) {
+          const X = (i + 0.5) / CELL - R,
+            Y = (j + 0.5) / CELL - R,
+            u = X * b.nx + Y * b.ny,
+            v = -X * b.ny + Y * b.nx,
+            w = Math.abs(v),
+            end = b.r - Math.abs(u);
+          let col = "";
+          if (end > 0 && w < DECK) {
+            const plank = Math.floor((u + b.r) * 3.2),
+              seam = (((u + b.r) * 3.2) % 1) * (CELL / 3.2) < 0.9;
+            col =
+              w > DECK - 0.13 || end < 0.13
+                ? INK
+                : w > DECK - 0.27
+                  ? v < 0
+                    ? "#8a5a3a"
+                    : "#5d3b28"
+                  : seam
+                    ? "#6b4529"
+                    : ["#b1814f", "#a37243", "#bb8d5b", "#996a3e"][(plank * 7 + (b.y | 0)) % 4];
+            // a post at each corner
+            if (end < 0.5 && end > 0.13 && w > DECK - 0.36) col = end > 0.38 ? INK : v < 0 ? "#a97648" : "#7d5236";
+          } else if (end > 0.1) {
+            // its shadow, on the side away from the light
+            const s = (X - 0.12) * b.nx + (Y - 0.34) * b.ny,
+              q = -(X - 0.12) * b.ny + (Y - 0.34) * b.nx;
+            if (Math.abs(q) < DECK && Math.abs(s) < b.r - 0.1) col = "rgba(20,24,40,.34)";
+          }
+          if (!col) continue;
+          x.fillStyle = col;
+          x.fillRect(i, j, 1, 1);
+        }
+      return { c, R };
+    }));
 export function bridges() {
+  const z = ui.cam.z;
+  decks().forEach((d, i) => {
+    const b = SPANNED[i];
+    g.drawImage(d.c, Math.round(sx(b.x - d.R)), Math.round(sy(b.y - d.R)), d.R * 2 * z, d.R * 2 * z);
+  });
+}
+
+/* what comes down off the snow. It swells when it rains and hardly moves when it does not */
+const BECKS = STREAMS.map((l) => {
+  const out = [];
+  for (let i = 1; i < l.length; i++) {
+    const [ax, ay] = l[i - 1],
+      [bx, by] = l[i],
+      n = Math.ceil(Math.hypot(bx - ax, by - ay) * CELL);
+    for (let q = 0; q < n; q++) out.push([ax + ((bx - ax) * q) / n, ay + ((by - ay) * q) / n]);
+  }
+  // corners worn round
+  return out.map((_, i) => {
+    let X = 0,
+      Y = 0,
+      n = 0;
+    for (let q = Math.max(0, i - 7); q <= Math.min(out.length - 1, i + 7); q++) {
+      X += out[q][0];
+      Y += out[q][1];
+      n++;
+    }
+    return [X / n, Y / n];
+  });
+});
+export function becks(full, ms) {
   const z = ui.cam.z,
-    k = z / 16;
-  for (const s of SPANS) {
-    const a = s.a - 0.55,
-      w = s.b - s.a + 1.1,
-      x = sx(a),
-      y = sy(s.y + 0.06),
-      h = (s.h - 0.12) * z;
-    g.fillStyle = "rgba(20,24,40,.34)";
-    g.fillRect(x + 3 * k, y + h, w * z - 6 * k, 5 * k);
-    g.fillStyle = INK;
-    g.fillRect(x - k, y - 3 * k, w * z + 2 * k, h + 5 * k);
-    const n = Math.round(w * 4);
-    for (let i = 0; i < n; i++) {
-      g.fillStyle = ["#a87a4e", "#98693f", "#b38658", "#8f6340"][(i * 7 + s.y) % 4];
-      g.fillRect(x + (i * w * z) / n, y, (w * z) / n - Math.max(1, k * 0.7), h);
+    w = 0.15 + 0.2 * full,
+    block = (X, Y, r, c) => {
+      g.fillStyle = c;
+      const q = Math.max(1, Math.round(r * 2 * CELL)) / CELL;
+      g.fillRect(
+        sx(Math.round((X - q / 2) * CELL) / CELL),
+        sy(Math.round((Y - q / 2) * CELL) / CELL),
+        Math.ceil(q * z),
+        Math.ceil(q * z),
+      );
+    };
+  const v = lakeV(ui.S.cap) * clamp(ui.S.R / ui.S.cap, 0, 1);
+  for (const l of BECKS) {
+    const l2 = l
+      .map(([x, y], i) => [x, y, w * (0.55 + (0.6 * i) / l.length)])
+      .filter(([x, y]) => !lake(x, y, v) && Math.abs(x - riv(y)) > half(y) * 0.6);
+    l2.forEach(([x, y, r], i) => block(x, y + 0.05, r + 0.1 + (hash(i >> 2, 81) < 0.4 ? 0.09 : 0), "#6b6a66"));
+    for (const [x, y, r] of l2) block(x, y, r, "#37859f");
+    for (const [x, y, r] of l2) block(x - 0.05, y - 0.05, r * 0.55, "#4a9fb8");
+    for (let i = 0; i < 16; i++) {
+      const at = Math.floor(((ms / 5200) * (0.6 + full) + i / 16) * l2.length) % l2.length,
+        p = l2[at];
+      if (p) block(p[0], p[1], 0.07, "#e2f6f8");
     }
-    for (const Y of [y - 2 * k, y + h - 1.5 * k]) {
-      g.fillStyle = "#5d3b28";
-      g.fillRect(x, Y, w * z, 2.4 * k);
-      g.fillStyle = "#7d5236";
-      g.fillRect(x, Y, w * z, k);
-    }
-    g.fillStyle = "#4d3124";
-    for (let i = 0; i <= Math.round(w / 1.3); i++)
-      for (const Y of [y - 5 * k, y + h - 4 * k])
-        g.fillRect(x + (i * (w * z - 2.6 * k)) / Math.round(w / 1.3), Y, 2.6 * k, 5.6 * k);
   }
 }
 
-/* the river out of its bed: brown at the edge, deeper toward the middle */
-/* the water over the fields. Painted when it has moved, not every frame */
+/* where the river itself comes from: over the last ledge, out of the snow */
+export function source(full, ms) {
+  const z = ui.cam.z,
+    X = riv(SPRING + 0.3),
+    top = SPRING - 2.5,
+    w = 0.5 + 0.3 * full,
+    e = 1 / CELL;
+  for (let i = -Math.round(w * CELL) - 1; i <= Math.round(w * CELL) + 1; i++)
+    for (let j = 0; j < 2.9 * CELL; j++) {
+      const edge = Math.abs(i) > w * CELL,
+        n = hash(i + 9, j),
+        f = (ms / 520 + hash(i, 3) * 2 - j * 0.09 + 9) % 1;
+      g.fillStyle = edge ? (n < 0.5 ? "#4c4a59" : "#3d3b49") : f < 0.2 ? "#f7fdfe" : f < 0.55 ? "#a9dbe4" : "#5fb0c4";
+      g.fillRect(sx(X + i * e), sy(top + j * e), Math.ceil(z * e), Math.ceil(z * e));
+    }
+  for (let i = 0; i < 9; i++) {
+    const t = (ms / 900 + hash(i, 61)) % 1,
+      s = z * (0.14 + t * 0.2);
+    g.fillStyle = `rgba(244,252,253,${0.75 * (1 - t)})`;
+    g.fillRect(sx(X + (hash(i, 62) - 0.5) * 2) - s / 2, sy(SPRING + 0.4 - t * 0.5), s, s * 0.7);
+  }
+}
+
+/* the water over the Lowlands: everything lower than it is deep. Painted when it has moved, not every frame */
 let floodK = "";
 export function flooded() {
   const S = ui.S,
     N = 4,
-    reach = Math.round((4 + (S.lastFlood || 0.5) * 11 * Math.min(1, (S.flood - S.day) / 4)) * 2) / 2,
+    // comes up in a day, goes down over the last few
+    now1 = S.lastFlood * Math.min(1, Math.max(0, (S.flood - S.day) / 5)),
+    e = Math.round(now1 * 25) / 25,
     z = ui.cam.z;
   if (!ui.over) {
     ui.over = document.createElement("canvas");
     ui.over.width = W * N;
     ui.over.height = H * N;
   }
-  if (floodK !== reach) {
-    floodK = reach;
+  if (floodK !== e) {
+    floodK = e;
     const c = ui.over.getContext("2d");
     c.clearRect(0, 0, W * N, H * N);
-    for (let j = (FALLS + 2) * N; j < 76 * N; j++) {
-      const y = (Math.floor(j) + 0.5) / N,
-        m = riv(y),
-        hw = half(y);
-      for (let i = Math.max(0, Math.floor((m - reach - 3) * N)); i < Math.min(W * N, (m + reach + 3) * N); i++) {
+    for (let j = Math.floor((FALLS + 1.5) * N); j < H * N; j++)
+      for (let i = 0; i < W * N; i++) {
         const x = (i + 0.5) / N,
-          d = Math.abs(x - m),
-          e = reach + soft(x * 0.5, y * 0.5) * 4 - 2 + soft(x * 1.9, y * 1.9);
-        if (d > e || d < hw - 0.4 || hi(x, y) > 1) continue;
-        const t = hash(i, Math.floor(j));
+          y = (j + 0.5) / N;
+        if (hi(x, y) > 1 || zone(x, y) < 2) continue;
+        const u = e - lie(x, y) - (soft(x * 1.9, y * 1.9) - 0.5) * 0.09,
+          t = hash(i, j);
+        if (u < 0) continue;
         c.fillStyle =
-          e - d < 0.35 ? "#b9b48a" : e - d < 1.4 ? (t < 0.2 ? "#83937c" : "#8c9b82") : t < 0.12 ? "#7f9a8d" : "#6c8a80";
-        c.fillRect(i, Math.floor(j), 1, 1);
+          u < 0.025
+            ? "#d8cfa4"
+            : u < 0.07
+              ? "#8f9c82"
+              : u < 0.3
+                ? t < 0.1
+                  ? "#7f9a8d"
+                  : "#6f8d83"
+                : u < 0.6
+                  ? t < 0.08
+                    ? "#668a86"
+                    : "#5a7d7b"
+                  : t < 0.06
+                    ? "#577c7e"
+                    : "#4b6d70";
+        c.fillRect(i, j, 1, 1);
       }
-    }
   }
   g.drawImage(ui.over, sx(0), sy(0), W * z, H * z);
+}
+/* a few long ripples going the way the water is going */
+export function ripples(ms) {
+  const S = ui.S,
+    z = ui.cam.z,
+    e = Math.max(1.4, z * 0.07),
+    d = S.lastFlood * Math.min(1, (S.flood - S.day) / 5);
+  for (let i = 0; i < 60; i++) {
+    const y = FALLS + 3 + ((hash(i, 71) * 36 + (ms / 1000) * (0.5 + hash(i, 72))) % 36),
+      x = hash(i, 73) * W;
+    if (lie(x, y) > d - 0.1 || hi(x, y) > 1) continue;
+    g.fillStyle = "rgba(214,224,206,.5)";
+    g.fillRect(sx(x), sy(y), z * (0.4 + hash(i, 74) * 0.5), e);
+  }
 }

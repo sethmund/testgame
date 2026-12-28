@@ -3,24 +3,25 @@ import { B } from "../data/buildings.js";
 import { THE } from "../data/levels.js";
 import { label, put, shade, sx, sy } from "./camera.js";
 import { dam } from "./dam.js";
+import { greatWork } from "./greatwork.js";
 import { SAND, basin, dryness, spots } from "./ground.js";
 import { JUNK } from "./junk.js";
 import { LOOKS, artOf, homeArt } from "./looks.js";
 import { ART, INK, person } from "./pixels.js";
-import { bridges, flooded, river } from "./river.js";
+import { becks, bridges, flooded, ripples, river, source } from "./river.js";
 import { roads } from "./roads.js";
 import { bad, room } from "../sim/building.js";
 import { now } from "../sim/calendar.js";
 import { front, thick } from "../sim/gnats.js";
-import { DAM, H, L, SPRING, W, half, hash, hi, lake, lakeV, riv, silt, zone } from "../sim/land.js";
+import { DAM, H, L, W, half, hash, hi, lake, lakeV, lie, riv, silt, zone } from "../sim/land.js";
 import { STEPS } from "../sim/paths.js";
 import { clamp } from "../sim/util.js";
 import { g, ui } from "../ui/state.js";
 
-const SOOT = ["smelt", "works", "saw", "kiln", "forge", "heap"];
+const SOOT = ["smelt", "works", "forge", "heap"];
 
 /* where the smoke comes out: across, up, how thick */
-const STACK = { smelt: [-0.55, 3, 1.5], works: [1.45, 2.1, 0.8], kiln: [-0.9, 2.2, 1], forge: [-1.25, 2.7, 1.3] };
+const STACK = { smelt: [-0.55, 3, 1.5], works: [1.45, 2.1, 0.8], forge: [-1.25, 2.7, 1.3] };
 
 function smoke(b, ms) {
   const [dx, dy, q] = STACK[b.k],
@@ -129,36 +130,18 @@ export function frame() {
   if (trod) g.drawImage(trod, sx(0), sy(0), W * z, H * z);
   if (ui.S.flood > ui.S.day) flooded(y0, y1);
   river(low, y0, y1, ms);
-  // the spring
-  if (y0 < SPRING + 2) {
-    const X = riv(SPRING + 0.4),
-      Y = SPRING + 0.35,
-      strong = w ? 1 : 0.6;
-    g.fillStyle = "#17151f";
-    g.beginPath();
-    g.ellipse(sx(X), sy(Y - 0.75), 0.95 * z, 0.75 * z, 0, 0, 7);
-    g.fill();
-    g.fillStyle = "#2f6880";
-    g.beginPath();
-    g.ellipse(sx(X), sy(Y + 0.25), 1.35 * z, 0.62 * z, 0, 0, 7);
-    g.fill();
-    g.fillStyle = "#5fb0c4";
-    g.beginPath();
-    g.ellipse(sx(X), sy(Y + 0.2), 1.05 * z, 0.42 * z, 0, 0, 7);
-    g.fill();
-    for (let n = 0; n < 7; n++) {
-      const t = (ms / 620 + n * 0.29) % 1;
-      g.fillStyle = n % 2 ? "#eefbff" : "#a9dbe4";
-      g.globalAlpha = 1 - t * 0.7;
-      g.fillRect(sx(X + (n - 3) * 0.2 * strong), sy(Y - 0.75 + t * 1.0), z * 0.15, z * 0.24);
-    }
-    g.globalAlpha = 1;
+  if (y0 < DAM) {
+    const full = w ? Math.min(1, 0.35 + C.d / 6) : Math.max(0, 1 - dr);
+    source(full, ms);
+    becks(full, ms);
   }
   if (y0 < DAM + 3) {
     basin();
     g.drawImage(ui.pond, sx(1), sy(6), 44 * z, 22 * z);
     dam(low, ms);
   }
+  greatWork();
+  if (ui.S.flood > ui.S.day) ripples(ms);
   bridges();
   if (ui.S.pools > 0.15)
     for (let i = 0; i < Math.min(spots.length, ui.S.pools * 20); i++) {
@@ -223,11 +206,12 @@ export function frame() {
   for (const b of ui.S.b) {
     if (b.y < y0 - 4 || b.y > y1 + 4) continue;
     if (b.k === "field") {
+      if (ui.S.flood > ui.S.day && lie(b.x, b.y) < ui.S.lastFlood * Math.min(1, (ui.S.flood - ui.S.day) / 5)) continue;
       const X = sx(b.x - 1.7),
         Y = sy(b.y - 1.35),
         W1 = z * 3.4,
         h = z * 2.7,
-        ripe = w ? (C.left < 12 ? "#e0b84a" : C.d < 8 ? "#a98d5c" : "#8fae5a") : ui.S.irr > 0.4 ? "#9db152" : "#b0925a";
+        ripe = (b.c || 0) < 1.5 ? "#8c7350" : (b.c || 0) > 14 ? "#e0b84a" : (b.c || 0) > 7 ? "#b4b552" : "#8fae5a";
       g.fillStyle = "#6d5a45";
       g.fillRect(X, Y, W1, h);
       for (let i = 0; i < 6; i++) {
@@ -275,7 +259,7 @@ export function frame() {
         }
         const ill = hm && ui.S.ppl.some((p) => p.home === b.id && p.ill && p.ill.up);
         put(b.k === "home" ? homeArt(b, 0, ill) : LOOKS[b.k](), b.x, b.y + 0.8, 1);
-        if (STACK[b.k] && (b.k === "kiln" || (b.at || 0) > 0.5)) smoke(b, ms);
+        if (STACK[b.k] && (b.at || 0) > 0.5) smoke(b, ms);
         if (ill && b.k !== "home") {
           g.fillStyle = "#c8553d";
           g.fillRect(sx(b.x) - 3 * k, sy(b.y - 0.2), 6 * k, 7 * k);

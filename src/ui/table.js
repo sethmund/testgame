@@ -2,9 +2,11 @@
 import { AMT, FL, PAIR } from "../data/deals.js";
 import { NM, THE } from "../data/levels.js";
 import { inPlay, onTable } from "../data/opening.js";
+import { WAYS } from "../data/schemes.js";
 import { portrait } from "../draw/looks.js";
 import { ledger, suits, takes } from "../sim/advise.js";
 import { now } from "../sim/calendar.js";
+import { harmed } from "../sim/schemes.js";
 import { heldBack, step } from "../sim/stores.js";
 import { carryOn, legal, pairs, pk, rise, view } from "../sim/table.js";
 import { cap } from "../sim/util.js";
@@ -31,10 +33,9 @@ function voice(z, o, t) {
       t: "Who is meant to cut all that?",
       m: "We would be at it all night.",
       f: "That is food off our own table.",
+      y: "It has to be dug, you know. It does not come up by itself.",
       k: low ? "Pour away good water, in case it rains?" : "An empty reservoir is a hard thing to look at.",
-      r: low
-        ? "All of them? In the hall? It has never flooded up here."
-        : "That is a lot of sick people under one roof.",
+      r: low ? "All of them? In my kitchen? It has never flooded up here." : "That is a lot of coughing in one house.",
       c: "And put it where? We live on top of each other.",
       h: "We have not got the beds for that.",
     },
@@ -43,10 +44,11 @@ function voice(z, o, t) {
       o: "There is nothing to work with. We need ore.",
       i: "We want iron to build with.",
       t: "We want timber in it.",
+      y: "We want clay. A bucket or two.",
       m: "Our tools are falling apart.",
       f: "We cannot eat promises. More food.",
       k: "Leave room for the flood, or it comes to us.",
-      r: "When the river comes up, open the hall.",
+      r: "When the river comes up, open your doors.",
       c: "Stop putting it in the river.",
       h: "Take some of our families. We have no beds.",
     };
@@ -61,7 +63,7 @@ const meter = (v) => {
 };
 
 /* what each side has now, and what it will have when the season ends */
-const LAB = { f: "Food", w: "Water", t: "Timber", i: "Iron", o: "Ore", m: "Tools" };
+const LAB = { f: "Food", w: "Water", t: "Timber", y: "Clay", i: "Iron", o: "Ore", m: "Tools" };
 const sums = (a, b, t) => {
   const S = ui.S,
     A = ledger(S, a, t, `${a}${b}`),
@@ -70,7 +72,11 @@ const sums = (a, b, t) => {
       x.out != null
         ? `<td class="lo">${x.now | 0} → 0<small>gone in ${x.out < 1 ? "a day" : `${x.out} days`}</small></td>`
         : `<td class="${x.end > x.now * 1.05 ? "hi" : ""}">${x.now | 0} → ${Math.round(x.end)}</td>`;
-  return `<table class="sum"><tr><th>By the end of the ${now(S).wet ? "rain" : "dry"}</th><th class="f${a}">${NM[a]}</th><th class="f${b}">${NM[b]}</th></tr>${A.map(([g, x]) => `<tr><th>${LAB[g]}${g === "f" && now(S).wet && b === 2 ? "<small>before the harvest</small>" : ""}</th>${cell(x)}${cell(B2[g])}</tr>`).join("")}</table>`;
+  return `<table class="sum"><tr><th>By the end of the ${now(S).wet ? "rain" : "dry"}</th><th class="f${a}">${NM[a]}</th><th class="f${b}">${NM[b]}</th></tr>${A.filter(
+    ([g, x]) => g !== "y" || x.now + B2.y.now > 1,
+  )
+    .map(([g, x]) => `<tr><th>${LAB[g]}</th>${cell(x)}${cell(B2[g])}</tr>`)
+    .join("")}</table>`;
 };
 
 /* the ones who are not in the room */
@@ -137,7 +143,7 @@ export function tableH() {
             ][u]
           : NEED[q] && (q === "f" || q === "w" || q === "m")
             ? ["", "half of what they need", "all they need", "more than they need"][u]
-            : q === "i" || q === "t" || q === "o"
+            : "ityo".includes(q)
               ? u
                 ? `about ${(step(ui.S, k, u) * 10).toFixed(0)} every ten days`
                 : ""
@@ -152,6 +158,14 @@ export function tableH() {
       "",
     )}</div>${cu && !u ? `<em style="color:var(--bad)">This ends a custom.</em>` : cov && (cu || kp >= 1) ? `<em>${cov}</em>` : ""}</div>`;
   };
+  const owed = [a, b].filter((z) => harmed(ui.S, z, z === a ? b : a, t)),
+    sore = owed
+      .map((z) => {
+        const o = z === a ? b : a,
+          w = Object.values(ui.S.sch.way).find((k) => WAYS[k].z === o && (WAYS[k].harms || []).includes(z));
+        return `<p class="sore"><b class="f${z}">${NM[z]}</b> are living with this: ${WAYS[w].n.charAt(0).toLowerCase() + WAYS[w].n.slice(1)}. They want it stopped, or something to make up for it.</p>`;
+      })
+      .join("");
   const give = (z, o) => {
     const l = Object.keys(FL).filter(
       (k) => FL[k][0] === z && FL[k][1] === o && legal(ui.S, k) && inPlay(ui.S, k, FL[k][2]),
@@ -167,7 +181,7 @@ export function tableH() {
       })
       .join(""),
     wat = !C.wet && a === 0;
-  return `${open.length > 1 ? `<div class="tabs t3" style="grid-template-columns:repeat(${open.length},1fr)">${tabs}</div>` : ""}<div class="two">${A}${B1}</div>${wat ? waterLine(o, t) : ""}${sums(a, b, t)}<button data-act="propose" class="slim">Ask what they would both take</button>${ui.tried ? `<p class="dim tip">${ui.tried > 1 ? "There is nothing on this table they would both shake on today." : `Fair to these two. ${third(a, b)}`}</p>` : `<p class="dim tip">A green edge means they would both still shake on it.</p>`}${give(a, b)}${give(b, a)}<div class="stick"><div class="deal"><button data-act="leave">Leave it</button><button class="go" data-act="shake" style="background:var(--gold)" ${ao && bo ? "" : "disabled"}>${ao && bo ? "Shake on it" : `${!ao && !bo ? "Neither side" : "The " + NM[ao ? b : a]} will not`}</button></div><button class="slim" data-act="peek">Look at the canyon first</button></div>`;
+  return `${open.length > 1 ? `<div class="tabs t3" style="grid-template-columns:repeat(${open.length},1fr)">${tabs}</div>` : ""}<div class="two">${A}${B1}</div>${wat ? waterLine(o, t) : ""}${sums(a, b, t)}${sore}<button data-act="propose" class="slim">Ask what they would both take</button>${ui.tried ? `<p class="dim tip">${ui.tried > 1 ? "There is nothing on this table they would both shake on today." : `Fair to these two. ${third(a, b)}`}</p>` : `<p class="dim tip">A green edge means they would both still shake on it.</p>`}${give(a, b)}${give(b, a)}<div class="stick"><div class="deal"><button data-act="leave">Leave it</button><button class="go" data-act="shake" style="background:var(--gold)" ${ao && bo ? "" : "disabled"}>${ao && bo ? "Shake on it" : `${!ao && !bo ? "Neither side" : "The " + NM[ao ? b : a]} will not`}</button></div><button class="slim" data-act="peek">Look at the canyon first</button></div>`;
 }
 
 export function openTable() {

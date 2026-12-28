@@ -1,11 +1,6 @@
-// Forks, goals, and the few things you can simply do.
-import { REQ } from "../data/forks.js";
-import { GOALS } from "../data/goals.js";
-import { isOpen } from "../data/opening.js";
-import { putNear } from "./building.js";
-import { now, year } from "./calendar.js";
+// The few things you can simply do.
 import { infect } from "./epi.js";
-import { grown, ppl, someone } from "./people.js";
+import { grown, ppl } from "./people.js";
 import { pairs, pk, rise, shake } from "./table.js";
 import { T, reg, say, see } from "./trust.js";
 import { clamp, pick, rnd } from "./util.js";
@@ -47,35 +42,8 @@ export function walk(S) {
   return true;
 }
 
-export const can = (S, o) => !(o[2].r && S.st[o[2].r[0]][o[2].r[1]] < -o[2].r[2]);
-
-export function answer(S, i) {
-  const R = S.req;
-  if (!R) return;
-  const o = REQ[R.k].o[i],
-    e = o[2];
-  if (!can(S, o)) return;
-  if (e.r) S.st[e.r[0]][e.r[1]] += e.r[2];
-  if (e.m) for (const k in e.m) S.m[k] *= e.m[k];
-  if (e.t) e.t.forEach((v, z) => T(S, z, v));
-  if (e.x) e.x(S);
-  if (e.at) putNear(S, ...e.at);
-  S.hist.push({
-    d: S.day | 0,
-    y: year(S),
-    r: R.k,
-    i,
-  });
-  S.req = null;
-  S.lastCard = S.day;
-}
-
-export function cards(S) {
-  if (S.nomarsh) S.pools *= 0.9;
-  if (S.req) {
-    if (S.day > S.req.t + 45) answer(S, REQ[S.req.k].o.length - 1);
-    return;
-  }
+/* nobody waits at a table for ever */
+export function sitting(S) {
   if (S.sit) {
     if (S.day > S.sit.t + 14) {
       for (const [a, b] of pairs(S)) if (S.sit && !S.sit.done[pk(a, b)]) shake(S, a, b);
@@ -84,46 +52,13 @@ export function cards(S) {
         rise(S);
       }
     }
-    return;
   }
-  const n = now(S);
-  if (n.d < 12 || n.left < 8 || S.day < (S.lastFork || 0) + 70) return;
-  const k = S.deck.find(
-    (k) => !S.seen[k] && year(S) >= REQ[k].y && (!REQ[k].w || REQ[k].w(S)) && someone(S, REQ[k].z).length,
-  );
-  if (!k) return;
-  S.seen[k] = 1;
-  S.lastFork = S.day;
-  S.req = {
-    k,
-    z: REQ[k].z,
-    id: pick(S, someone(S, REQ[k].z)).id,
-    t: S.day,
-  };
-}
-
-export function chapter(S) {
-  const c = GOALS[S.ch];
-  // nobody has finished a thing they have not been told about
-  if (!c || !isOpen(S, "levels")) return;
-  const g = c.g(S).every((x) => x[1]),
-    late = S.ci > c.ci || (S.ci === c.ci && now(S).left <= 1);
-  if (!g && !late) return;
-  for (let z = 0; z < 3; z++) T(S, z, g ? 5 : -3.5);
-  if (g) S.ahead = Math.min(1, S.ahead + 0.5);
-  (S.done = S.done || []).push(g ? 1 : 0);
-  S.ch++;
-  S.turnc = {
-    ok: g,
-    was: c.n,
-  };
-  say(S, g ? `${c.n}: done.` : `${c.n}: not in time.`, g ? "good" : "bad");
 }
 
 export const DO = {
   feast: {
     n: "Share a table",
-    d: "8 food from the Lowlands. All three levels come.",
+    d: "8 food from the Lowlands. All three levels come, and trust you 3 more.",
     can: (S) => S.st[2].f > 14 && !(S.fed > S.day - 45),
     go: (S) => {
       S.st[2].f -= 8;

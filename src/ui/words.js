@@ -1,6 +1,6 @@
 // Turning numbers into words.
-import { B } from "../data/buildings.js";
 import { NM } from "../data/levels.js";
+import { costOf } from "../sim/building.js";
 import { now, wet } from "../sim/calendar.js";
 import { grown, ppl } from "../sim/people.js";
 import { SEEP, days, heldBack, live, needW, step } from "../sim/stores.js";
@@ -50,7 +50,19 @@ const AW = [
 
 export const awSay = () => AW.find((a) => ui.S.aware < a[0])[1];
 
-export const price = (k) => `${B[k].t} timber${B[k].i ? `, ${B[k].i} iron` : ""}`;
+export const price = (k) => {
+  const c = costOf(ui.S, k);
+  return (
+    [
+      ["t", "timber"],
+      ["y", "clay"],
+      ["i", "iron"],
+    ]
+      .filter(([g]) => c[g])
+      .map(([g, n]) => `${c[g]} ${n}`)
+      .join(", ") || "nothing"
+  );
+};
 
 export const speaker = (z) =>
   ppl(ui.S, z)
@@ -85,12 +97,13 @@ export const NEED = {
   f: "food",
   m: "tools",
   o: "ore",
+  y: "clay",
 };
 
 const mood = (v) =>
   v >= 5 ? ["love it", "g"] : v > 0 ? ["like it", "g"] : v <= -5 ? ["hate it", "b"] : ["dislike it", "b"];
 
-export const tags = (t) =>
+const tags = (t) =>
   `<div class="chips">${[
     ["love it", "g"],
     ["like it", "g"],

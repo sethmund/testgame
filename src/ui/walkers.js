@@ -4,7 +4,6 @@ import { FL } from "../data/deals.js";
 import { wet } from "../sim/calendar.js";
 import { H, L, W, WATER, at, lake, lakeV, zone } from "../sim/land.js";
 import { way } from "../sim/paths.js";
-import { live } from "../sim/stores.js";
 import { far } from "../sim/util.js";
 import { ui } from "./state.js";
 
@@ -29,15 +28,8 @@ function goal(p) {
       y: h.y + 1,
     };
   if (p.z === 2 && ui.S.ref > ui.S.day) {
-    const b = live(ui.S, "hall")[0];
-    if (b)
-      return r < 0.5
-        ? {
-            in: 1,
-            x: b.x,
-            y: b.y + 1,
-          }
-        : out(b);
+    const b = near(ui.S.b.filter((b) => b.z === 0 && !(b.work > 0) && B[b.k].beds));
+    if (b) return r < 0.5 ? { in: 1, x: b.x, y: b.y + 1 } : out(b);
   }
   // the carts: whatever was agreed really does go up and down the ramps
   if (p.age > 13 && r < 0.1) {
@@ -58,11 +50,7 @@ function goal(p) {
       }
       if (p.z === 1) {
         return (
-          out(
-            near(
-              ui.S.b.filter((b) => ["smelt", "forge", "works", "saw", "kiln", "engine"].includes(b.k) && !(b.work > 0)),
-            ),
-          ) || {
+          out(near(ui.S.b.filter((b) => ["smelt", "forge", "works"].includes(b.k) && !(b.work > 0)))) || {
             x: h.x,
             y: h.y + 1.2,
           }
@@ -84,9 +72,7 @@ function goal(p) {
     }
     if (r < 0.8) {
       const b = near(
-        ui.S.b.filter(
-          (b) => ["well", "pit", "hall", "sick", "wash", "cist", "gran"].includes(b.k) && !(b.work > 0) && b.z === p.z,
-        ),
+        ui.S.b.filter((b) => ["pit", "sick", "cist", "gran"].includes(b.k) && !(b.work > 0) && b.z === p.z),
       );
       if (b) return out(b);
     }

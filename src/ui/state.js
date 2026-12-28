@@ -39,11 +39,15 @@ export const ui = {
   moved: 0,
   pinch: 0,
   fails: 0,
+  hs: 0,
+  rec: "people",
+  good: "f",
+  whole: 0,
 };
 
 export const $ = (id) => document.getElementById(id);
 
-export const KEY = "foulground-6";
+export const KEY = "foulground-7";
 
 export const cv = $("view");
 

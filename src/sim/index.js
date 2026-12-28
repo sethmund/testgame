@@ -3,18 +3,21 @@ import { asks } from "../data/asks.js";
 import { B } from "../data/buildings.js";
 import { AMT, CUST, FL, PAIR } from "../data/deals.js";
 import { factsOf } from "../data/facts.js";
-import { REQ } from "../data/forks.js";
-import { GOALS } from "../data/goals.js";
+import { HARD } from "../data/hard.js";
 import { G, NM, THE } from "../data/levels.js";
-import { BEL, SK } from "../data/sicknesses.js";
-import { TROUBLES, WAYS } from "../data/troubles.js";
+import { SCHEMES, WAYS } from "../data/schemes.js";
+import { BEL, HABITS, SK } from "../data/sicknesses.js";
 import { suits } from "./advise.js";
 import { alarms } from "./alarm.js";
-import { bad, build, cant, lower, lvOf, raze, room } from "./building.js";
-import { CAL, END, YEARS, now, wet, year } from "./calendar.js";
-import { DO, answer, can, walk } from "./choices.js";
+import { pages } from "./book.js";
+import { bad, build, cant, costOf, lower, lvOf, raze, room } from "./building.js";
+import { CAL, LAST, YEARS, now, wet, year } from "./calendar.js";
+import { DO, walk } from "./choices.js";
 import { newGame, tick } from "./day.js";
 import { dailyList, lineList, report } from "./epi.js";
+import { READY, coming, depthOf, drown, flood, ready } from "./flood.js";
+import { agreed, choices, decide, facts0, pleaded, standBy, swayed, wait0 } from "./hard.js";
+import { wakeUp } from "./illness.js";
 import {
   BANK,
   BRIDGE,
@@ -38,20 +41,22 @@ import {
   hi,
   lake,
   lev,
+  lie,
   riv,
   runs,
   silt,
   soft,
   zone,
 } from "./land.js";
+import { TERMS, signOff, stand } from "./last.js";
 import { closeSteps } from "./paths.js";
 import { grown, pop, ppl } from "./people.js";
 import { admit, come, party, pull } from "./road.js";
-import { pleas, rush } from "./rush.js";
+import { borrow, doorway, lenders, pleas, rush, shelter } from "./rush.js";
+import { cantDo, chose, known, later, openT, settle } from "./schemes.js";
 import { beds, capF, capW, days, heldBack, live, needF, needW, spare, step } from "./stores.js";
 import { both, dry, goOn, hurt, legal, pairs, pk, plead, recall, rise, shake, skip, view, want } from "./table.js";
 import { sendOff, swap, swapOf } from "./trade.js";
-import { cantDo, known, later, openT, settle } from "./troubles.js";
 import { belief } from "./trust.js";
 import { and, cap, clamp, far } from "./util.js";
 
@@ -70,7 +75,7 @@ export const CAN = {
   cantDo,
   settle,
   later,
-  TROUBLES,
+  SCHEMES,
   WAYS,
   runs,
   lower,
@@ -80,6 +85,7 @@ export const CAN = {
   dailyList,
   closeSteps,
   known,
+  chose,
   W,
   H,
   NM,
@@ -90,7 +96,7 @@ export const CAN = {
   now,
   wet,
   year,
-  END,
+  LAST,
   L,
   B,
   SK,
@@ -98,8 +104,6 @@ export const CAN = {
   FL,
   PAIR,
   AMT,
-  REQ,
-  GOALS,
   DO,
   riv,
   half,
@@ -154,8 +158,33 @@ export const CAN = {
   recall,
   goOn,
   CUST,
-  can,
-  answer,
+  HARD,
+  HABITS,
+  TERMS,
+  choices,
+  pleaded,
+  swayed,
+  standBy,
+  agreed,
+  decide,
+  wait0,
+  facts0,
+  stand,
+  signOff,
+  ready,
+  READY,
+  coming,
+  depthOf,
+  shelter,
+  doorway,
+  borrow,
+  lenders,
+  pages,
+  costOf,
+  lie,
+  drown,
+  flood,
+  wakeUp,
   clamp,
   far,
   cap,

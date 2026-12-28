@@ -101,7 +101,10 @@ export function paint() {
         if (m > 0.8) col = "#b98452";
         const up = alpine(X, Y),
           grey = up > 0.3 + soft(X * 0.9, Y * 0.9) * 0.4;
-        if (grey) col = ["#77747f", "#83808b", "#6b6874"][pick];
+        // broad quiet patches. The mountains are what there is to look at
+        if (grey)
+          col =
+            soft(X * 0.45 + 3, Y * 0.7) > 0.6 ? "#7c7988" : soft(X * 0.5 + 9, Y * 0.8) < 0.3 ? "#64616f" : "#716e7c";
         px(col, i, j);
         const s = lv(i, j + 1) < 4,
           away = near[j * wide + i];

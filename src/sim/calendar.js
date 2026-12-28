@@ -8,7 +8,7 @@ export const CAL = [];
   let d = 0;
   for (let y = 1; y <= 400; y++) {
     const w = y === 1 ? 62 : y === 2 ? 50 : Math.max(24, Math.round(46 - 1.6 * (y - 1))),
-      k = y === 1 ? 30 : y === 2 ? 32 : Math.min(100, 26 + 5 * (y - 1)) + (y === 11 ? 14 : 0);
+      k = y === 1 ? 30 : y === 2 ? 32 : Math.min(100, 26 + 5 * (y - 1));
     CAL.push({
       y,
       wet: 1,
@@ -43,4 +43,5 @@ export const wet = (S) => CAL[S.ci || 0].wet;
 
 export const year = (S) => CAL[S.ci || 0].y;
 
-export const END = CAL[YEARS * 2 - 1].s + CAL[YEARS * 2 - 1].n;
+/* the season that opens with the last table: the dry of the last year */
+export const LAST = YEARS * 2 - 1;

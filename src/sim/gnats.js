@@ -1,6 +1,7 @@
 // The marsh, what breeds in it, and how far up the valley it comes.
 import { half, riv } from "./land.js";
 import { grown } from "./people.js";
+import { chose } from "./schemes.js";
 import { clamp } from "./util.js";
 
 /* the row they have reached. The marsh is always theirs */
@@ -20,6 +21,7 @@ function bitten(S, p) {
   if (p.z === 2 && grown(p)) e = e * 0.5 + (S.lowWork || 0) * clamp((S.gnat || 0) * 1.3, 0, 1) * 0.8;
   // up on legs, most of them go past underneath
   if (h && h.k === "stilt") e *= 0.4;
+  if (chose(S, "nets")) e *= 0.45;
   if (p.z === 1) e += Math.max(0, (S.gnat || 0) - 0.85) * 0.5;
   return Math.min(1, e);
 }
@@ -27,7 +29,8 @@ function bitten(S, p) {
 /* a day of them. They breed in standing water, come up with the rain, and carry whatever they last drank */
 export function gnats(S, wet) {
   const to = wet ? 0.3 + 0.8 * Math.min(1, S.pools) : 0.1 + 0.9 * Math.min(1, S.pools);
-  S.gnat = (S.gnat || 0) + (to * (S.nomarsh ? 0.35 : 1) - (S.gnat || 0)) * 0.07;
+  S.gnat = (S.gnat || 0) + (to * (chose(S, "ditch") ? 0.35 : 1) - (S.gnat || 0)) * 0.07;
+  if (S.rich > S.day) S.gnat += (Math.max(to, 0.75) * (chose(S, "ditch") ? 0.35 : 1) - S.gnat) * 0.03;
   let sick = 0,
     all = 0;
   S.bite = {};
