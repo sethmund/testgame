@@ -3,7 +3,7 @@ import { B } from "../data/buildings.js";
 import { REQ } from "../data/forks.js";
 import { GOALS } from "../data/goals.js";
 import { NM } from "../data/levels.js";
-import { isOpen } from "../data/opening.js";
+import { WALK, isOpen } from "../data/opening.js";
 import { badHere } from "../draw/frame.js";
 import { ICON, portrait, url } from "../draw/looks.js";
 import { room } from "../sim/building.js";
@@ -29,7 +29,7 @@ import {
   workedH,
 } from "./panels.js";
 import { $, snap, ui } from "./state.js";
-import { D2, cnt, outlook, seasonN, speaker, tcol } from "./words.js";
+import { D2, cnt, outlook, price, speaker, tcol } from "./words.js";
 
 export function set(id, h) {
   if (snap[id] !== h) {
@@ -38,6 +38,9 @@ export function set(id, h) {
   }
 }
 
+/* somebody has said something and is standing there. The days can wait */
+export const waitingOn = (S) => !!(S.voice || S.ideas.fresh.length || S.ideas.pitch);
+
 export function hud() {
   const C = now(ui.S),
     n = ui.S.ppl.length,
@@ -45,7 +48,7 @@ export function hud() {
     dw = !C.wet && (!o.ok || ui.S.shutAt === ui.S.ci);
   set(
     "bar",
-    `<div><b>Year ${year(ui.S)}</b><small>${seasonN()}, ${Math.ceil(C.left)} days</small><div style="height:5px;border-radius:3px;background:#0007;margin-top:2px;max-width:96px"><i style="display:block;height:100%;border-radius:3px;background:${C.wet ? "#5fb0c4" : "var(--gold)"};width:${Math.round((C.d / C.n) * 20) * 5}%"></i></div></div>${isOpen(ui.S, "levels") ? `<div><b class="${dw || ui.S.R < ui.S.cap * 0.15 ? "lo" : ""}">${ui.S.R | 0}<span class="dim" style="font-size:13px;font-weight:500">/${ui.S.cap}</span></b><small class="${dw ? "lo" : ""}">${C.wet ? "reservoir" : ui.S.shutAt === ui.S.ci ? "sluice shut" : `${Math.min(99, o.d)} days left`}</small></div>` : ""}${isOpen(ui.S, "people") ? `<button data-act="people" class="ppl"><b>${n}</b><small>people</small></button>` : `<div><b>${n}</b><small>people</small></div>`}<div id="speed"><button data-act="pause" aria-label="${ui.speed ? "Pause" : "Play"}" aria-pressed="${!ui.speed}">${ui.speed ? "❚❚" : "▶"}</button><button data-act="fast" aria-label="Speed">${ui.speed > 1 ? ui.speed : 1}×</button></div>`,
+    `<div><b>Year ${year(ui.S)}</b><small>${waitingOn(ui.S) ? "Waiting for you" : `${C.wet ? "Rain" : "Dry"}, ${Math.ceil(C.left)} more days`}</small><div style="height:5px;border-radius:3px;background:#0007;margin-top:2px;max-width:96px"><i style="display:block;height:100%;border-radius:3px;background:${C.wet ? "#5fb0c4" : "var(--gold)"};width:${Math.round((C.d / C.n) * 20) * 5}%"></i></div></div>${isOpen(ui.S, "levels") ? `<div><b class="${dw || ui.S.R < ui.S.cap * 0.15 ? "lo" : ""}">${ui.S.R | 0}<span class="dim" style="font-size:13px;font-weight:500">/${ui.S.cap}</span></b><small class="${dw ? "lo" : ""}">${C.wet ? "reservoir" : ui.S.shutAt === ui.S.ci ? "sluice shut" : `${Math.min(99, o.d)} days left`}</small></div>` : ""}${isOpen(ui.S, "people") ? `<button data-act="people" class="ppl"><b>${n}</b><small>people</small></button>` : `<div><b>${n}</b><small>people</small></div>`}<div id="speed"><button data-act="pause" aria-label="${ui.speed ? "Pause" : "Play"}" aria-pressed="${!ui.speed}">${ui.speed ? "❚❚" : "▶"}</button><button data-act="fast" aria-label="Speed">${ui.speed > 1 ? ui.speed : 1}×</button></div>`,
   );
   set(
     "lv",
@@ -55,7 +58,7 @@ export function hud() {
           const t = ui.S.tr[z],
             f = D2(z, "f"),
             w = D2(z, "w");
-          return `<button data-lv="${z}" aria-pressed="${!!(ui.sheet && ui.sheet.lv === z)}">${n}<span class="tb"><i style="width:${Math.round(t / 4) * 4}%;background:${tcol(t)}"></i></span>${ui.S.away[z] ? `<span class="st" style="color:var(--bad)">not talking</span>` : `<span class="st"><span style="color:${f < 6 ? "var(--bad)" : f < 14 ? "var(--gold)" : "inherit"}"><img alt="food" src="${url(ICON.f())}">${f}</span><span style="color:${w < 6 ? "var(--bad)" : w < 12 ? "var(--gold)" : "inherit"}"><img alt="water" src="${url(ICON.w())}">${w}</span></span>`}</button>`;
+          return `<button data-lv="${z}" aria-pressed="${!!(ui.sheet && ui.sheet.lv === z)}">${n}<span class="tb"><i style="width:${Math.round(t / 4) * 4}%;background:${tcol(t)}"></i></span>${ui.S.away[z] ? `<span class="st" style="color:var(--bad)">not talking</span>` : `<span class="st"><span style="color:${f < 6 ? "var(--bad)" : f < 14 ? "var(--gold)" : "inherit"}"><img alt="food" src="${url(ICON.f())}">${f}d</span><span style="color:${w < 6 ? "var(--bad)" : w < 12 ? "var(--gold)" : "inherit"}"><img alt="water" src="${url(ICON.w())}">${w}d</span></span>`}</button>`;
         }).join(""),
   );
   set(
@@ -63,7 +66,7 @@ export function hud() {
     ui.sheet || !$("full").hidden
       ? ""
       : ui.S.news
-          .filter((e) => ui.S.day - e.t < 5 + ui.speed * 3)
+          .filter((e) => ui.S.day - e.t < 2.5 + ui.speed * 2.5)
           .slice(isOpen(ui.S, "levels") ? -2 : -1)
           .map((e) => `<span class="${e.kind}">${e.text}</span>`)
           .join(""),
@@ -73,7 +76,7 @@ export function hud() {
   if (ui.placing) {
     const no = ui.spot && badHere();
     c.push(
-      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || "Tap somewhere else to move it." : room(ui.S, ui.placing.k, ui.placing.z).length ? (ui.placing.k === "field" ? "Gold is black river mud. It grows twice as much, and the river comes back for it." : "It fits where the ground is green.") : ui.placing.k === "wheel" ? "Every good stretch of the river is taken." : B[ui.placing.k].turned ? "No free ground near a wheel with push to spare. Something would have to come down." : "There is no ground left for one. Something would have to come down."}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
+      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || `${price(ui.placing.k)}. Tap any green ground to move it.` : room(ui.S, ui.placing.k, ui.placing.z).length ? (ui.placing.k === "field" ? "Gold is black river mud. It grows twice as much, and the river comes back for it." : "Tap the green ground.") : ui.placing.k === "wheel" ? "Every good stretch of the river is taken." : B[ui.placing.k].turned ? "No free ground near a wheel with push to spare. Something would have to come down." : "There is no ground left for one. Something would have to come down."}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
     );
   } else if (!ui.sheet) {
     const Q = GOALS[ui.S.ch];
@@ -110,7 +113,14 @@ export function hud() {
     else if (I.pitch) c.unshift(pitchH(I.pitch));
   }
   const quiet = ui.tour != null || !ui.S.on;
-  set("call", quiet ? "" : c.join(""));
+  set(
+    "call",
+    ui.tour != null && ui.S.on
+      ? `<div class="box walk"><b ${ui.tour < 3 ? `class="f${WALK[ui.tour][0]}"` : ""}>${WALK[ui.tour][1]}</b><p>${WALK[ui.tour][2]}</p><button class="go" data-act="onward">${ui.tour < WALK.length - 1 ? "Go on" : "Start"}</button><i class="dots">${WALK.map((_, i) => `<u ${i === ui.tour ? 'class="on"' : ""}></u>`).join("")}</i></div>`
+      : quiet
+        ? ""
+        : c.join(""),
+  );
   const free = [0, 1, 2].filter((z) => (z === 1 || isOpen(ui.S, "levels")) && ready(ui.S, z).length).length;
   const b = (k, t) =>
     isOpen(ui.S, k === "deals" ? "road" : k)

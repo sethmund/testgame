@@ -1,5 +1,6 @@
 // Joins src/ into one playable file: index.html. No dependencies.
 // Works because every top-level name in src/ is unique. It stops and says so if one is not.
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -25,7 +26,14 @@ function visit(file) {
 
 process.chdir(import.meta.dirname);
 visit("src/ui/main.js");
-const js = order.join("\n\n");
+const raw = order.join("\n\n"),
+  // a short number that changes whenever the game does
+  id = createHash("sha1")
+    .update(raw + fs.readFileSync("src/style.css", "utf8") + fs.readFileSync("src/page.html", "utf8"))
+    .digest("hex")
+    .slice(0, 7),
+  js = raw.replace('BUILD = "0000000"', `BUILD = "${id}"`);
+if (js === raw) throw new Error("nowhere to put the version number");
 // catches a name used twice that the check above could not see. It only reads the code, it does not run it
 new vm.Script(`{\n${js}\n}`, { filename: "index.html" });
 if (js.includes("</script")) throw new Error("a closing script tag inside the code would end the page early");
@@ -34,4 +42,5 @@ const page = fs
   .replace("/*STYLE*/", () => fs.readFileSync("src/style.css", "utf8").trim())
   .replace("/*GAME*/", () => `{\n${js}\n}`);
 fs.writeFileSync("index.html", page);
-console.log(`index.html: ${order.length} modules, ${Math.round(page.length / 1024)} KB`);
+fs.writeFileSync("version.txt", id + "\n");
+console.log(`index.html, version ${id}: ${order.length} modules, ${Math.round(page.length / 1024)} KB`);

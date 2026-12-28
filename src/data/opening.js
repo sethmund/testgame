@@ -28,60 +28,68 @@ export const many = (n) =>
     "Eighteen",
   ][n] || String(n);
 
-/* when: is it time. z: who speaks. opens: what appears on screen. builds: what they now know to ask for. go: the button */
+/* the walk down the canyon before anything starts: who lives where, and what you are for */
+export const WALK = [
+  [0, "Highlands", "They have the water and the iron. They have not come down those steps in years."],
+  [1, "Midlands", "They make and mend everything. They live on what the other two send them."],
+  [2, "Lowlands", "They grow the food and cut the timber. They drink what the others leave in the river."],
+  [1, "And you", "Nobody goes between them any more. They have asked you to."],
+];
+
+/* when: is it time. z: who speaks. opens: what appears on screen. builds: what they now know to ask for. go: the button, and what it goes straight to building */
 const BEATS = [
   {
     id: "roof",
-    when: (S) => S.day > 0.6,
+    when: (S) => S.day > 0.4,
     z: 1,
     say: (S) => `${many(pop(S, 1))} of us and ${many(beds(S, 1)).toLowerCase()} beds, and it is raining in.`,
     opens: ["build"],
     builds: ["home"],
-    go: ["build", 1, "Find them room"],
+    go: ["build", 1, "Find them room", "home"],
   },
   {
     id: "store",
-    when: (S) => S.day > 13,
+    when: (S) => S.day > 8,
     z: 2,
     say: () => "Last year's grain is in a heap under a blanket. The blanket is wet.",
     builds: ["shed"],
-    go: ["build", 2, "Put a roof over it"],
+    go: ["build", 2, "Put a roof over it", "shed"],
   },
   {
     id: "works",
-    when: (S) => S.day > 19,
+    when: (S) => S.day > 16,
     z: 1,
     say: () => "They bring us everything they break, and we mend it on our knees in the mud. Give me a bench.",
     builds: ["works"],
-    go: ["build", 1, "Find room for one"],
+    go: ["build", 1, "Find room for one", "works"],
   },
   {
     id: "mine",
-    when: (S) => S.day > 27,
+    when: (S) => S.day > 24,
     z: 0,
     say: () => "There is iron in this hill. I keep tripping on it.",
     builds: ["mine"],
-    go: ["build", 0, "Let them dig"],
+    go: ["build", 0, "Let them dig", "mine"],
   },
   {
     id: "pit",
-    when: (S) => S.day > 36,
+    when: (S) => S.day > 32,
     z: 1,
     say: () => "Everyone goes behind the same rock. It is getting hard to find somewhere to stand.",
     opens: ["work"],
     builds: ["pit"],
-    go: ["build", 1, "Give them somewhere"],
+    go: ["build", 1, "Give them somewhere", "pit"],
   },
   {
     // they say it themselves: see speakUp in sim/ideas.js
     id: "idea",
-    when: (S) => S.day > 43,
+    when: (S) => S.day > 40,
     opens: ["ideas"],
     builds: ["field"],
   },
   {
     id: "wall",
-    when: (S) => S.day > 51,
+    when: (S) => S.day > 49,
     z: 0,
     say: (S) =>
       `It stops raining in ${Math.max(1, Math.ceil(now(S).left))} days. What is behind the wall by then is all there is.`,

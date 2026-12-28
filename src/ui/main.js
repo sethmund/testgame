@@ -1,10 +1,10 @@
 // Buttons, saving, and the loop that runs it all.
 import { B } from "../data/buildings.js";
 import { IDEAS } from "../data/ideas.js";
-import { beat } from "../data/opening.js";
+import { WALK, beat } from "../data/opening.js";
 import { badHere, frame } from "../draw/frame.js";
 import { paint, scorch } from "../draw/ground.js";
-import { build, cant, lower, putNear, raze } from "../sim/building.js";
+import { build, cant, lower, putNear, raze, room } from "../sim/building.js";
 import { DO, answer, walk } from "../sim/choices.js";
 import { newGame, tick } from "../sim/day.js";
 import { dailyList, lineList } from "../sim/epi.js";
@@ -15,15 +15,15 @@ import { closeSteps } from "../sim/paths.js";
 import { admit, party } from "../sim/road.js";
 import { carryOn, goOn, pairs, plead, recall, shake, skip } from "../sim/table.js";
 import { clamp } from "../sim/util.js";
-import { hud } from "./hud.js";
+import { hud, waitingOn } from "./hud.js";
 import { keep, look, mark } from "./input.js";
 import { copyOut, readChart, reportH } from "./report.js";
 import { ending, full, seasonH, title, turnH } from "./screens.js";
-import { $, KEY, cv, ui } from "./state.js";
+import { $, BUILD, KEY, cv, ui } from "./state.js";
 import { openTable, tableH } from "./table.js";
 import { walkers } from "./walkers.js";
 
-export function endTour() {
+function endTour() {
   ui.tour = null;
   look(1);
   hud();
@@ -48,6 +48,7 @@ function begin(s) {
     for (const [a, b] of pairs(s)) if (s.sit) carryOn(s, a, b);
     ui.tab = 1;
     ui.tour = 0;
+    look(0);
   }
   hud();
   save();
@@ -84,11 +85,30 @@ document.addEventListener("click", (e) => {
   }
   if (a === "heard") {
     if (!ui.S.voice) return hud();
-    const [open, z] = ui.S.voice.go;
+    const [open, z, , k] = ui.S.voice.go;
     ui.S.voice = null;
     ui.tab = z;
     look(z);
+    // they asked for one thing. Go straight to it, with somewhere sensible already picked
+    if (k && !cant(ui.S, k, z)) {
+      const own = ui.S.b.filter((b) => b.z === z && B[b.k].beds)[0] || { x: ui.cam.x, y: ui.cam.y },
+        m = room(ui.S, k, z)
+          .map(([x, y]) => [Math.abs(Math.hypot(x - own.x, y - own.y) - 4.5), x, y])
+          .sort((a, b) => a[0] - b[0])[0];
+      if (m) {
+        ui.placing = { k, z };
+        ui.spot = { x: m[1], y: m[2] };
+        ui.cam.x = m[1];
+        ui.cam.y = m[2] + (ui.vh * 0.1) / ui.cam.z;
+        keep();
+        return hud();
+      }
+    }
     ui.sheet = open === "gate" && !ui.S.waiting ? null : open;
+    return hud();
+  }
+  if (a === "onward") {
+    if (++ui.tour >= WALK.length) endTour();
     return hud();
   }
   if (a === "report") {
@@ -334,15 +354,17 @@ function turn(t) {
   const dt = Math.min(0.1, (t - ui.last) / 1000 || 0);
   ui.last = t;
   if (!ui.S) return;
-  // the first look: down the river from the spring to the marsh, and back to where the people are
-  if (ui.tour != null || (!ui.S.on && !$("full").hidden)) {
-    ui.tour = ui.S.on ? ui.tour + dt : null;
-    const u = ui.S.on ? Math.min(1, ui.tour / 11) : (1 - Math.cos(t / 9000)) / 2,
-      ease = (v) => v * v * (3 - 2 * v);
-    ui.cam.y = !ui.S.on || u < 0.8 ? 14 + 56 * ease(ui.S.on ? u / 0.8 : u) : 70 - 36 * ease((u - 0.8) / 0.2);
+  // behind the title the camera drifts down the river. Then it walks the three levels, as fast as you care to read
+  if (ui.tour != null) {
+    const [x, y] = [ui.cam.x, ui.cam.y];
+    look(WALK[ui.tour][0]);
+    const e = 1 - Math.exp(-dt * 2.6);
+    ui.cam.x = x + (ui.cam.x - x) * e;
+    ui.cam.y = y + (ui.cam.y - y) * e;
+  } else if (!ui.S.on && !$("full").hidden) {
+    ui.cam.y = 14 + 28 * (1 - Math.cos(t / 9000));
     ui.cam.x = riv(Math.max(12, ui.cam.y)) + 1;
     keep();
-    if (ui.S.on && u >= 1) endTour();
   }
   const shut = $("full").hidden,
     stop =
@@ -350,6 +372,7 @@ function turn(t) {
       ui.tour != null ||
       ui.S.sit ||
       ui.placing ||
+      waitingOn(ui.S) ||
       (ui.sheet &&
         !ui.sheet.lv &&
         ui.sheet.lv !== 0 &&
@@ -360,7 +383,6 @@ function turn(t) {
         ui.sheet !== "people");
   if (ui.S.on && !ui.S.over && shut) {
     if (beat(ui.S)) hud();
-    if (ui.S.voice && ui.S.day > ui.S.voice.t + 14) ui.S.voice = null;
     // the first goal just gives way to the second
     if (ui.S.turnc && ui.S.ch === 1) ui.S.turnc = null;
     if (ui.S.turnc) {
@@ -379,7 +401,7 @@ function turn(t) {
     }
   }
   if (!stop && ui.speed && !ui.S.over && ui.S.on) {
-    tick(ui.S, dt * ui.speed * 0.5);
+    tick(ui.S, dt * ui.speed * 0.25);
     const now = (ui.S.req ? ui.S.req.k : "") + (ui.S.waiting ? "g" : "") + (ui.S.ideas.pitch ? "i" : "");
     if (now.length > ui.held.length && ui.speed > 1) ui.speed = 1;
     ui.held = now;
@@ -449,3 +471,13 @@ window.__c = {
 };
 
 requestAnimationFrame(loop);
+
+// GitHub and the browser both hold on to old copies for a while. Ask for the newest number, and go and get it
+if (location.hostname.endsWith(".github.io"))
+  fetch("version.txt?" + Date.now(), { cache: "no-store" })
+    .then((r) => (r.ok ? r.text() : BUILD))
+    .then((v) => {
+      v = v.trim();
+      if (/^\w{4,12}$/.test(v) && v !== BUILD && !ui.S.on && !location.search.includes(v)) location.replace("?v=" + v);
+    })
+    .catch(() => {});

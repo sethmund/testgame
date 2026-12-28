@@ -49,3 +49,6 @@ export const g = cv.getContext("2d");
 export const P = 16;
 
 export const snap = {};
+
+/* which build this is. The number is filled in by build.js */
+export const BUILD = "0000000";

@@ -27,7 +27,7 @@ export const D2 = (z, k) => Math.min(99, Math.floor(days(ui.S, z, k)));
 
 const chip = (t, c) => `<i class="chip ${c}">${t}</i>`;
 
-export const seasonN = () => (wet(ui.S) ? "Rains" : "Dry");
+const seasonN = () => (wet(ui.S) ? "Rains" : "Dry");
 
 export const rg = (v) =>
   v < -2.5

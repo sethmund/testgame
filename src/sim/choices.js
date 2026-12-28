@@ -1,6 +1,7 @@
 // Forks, goals, and the few things you can simply do.
 import { REQ } from "../data/forks.js";
 import { GOALS } from "../data/goals.js";
+import { isOpen } from "../data/opening.js";
 import { putNear } from "./building.js";
 import { now, year } from "./calendar.js";
 import { infect } from "./epi.js";
@@ -103,7 +104,8 @@ export function cards(S) {
 
 export function chapter(S) {
   const c = GOALS[S.ch];
-  if (!c) return;
+  // nobody has finished a thing they have not been told about
+  if (!c || !isOpen(S, "levels")) return;
   const g = c.g(S).every((x) => x[1]),
     late = S.ci > c.ci || (S.ci === c.ci && now(S).left <= 1);
   if (!g && !late) return;
