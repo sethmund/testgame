@@ -48,6 +48,8 @@ export const REQ = {
   spring: {
     z: 2,
     y: 3,
+    // it only matters who has water if everybody agreed to ask for it
+    w: (S) => S.ideas.done.includes("course"),
     big: "Sweet water under the marsh",
     q: "We hit it digging a post hole. It comes up cold and it tastes of nothing. Nobody up the hill knows yet.",
     o: [
@@ -319,6 +321,8 @@ export const REQ = {
   stair: {
     z: 0,
     y: 6,
+    // no use asking for what they already have
+    w: (S) => !S.ideas.done.includes("watch"),
     big: "A gate on the ramp",
     q: "Every sickness we ever had walked up that ramp. We want a gate on it, and we want to be the ones who open it.",
     o: [
@@ -340,39 +344,6 @@ export const REQ = {
           t: [-9, 4, 6],
           x: (S) => {
             see(S, 8);
-          },
-        },
-      ],
-    ],
-  },
-  marshburn: {
-    z: 2,
-    y: 4,
-    big: "Drain the marsh",
-    q: "If we cut a channel, the marsh runs out into the sand and the gnats go with it. So do the reeds, and the birds, and whatever it does for the river.",
-    o: [
-      [
-        "Cut the channel",
-        "No more pools, and new ground for fields. The river has nowhere to leave its filth.",
-        {
-          t: [2, 0, 5],
-          m: {
-            f: 1.12,
-          },
-          x: (S) => {
-            S.nomarsh = 1;
-            S.pools = 0;
-            S.foulup = 1;
-          },
-        },
-      ],
-      [
-        "Leave it wet",
-        "The old ones are glad. Everyone else is bitten.",
-        {
-          t: [0, 0, -4],
-          x: (S) => {
-            S.foul[2] *= 0.7;
           },
         },
       ],

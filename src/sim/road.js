@@ -59,10 +59,10 @@ export function come(S, n, sick) {
 export function road(S) {
   if (S.party && S.day >= S.party.t) back(S);
   const p = pull(S);
-  S.draw = clamp(S.draw + (p.rate * 100) / (60 + S.ppl.length * 3.4), 0, 100);
+  S.draw = clamp(S.draw + (p.rate * 170) / (60 + S.ppl.length * 2.6), 0, 100);
   if (S.draw >= 100 && !S.waiting) {
     S.draw = 0;
-    come(S, 2 + Math.min(3, (spare(S).reduce((a, b) => a + b) / 4) | 0));
+    come(S, 3 + Math.min(3, (spare(S).reduce((a, b) => a + b) / 4) | 0));
   }
   // nobody to stop them
   if (S.waiting && S.day > S.waiting.t + 1 && !S.b.some((b) => b.k === "gate")) admit(S, 2);

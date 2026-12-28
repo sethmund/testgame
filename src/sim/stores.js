@@ -15,7 +15,7 @@ export const needF = (S, z) => {
 
 export const pops = (S) => at3((z) => pop(S, z));
 
-export const needW = (S, z) => pop(S, z) * 0.046 * (belief(S, z) === 0 ? 1.15 : 1) + live(S, "wash", z).length * 0.3;
+export const needW = (S, z) => pop(S, z) * 0.037 * (belief(S, z) === 0 ? 1.15 : 1) + live(S, "wash", z).length * 0.3;
 
 export const days = (S, z, g) =>
   g === "f"
@@ -27,6 +27,9 @@ export const days = (S, z, g) =>
 export const capW = (S, z) => 14 + pop(S, z) * 0.6 + live(S, "cist", z).length * 22;
 
 export const capF = (S, z) => [12, 14, 80][z] + live(S, "shed", z).length * 30 + live(S, "gran", z).length * 90;
+
+/* what comes out of the rock when it is not raining, less what the sun takes */
+export const SEEP = 0.7;
 
 /* how many it sleeps. Taking turns, a Midland cabin sleeps ten */
 export const sleeps = (S, b) =>
@@ -47,9 +50,9 @@ export const step = (S, k, u) => {
       : g === "w"
         ? needW(S, b) * 0.5
         : g === "i"
-          ? 0.06 + pop(S, b) * 0.0022
+          ? 0.09 + pop(S, b) * 0.004
           : g === "t"
-            ? 0.38 + pop(S, b) * 0.006
+            ? (0.38 + pop(S, b) * 0.006) * (S.st[2].t > 45 ? 1.6 : 1)
             : 0) *
     // a load only gets there as well as the track lets it
     (g === "w" ? 1 : (S.haul[a < b ? `${a}${b}` : `${b}${a}`] ?? 1))

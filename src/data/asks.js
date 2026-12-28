@@ -41,8 +41,8 @@ export function asks(S, z) {
         add(g[3], `Before it is too late: ${Q.n[0].toLowerCase() + Q.n.slice(1)}.`);
   if (z && !live(S, "pit", z).length) add("pit", "Everyone goes behind the same rock.");
   if (!live(S, "gran", z).length && !live(S, "shed", z).length) add("shed", "Food goes soft on the floor.");
-  if (!wet(S) && z && days(S, z, "w") < 9) add(z === 2 ? "well" : "cist", "The barrels are nearly dry.");
-  if (z === 2 && hands * 0.65 > live(S, "field").length * 4) add("field", "More hands than ground to work.");
+  if (!wet(S) && z && days(S, z, "w") < 9) add("cist", "The barrels are nearly dry.");
+  if (z === 2 && hands * 0.75 > live(S, "field").length * 4) add("field", "More hands than ground to work.");
   if (z === 0 && hands > live(S, "mine").length * 7) add("mine", "More hands than room in the mine.");
   if (known(S, "gran") && !live(S, "gran", z).length) add("gran", "Ours is still on the floor with the rats.");
   if (known(S, "cist") && z && live(S, "cist", z).length < 3) add("cist", "Somewhere to keep our own.");

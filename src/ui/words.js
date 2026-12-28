@@ -3,7 +3,7 @@ import { B } from "../data/buildings.js";
 import { NM } from "../data/levels.js";
 import { now, wet } from "../sim/calendar.js";
 import { grown, ppl } from "../sim/people.js";
-import { days, heldBack, live, needW, step } from "../sim/stores.js";
+import { SEEP, days, heldBack, live, needW, step } from "../sim/stores.js";
 import { and } from "../sim/util.js";
 import { ui } from "./state.js";
 
@@ -61,8 +61,8 @@ export const speaker = (z) =>
 export function outlook(t) {
   const n = now(ui.S),
     use =
-      needW(ui.S, 0) +
-      0.1 +
+      needW(ui.S, 0) -
+      SEEP +
       live(ui.S, "terr").length * 0.04 +
       (t.hm_w ? step(ui.S, "hm_w", t.hm_w) : 0) +
       (t.hl_w ? step(ui.S, "hl_w", t.hl_w) : 0),

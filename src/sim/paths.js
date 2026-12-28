@@ -291,6 +291,7 @@ export function oldWays(S) {
 
 /* close a flight of steps, or open it again. Nothing on foot crosses it either way */
 export function closeSteps(S, n) {
+  if (S.shutR[n]) S.letBe = S.day + 25;
   S.shutR[n] = S.shutR[n] ? 0 : 1;
   const [a, b] = n ? [1, 2] : [0, 1];
   say(

@@ -18,6 +18,8 @@ function bitten(S, p) {
   let e = h ? thick(S, h.x, h.y) : p.z === 2 ? 0.3 : 0;
   // workers on the low ground stand in it from first light
   if (p.z === 2 && grown(p)) e = e * 0.5 + (S.lowWork || 0) * clamp((S.gnat || 0) * 1.3, 0, 1) * 0.8;
+  // up on legs, most of them go past underneath
+  if (h && h.k === "stilt") e *= 0.4;
   if (p.z === 1) e += Math.max(0, (S.gnat || 0) - 0.85) * 0.5;
   return Math.min(1, e);
 }

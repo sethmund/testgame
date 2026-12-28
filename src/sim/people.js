@@ -118,12 +118,13 @@ export function die(S, p, d, why) {
       k: d.k,
     });
   }
-  if (why !== "age") T(S, p.z, -26 / Math.max(8, pop(S, p.z) + 1));
+  if (why !== "age") T(S, p.z, -21 / Math.max(8, pop(S, p.z) + 1));
   if (why !== "flood")
     say(
       S,
       `${p.n}, ${p.age}, ${d ? "died" : why === "hunger" ? "died hungry" : why === "thirst" ? "died of thirst" : why === "sand" ? "did not come back" : "died in the night"}.`,
       "bad",
+      p.z,
     );
 }
 
@@ -143,7 +144,7 @@ export function folk(S) {
       p.age < 42 &&
       !p.ill &&
       S.hz[p.z] < 0.2 &&
-      rnd(S) < (pop(S, p.z) < beds(S, p.z) + 2 ? 0.0046 : 0.0012)
+      rnd(S) < (pop(S, p.z) < beds(S, p.z) + 2 ? 0.0105 : 0.004)
     ) {
       const c = soul(S, p.z, 0, {
         ma: p.id,
@@ -160,10 +161,9 @@ export function folk(S) {
       c.home = p.home;
       S.born++;
       settleHomes(S);
-      if (rnd(S) < 0.5) say(S, `${p.n} has a ${c.sex === "f" ? "daughter" : "son"}, ${c.n}.`, "good");
-      else say(S, `${p.n} has a ${c.sex === "f" ? "daughter" : "son"}, ${c.n}.`, "quiet");
+      say(S, `${p.n} has a ${c.sex === "f" ? "daughter" : "son"}, ${c.n}.`, rnd(S) < 0.4 ? "good" : "quiet", p.z);
     }
-  if (rnd(S) < 0.06) {
+  if (rnd(S) < 0.05 + 0.004 * S.ppl.length) {
     const a = pick(
       S,
       S.ppl.filter((p) => !p.sp && p.age >= 16 && p.age < 45),
@@ -198,7 +198,7 @@ export function folk(S) {
           a.z = b.z = to;
           S.cross = (S.cross || 0) + 1;
           settleHomes(S);
-          say(S, `${a.n} and ${b.n} married, across the levels.`, "good");
+          say(S, `${a.n} and ${b.n} married, across the levels.`, "good", to);
         }
       }
     }

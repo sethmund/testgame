@@ -1,4 +1,5 @@
 // Storms, floods and the dam.
+import { lowBed } from "./alarm.js";
 import { CAL } from "./calendar.js";
 import { die, ppl } from "./people.js";
 import { live } from "./stores.js";
@@ -45,9 +46,10 @@ function drown(S, e) {
   S.lastFlood = e;
   S.flood = S.day + 8 + e * 4;
   const z2 = ppl(S, 2),
-    safe = live(S, "stilt").length * 6,
     open = S.terms.hl_r && live(S, "hall").length;
-  S.crop *= 1 - Math.min(0.8, e * (0.12 + 0.42 * (S.lowCrop || 0)));
+  const cut = Math.min(0.6, e * (0.08 + 0.32 * (S.lowCrop || 0)));
+  S.crop *= 1 - cut;
+  if (S.crop > 1) S.drownt = { d: S.day, v: cut };
   const lost = S.st[2].f * Math.min(0.5, e * 0.25) * (live(S, "gran", 2).length ? 0.4 : 1);
   S.st[2].f -= lost;
   S.lost.flood += lost;
@@ -60,9 +62,14 @@ function drown(S, e) {
     reg(S, 2, 0, 1.2);
     say(S, `The river is in the Lowlands. They have gone up to the high hall, all ${z2.length} of them.`, "bad");
   } else {
-    const ex = z2.slice(Math.min(z2.length, safe));
-    for (const p of ex)
-      if (rnd(S) < 0.045 * e * (p.age < 7 || p.age > 55 ? 2 : 1)) {
+    for (const p of z2)
+      // up the bank they get wet. Down on the mud, they do not get a chance
+      if (
+        rnd(S) <
+        (live(S, "stilt").some((b) => b.id === p.home) ? 0 : lowBed(S, p) ? 0.075 : 0.012) *
+          e *
+          (p.age < 7 || p.age > 55 ? 2 : 1)
+      ) {
         die(S, p, null, "flood");
         dead++;
         S.lost.drowned++;

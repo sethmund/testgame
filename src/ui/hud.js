@@ -7,8 +7,10 @@ import { WALK, isOpen } from "../data/opening.js";
 import { TROUBLES, WAYS } from "../data/troubles.js";
 import { badHere } from "../draw/frame.js";
 import { ICON, portrait, url } from "../draw/looks.js";
+import { alarms } from "../sim/alarm.js";
 import { room } from "../sim/building.js";
 import { CAL, now, year } from "../sim/calendar.js";
+import { stays } from "../sim/trade.js";
 import { openT } from "../sim/troubles.js";
 import { cap } from "../sim/util.js";
 import {
@@ -32,6 +34,7 @@ import {
   workedH,
 } from "./panels.js";
 import { $, snap, ui } from "./state.js";
+import { alarmH, alarmsH, factL, infoH, plainly, tradeH } from "./watch.js";
 import { D2, cnt, outlook, price, speaker, tcol } from "./words.js";
 
 export function set(id, h) {
@@ -69,9 +72,12 @@ export function hud() {
     ui.sheet || !$("full").hidden
       ? ""
       : ui.S.news
-          .filter((e) => ui.S.day - e.t < 2.5 + ui.speed * 2.5)
+          .filter((e) => ui.S.day - e.t < 1.2 + ui.speed * 1.2)
           .slice(isOpen(ui.S, "levels") ? -2 : -1)
-          .map((e) => `<span class="${e.kind}">${e.text}</span>`)
+          .map(
+            (e) =>
+              `<span class="${e.kind} ${e.z >= 0 ? `z${e.z}` : ""}">${e.z >= 0 && !e.text.includes(NM[e.z]) ? `<i class="f${e.z}">${NM[e.z]}</i> ` : ""}${e.text}</span>`,
+          )
           .join(""),
   );
   const c = [],
@@ -79,7 +85,7 @@ export function hud() {
   if (ui.placing) {
     const no = ui.spot && badHere();
     c.push(
-      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || `${price(ui.placing.k)}. Tap any green ground to move it.` : room(ui.S, ui.placing.k, ui.placing.z).length ? (ui.placing.k === "field" ? "Gold is black river mud. It grows twice as much, and the river comes back for it." : "Tap the green ground.") : ui.placing.k === "wheel" ? "Every good stretch of the river is taken." : B[ui.placing.k].turned ? "No free ground near a wheel with push to spare. Something would have to come down." : "There is no ground left for one. Something would have to come down."}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
+      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || `${price(ui.placing.k)}. Tap any green ground to move it.` : room(ui.S, ui.placing.k, ui.placing.z).length ? (ui.placing.k === "field" ? "Gold is black river mud. It grows twice as much, and the river comes back for it." : "Tap the green ground.") : ui.placing.k === "wheel" ? "Every good stretch of the river is taken." : B[ui.placing.k].turned ? "No free ground near a wheel with push to spare. Something would have to come down." : "There is no ground left for one. Something would have to come down."}</span>${factL(ui.placing.k, ui.placing.z)}<div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
     );
   } else if (!ui.sheet) {
     const Q = GOALS[ui.S.ch];
@@ -95,11 +101,30 @@ export function hud() {
       }
       if (ui.S.waiting && isOpen(ui.S, "road") && !ui.S.voice)
         c.push(`<button data-act="gate">${cap(cnt(ui.S.waiting.n))} people at the gate</button>`);
+      if (ui.S.trader)
+        c.push(
+          `<button data-act="trade" class="aim"><b>A trader at the gate</b><span>${stays(ui.S)} days</span></button>`,
+        );
       if (rp)
         c.push(
-          `<button data-act="fork" class="ask"><img alt="" src="${portrait(rp)}"><span>${REQ[ui.S.req.k].big}</span></button>`,
+          `<button data-act="fork" class="ask z${rp.z}"><img alt="" src="${portrait(rp)}"><span>${REQ[ui.S.req.k].big}</span></button>`,
         );
     }
+  }
+  // what is about to go wrong, worst first
+  const al = ui.sheet || ui.placing || ui.S.sit ? [] : alarms(ui.S);
+  if (al.length && !waitingOn(ui.S)) {
+    const bell = (q) =>
+      `<button data-al="${q.id}" class="aim alarm z${q.z} ${q.hot > 1 ? "hot" : ""}"><b><i class="f${q.z}">${NM[q.z]}</i>${plainly(q.t)}</b><span>${q.s}</span></button>`;
+    // two at most, and only one if nothing is urgent
+    const top = al.slice(0, al[1] && al[1].hot > 1 ? 2 : 1),
+      more = al.length - top.length;
+    c.unshift(
+      ...top.map(bell),
+      more
+        ? `<button data-act="alarms" class="aim slimmer"><b>${more} more ${more > 1 ? "warnings" : "warning"}</b><span>see all</span></button>`
+        : "",
+    );
   }
   // somebody has something to say
   const V = ui.S.voice;
@@ -123,7 +148,7 @@ export function hud() {
         );
       else if (l.length)
         c.unshift(
-          `<button data-trouble="${l[0]}" class="aim soon"><b>${TROUBLES[l[0]].n}</b><span>${TROUBLES[l[0]].cost(ui.S)}</span></button>`,
+          `<button data-trouble="${l[0]}" class="aim soon z${TROUBLES[l[0]].z}"><b>${TROUBLES[l[0]].n}</b><span>${TROUBLES[l[0]].cost(ui.S)}</span></button>`,
         );
     }
   }
@@ -166,12 +191,19 @@ export function hud() {
   else if (f === "story")
     h = `<h2>Story so far</h2><ul class="log">${ui.S.log
       .slice(0, 45)
-      .map((e) => `<li class="${e.kind}"><b>${CAL[e.ci].wet ? "Rains" : "Dry"} ${CAL[e.ci].y}</b>${e.text}</li>`)
+      .map(
+        (e) =>
+          `<li class="${e.kind} ${e.z >= 0 ? `z${e.z}` : ""}"><b>${CAL[e.ci].wet ? "Rains" : "Dry"} ${CAL[e.ci].y}</b>${e.z >= 0 && !e.text.includes(NM[e.z]) ? `<i class="f${e.z}">${NM[e.z]}</i> ` : ""}${e.text}</li>`,
+      )
       .join(
         "",
       )}</ul><button data-act="restart" style="width:100%;margin-top:10px">${ui.rip ? "Tap again to leave this canyon" : "Start again"}</button>`;
   else if (f && f.lv != null) h = levelH(f.lv);
   else if (f && f.tr) h = troubleH(f.tr);
+  else if (f && f.al) h = alarmH(f.al);
+  else if (f && f.info) h = infoH(f.info);
+  else if (f === "alarms") h = alarmsH();
+  else if (f === "trade") h = tradeH();
   else if (f && f.steps != null) h = stepsH(f.steps);
   else if (f && f.who) h = whoH(f.who);
   else if (f && f.b) h = bH(f.b);

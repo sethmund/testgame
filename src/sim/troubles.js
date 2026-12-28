@@ -3,8 +3,8 @@ import { NM, THE } from "../data/levels.js";
 import { isOpen } from "../data/opening.js";
 import { TROUBLES, WAYS } from "../data/troubles.js";
 import { CAL, year } from "./calendar.js";
-import { grown, ppl } from "./people.js";
-import { live } from "./stores.js";
+import { grown, pop, ppl } from "./people.js";
+import { days, live } from "./stores.js";
 import { T, say } from "./trust.js";
 import { clamp } from "./util.js";
 
@@ -83,7 +83,12 @@ export function thinking(S) {
       T(S, w.z, 4);
       T(S, w.by, 3);
       if (o.k === "nurse") S.m.care *= 0.67;
-      say(S, `${w.n}: it is done.`, "good");
+      if (o.k === "ditch") {
+        S.nomarsh = S.foulup = 1;
+        S.pools = 0;
+        S.m.f *= 1.12;
+      }
+      say(S, `${w.n}: it is done.`, "good", w.z);
     }
   }
   // left alone, they get to be your fault
@@ -106,12 +111,16 @@ export function upkeep(S) {
   if (chose(S, "smudge")) burn(2, 0.02 * live(S, "home", 2).length);
   if (chose(S, "watch"))
     for (const n of [0, 1]) {
-      const bad = [n, n + 1].map((z) => S.ppl.filter((p) => p.z === z && p.ill && p.ill.up).length),
-        m = Math.max(...bad);
-      if (!S.shutR[n] && m > 2) {
+      const bad = [n, n + 1].map(
+          (z) => S.ppl.filter((p) => p.z === z && p.ill && p.ill.up).length / Math.max(8, pop(S, z)),
+        ),
+        m = Math.max(...bad),
+        // nobody keeps a gate shut on an empty stomach
+        short = [n, n + 1].some((z) => days(S, z, "f") < 7);
+      if (!S.shutR[n] && m > 0.17 && !short && !(S.letBe > S.day)) {
         S.shutR[n] = 2;
         say(S, `Too many in bed. The steps between ${THE[n]} and ${THE[n + 1]} are shut.`, "bad");
-      } else if (S.shutR[n] === 2 && m < 2) S.shutR[n] = 0;
+      } else if (S.shutR[n] === 2 && (m < 0.08 || short)) S.shutR[n] = 0;
     }
 }
 
