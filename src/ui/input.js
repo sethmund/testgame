@@ -4,9 +4,9 @@ import { isOpen } from "../data/opening.js";
 import { dirtAt, upstream } from "../draw/river.js";
 import { bankAt, room } from "../sim/building.js";
 import { wet } from "../sim/calendar.js";
-import { knowsIdea } from "../sim/ideas.js";
 import { DAM, FALLS, H, ROCK, W, WATER, alpine, at, fast, lake, lakeV, riv } from "../sim/land.js";
 import { STEPS } from "../sim/paths.js";
+import { chose } from "../sim/troubles.js";
 import { clamp } from "../sim/util.js";
 import { hud } from "./hud.js";
 import { $, cv, ui } from "./state.js";
@@ -165,7 +165,7 @@ function tap(px, py) {
           ? `${f > 0.5 ? "It stinks" : f > 0.25 ? "Brown" : "A bit cloudy"}. Mostly ${from.why}`
           : f > 0.1
             ? "A bit cloudy"
-            : !knowsIdea(ui.S, "wheel")
+            : !chose(ui.S, "wheel")
               ? "Clear"
               : fast(y)
                 ? "Clear, and running hard"

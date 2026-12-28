@@ -231,7 +231,7 @@ function play(seed, st) {
         }
         if (z === 1) {
           if (!c("works")) L.push("works");
-          if (c("wheel") * 2 < c("works") + c("forge") + c("saw") && c("wheel") < 3) L.push("wheel");
+          if (S.ideas.done.includes("wheel") && c("wheel") * 2 < c("works") + c("forge") + c("saw") && c("wheel") < 3) L.push("wheel");
           if (!c("kiln")) L.push("kiln");
           if (!c("saw")) L.push("saw");
           if (S.idle > 3) L.push("works");
@@ -251,7 +251,7 @@ function play(seed, st) {
           if (c("gran") < Math.floor(P / 9)) L.push("gran");
         }
         if (!c("sick")) L.push("sick");
-        if (c("cist") < (z ? 3 : 0)) L.push("cist");
+        if (c("cist") < (z ? 2 + Math.floor(C.year(S) / 3) : 0)) L.push("cist");
         if (c("shed") + c("gran") < 1) L.push("shed");
         if (c("gran") < 1) L.push("gran");
         const M = smart ? L : L.sort(() => Math.random() - 0.5);
@@ -264,10 +264,13 @@ function play(seed, st) {
         }
       }
     if (st === "newbie" && Math.random() < 0.05) C.walk(S);
-    if (d > 43 && d % 3 === 0)
-      for (let z = 0; z < 3; z++) {
-        const l = C.wondering(S, z).filter((i) => !C.cantTry(S, i));
-        if (l.length && (smart || Math.random() < 0.3)) C.tryIdea(S, l[smart ? 0 : (Math.random() * l.length) | 0]);
+    // one crew: take the oldest trouble there is material for, and take a side
+    if (d % 3 === 0 && !S.ideas.on && (smart || Math.random() < 0.2))
+      for (const id of C.openT(S)) {
+        const ways = C.TROUBLES[id].ways,
+          say = process.env[id.toUpperCase()],
+          w = say ? ways[+say] : ways[(Math.random() * ways.length) | 0];
+        if (C.settle(S, w.k)) break;
       }
     S.jobs.care = 2;
     const f = Math.min(C.days(S, 1, "f"), C.days(S, 2, "f"));

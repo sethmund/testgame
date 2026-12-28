@@ -1,9 +1,9 @@
 // The first year, a piece at a time. Nothing is explained. Somebody needs something, and that is when you get it.
 import { now, wet } from "../sim/calendar.js";
-import { known } from "../sim/ideas.js";
 import { pop } from "../sim/people.js";
 import { come } from "../sim/road.js";
 import { beds } from "../sim/stores.js";
+import { known } from "../sim/troubles.js";
 
 export const many = (n) =>
   [
@@ -81,7 +81,7 @@ const BEATS = [
     go: ["build", 1, "Give them somewhere", "pit"],
   },
   {
-    // they say it themselves: see speakUp in sim/ideas.js
+    // they say it themselves: see thinking in sim/troubles.js
     id: "idea",
     when: (S) => S.day > 40,
     opens: ["ideas"],

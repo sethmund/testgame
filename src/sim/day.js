@@ -10,13 +10,13 @@ import { diary } from "./epi.js";
 import { filth } from "./filth.js";
 import { flood, storms } from "./flood.js";
 import { gnats } from "./gnats.js";
-import { knowsIdea, thinking } from "./ideas.js";
 import { deal, illness } from "./illness.js";
 import { barred, oldWays, traffic } from "./paths.js";
 import { folk, grown, pop, ppl, settleHomes, soul } from "./people.js";
 import { road } from "./road.js";
 import { capF, capW, heldBack, live, needF, needW, step } from "./stores.js";
 import { broke, endSeason, openSit, rise } from "./table.js";
+import { chose, thinking, upkeep } from "./troubles.js";
 import { T, belief, moods, say } from "./trust.js";
 import { at3, clamp, rnd } from "./util.js";
 import { driven, farm, work } from "./work.js";
@@ -132,16 +132,8 @@ function start(seed) {
     moved: {},
     haul: { "01": 0.7, "02": 0.7, 12: 0.7 },
     shutR: [0, 0],
-    ideas: {
-      done: [],
-      on: [null, null, null],
-      idle: [0, 0, 0],
-      who: {},
-      fresh: [],
-      pitch: null,
-      rest: [0, 0, 0],
-      next: 0,
-    },
+    lost: { grain: 0, flood: 0, drowned: 0, thirst: 0 },
+    ideas: { done: [], on: null, who: {}, open: {}, fresh: [], pitch: null, next: 0 },
   };
   S.sk = deal(S);
   S.deck = Object.keys(REQ).sort(() => rnd(S) - 0.5);
@@ -250,7 +242,7 @@ function daily(S) {
   S.moved = {};
   // closed steps: nothing is broken, it is only not coming, and everybody knows whose doing that is
   S.shutR.forEach((v, n) => {
-    if (v) for (const z of n ? [1, 2] : [0, 1]) T(S, z, belief(S, z) === 1 ? 0.02 : -0.09);
+    if (v === 1) for (const z of n ? [1, 2] : [0, 1]) T(S, z, belief(S, z) === 1 ? 0.02 : -0.09);
   });
   const wn = at3((z) => needW(S, z)),
     fn = at3((z) => needF(S, z));
@@ -311,8 +303,11 @@ function daily(S) {
     st[z].f -= fn[z];
     const c = capF(S, z);
     if (st[z].f > c) st[z].f -= (st[z].f - c) * 0.035;
-    if (w && !live(S, "gran", z).length)
-      st[z].f *= 1 - (live(S, "shed", z).length ? 0.003 : 0.006) * (knowsIdea(S, "smoke") ? 0.4 : 1);
+    if (w && !live(S, "gran", z).length) {
+      const gone = st[z].f * (live(S, "shed", z).length ? 0.0042 : 0.0065) * (chose(S, "smoke") ? 0.3 : 1);
+      st[z].f -= gone;
+      S.lost.grain += gone;
+    }
     if (st[z].f <= 0) {
       st[z].f = 0;
       S.hz[z] = Math.min(1, S.hz[z] + 0.06);
@@ -343,6 +338,8 @@ function daily(S) {
   moods(S, P, sickn);
   road(S);
   traffic(S);
+  upkeep(S);
+  if (S.th.some((v) => v > 0.2)) S.lost.thirst++;
   thinking(S);
   chapter(S);
   if (!S.over) cards(S);

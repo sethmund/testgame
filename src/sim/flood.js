@@ -1,8 +1,8 @@
 // Storms, floods and the dam.
 import { CAL } from "./calendar.js";
-import { knowsIdea } from "./ideas.js";
 import { die, ppl } from "./people.js";
 import { live } from "./stores.js";
+import { chose } from "./troubles.js";
 import { T, reg, say, see } from "./trust.js";
 import { clamp, rnd } from "./util.js";
 
@@ -24,7 +24,7 @@ export function storms(S) {
 
 export function flood(S, v) {
   const free = Math.max(0, S.cap - S.R),
-    left = Math.max(0, (knowsIdea(S, "marks") ? 0.72 : 1) * v - free * 0.75);
+    left = Math.max(0, v - free * 0.75);
   S.R = Math.min(S.cap, S.R + v * 0.75);
   if (S.crack && rnd(S) < 0.45) {
     S.crack = 0;
@@ -41,6 +41,7 @@ export function flood(S, v) {
 }
 
 function drown(S, e) {
+  if (chose(S, "bank")) e *= 0.42;
   S.lastFlood = e;
   S.flood = S.day + 8 + e * 4;
   const z2 = ppl(S, 2),
@@ -49,6 +50,7 @@ function drown(S, e) {
   S.crop *= 1 - Math.min(0.8, e * (0.12 + 0.42 * (S.lowCrop || 0)));
   const lost = S.st[2].f * Math.min(0.5, e * 0.25) * (live(S, "gran", 2).length ? 0.4 : 1);
   S.st[2].f -= lost;
+  S.lost.flood += lost;
   S.foul[2] = clamp(S.foul[2] + 0.2 * e + S.muck[2] * 0.3, 0, 1);
   T(S, 2, -5 * e);
   let dead = 0;
@@ -63,6 +65,7 @@ function drown(S, e) {
       if (rnd(S) < 0.045 * e * (p.age < 7 || p.age > 55 ? 2 : 1)) {
         die(S, p, null, "flood");
         dead++;
+        S.lost.drowned++;
       }
     say(
       S,

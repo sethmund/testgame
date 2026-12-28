@@ -23,14 +23,14 @@ Edit `src/`, then:
 
 | Folder | What is in it |
 |---|---|
-| `src/data` | Buildings, ideas, sicknesses, deals, forks, goals. Most changes start and end here. |
+| `src/data` | Buildings, troubles, sicknesses, deals, forks, goals. Most changes start and end here. |
 | `src/sim` | The rules. No drawing and no page, so the scripted players can run it. |
 | `src/draw` | Pixel art, the land, one frame of the map. |
 | `src/ui` | Panels, the bargaining table, input, saving. |
 
 `src/sim/day.js` is one day in order, and the best place to start reading.
 `src/data/opening.js` is the first year: who speaks, when, and which buttons appear.
-`src/data/ideas.js` is everything people can work out for themselves: whose idea, what they must have seen first, what it unlocks. `src/sim/ideas.js` decides who speaks up and when.
+`src/data/troubles.js` is what goes wrong, and the two or three ways people want to deal with each. Taking one closes the others for good. `src/sim/troubles.js` runs the one crew that does the work, and charges what each way costs every day after.
 `src/sim/land.js` holds the river's line as a short table (`LINE`), and the whole canyon is cut around it.
 `src/sim/paths.js` is who walks where, the tracks that wears in, and what a good or bad track does to work, trade and sickness.
 `src/sim/building.js` says where things fit, and which works each water wheel turns. Wheels only run in the Midlands. Anything can be pulled down again: `raze` and `lower` are in there too.

@@ -1,19 +1,19 @@
 // Buttons, saving, and the loop that runs it all.
 import { B } from "../data/buildings.js";
-import { IDEAS } from "../data/ideas.js";
 import { WALK, beat } from "../data/opening.js";
+import { WAYS } from "../data/troubles.js";
 import { badHere, frame } from "../draw/frame.js";
 import { paint, scorch } from "../draw/ground.js";
 import { build, cant, lower, putNear, raze, room } from "../sim/building.js";
 import { DO, answer, walk } from "../sim/choices.js";
 import { newGame, tick } from "../sim/day.js";
 import { dailyList, lineList } from "../sim/epi.js";
-import { notNow, tryIdea } from "../sim/ideas.js";
 import { CAN } from "../sim/index.js";
 import { DAM, riv } from "../sim/land.js";
 import { closeSteps } from "../sim/paths.js";
 import { admit, party } from "../sim/road.js";
 import { carryOn, goOn, pairs, plead, recall, shake, skip } from "../sim/table.js";
+import { later, settle } from "../sim/troubles.js";
 import { clamp } from "../sim/util.js";
 import { hud, waitingOn } from "./hud.js";
 import { keep, look, mark } from "./input.js";
@@ -57,6 +57,13 @@ function begin(s) {
 }
 
 document.addEventListener("click", (e) => {
+  // one of the ways to deal with a trouble: a tap opens it up, and nothing is decided yet
+  const way = !e.target.closest("button") && e.target.closest("[data-way]");
+  if (way) {
+    ui.way = way.dataset.way;
+    hud();
+    return $("sheet").querySelector(".way.on")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
   const d = e.target.closest("button")?.dataset;
   if (!d) return;
   const a = d.act;
@@ -119,15 +126,15 @@ document.addEventListener("click", (e) => {
   if (a === "unreport") return ending();
   if (a === "copylines") return copyOut(lineList(ui.S));
   if (a === "copydays") return copyOut(dailyList(ui.S));
-  if (a === "notnow") {
-    notNow(ui.S);
+  if (a === "later") {
+    later(ui.S);
     return hud();
   }
   if (a === "worked" || a === "workedb") {
-    const f = ui.S.ideas.fresh.shift(),
-      k = f && (IDEAS[f.id].gives || [])[0];
-    if (a === "workedb" && k) {
-      ui.tab = B[k].z != null ? B[k].z : f.z;
+    const k = ui.S.ideas.fresh.shift(),
+      b = k && (WAYS[k].gives || [])[0];
+    if (a === "workedb" && b) {
+      ui.tab = B[b].z != null ? B[b].z : WAYS[k].z;
       ui.more = 1;
       ui.sheet = "build";
       look(ui.tab);
@@ -180,8 +187,12 @@ document.addEventListener("click", (e) => {
   } else if (a === "walk") {
     walk(ui.S);
     ui.sheet = null;
-  } else if (d.idea) {
-    tryIdea(ui.S, d.idea);
+  } else if (d.trouble) {
+    later(ui.S);
+    ui.way = null;
+    ui.sheet = { tr: d.trouble };
+  } else if (d.settle) {
+    if (settle(ui.S, d.settle)) ui.sheet = null;
   } else if (d.steps) {
     closeSteps(ui.S, +d.steps);
   } else if (d.plead) {
@@ -401,7 +412,7 @@ function turn(t) {
     }
   }
   if (!stop && ui.speed && !ui.S.over && ui.S.on) {
-    tick(ui.S, dt * ui.speed * 0.25);
+    tick(ui.S, dt * ui.speed * 0.125);
     const now = (ui.S.req ? ui.S.req.k : "") + (ui.S.waiting ? "g" : "") + (ui.S.ideas.pitch ? "i" : "");
     if (now.length > ui.held.length && ui.speed > 1) ui.speed = 1;
     ui.held = now;

@@ -15,7 +15,7 @@ export const needF = (S, z) => {
 
 export const pops = (S) => at3((z) => pop(S, z));
 
-export const needW = (S, z) => pop(S, z) * 0.05 * (belief(S, z) === 0 ? 1.15 : 1) + live(S, "wash", z).length * 0.3;
+export const needW = (S, z) => pop(S, z) * 0.046 * (belief(S, z) === 0 ? 1.15 : 1) + live(S, "wash", z).length * 0.3;
 
 export const days = (S, z, g) =>
   g === "f"
@@ -24,11 +24,15 @@ export const days = (S, z, g) =>
       ? (z ? S.st[z].w : S.R) / Math.max(0.05, needW(S, z))
       : S.st[z][g];
 
-export const capW = (S, z) => 8 + pop(S, z) * 0.5 + live(S, "cist", z).length * 14;
+export const capW = (S, z) => 14 + pop(S, z) * 0.6 + live(S, "cist", z).length * 22;
 
 export const capF = (S, z) => [12, 14, 80][z] + live(S, "shed", z).length * 30 + live(S, "gran", z).length * 90;
 
-export const beds = (S, z) => S.b.reduce((a, b) => a + ((b.z === z && !(b.work > 0) && B[b.k].beds) || 0), 0);
+/* how many it sleeps. Taking turns, a Midland cabin sleeps ten */
+export const sleeps = (S, b) =>
+  b.k === "home" && b.z === 1 && S.ideas.done.includes("shifts") ? 10 : B[b.k].beds || 0;
+
+export const beds = (S, z) => S.b.reduce((a, b) => a + (b.z === z && !(b.work > 0) ? sleeps(S, b) : 0), 0);
 
 /* what the Highlands keep behind the wall whatever was agreed. The less they know, the more they keep */
 export const heldBack = (S) =>

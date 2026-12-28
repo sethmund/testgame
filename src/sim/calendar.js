@@ -32,6 +32,8 @@ export const now = (S) => {
     ...c,
     d: S.day - c.s,
     left: c.s + c.n - S.day,
+    // how long the next dry will be
+    next: CAL[(S.ci || 0) + (c.wet ? 1 : 2)].n,
   };
 };
 

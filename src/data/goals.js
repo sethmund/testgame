@@ -2,6 +2,7 @@
 import { NM } from "./levels.js";
 import { pop } from "../sim/people.js";
 import { beds, days, live } from "../sim/stores.js";
+import { openT } from "../sim/troubles.js";
 import { at3 } from "../sim/util.js";
 
 const minD = (S, g, zs = [0, 1, 2]) => Math.min(...zs.map((z) => days(S, z, g)));
@@ -33,12 +34,12 @@ export const GOALS = [
     why: "There are old marks scratched on the rock where the river has been. The top one is over your head.",
     g: (S) => [
       [
-        "Brick houses in the Midlands",
-        !!(live(S, "row").length || live(S, "tall").length),
-        "They are running out of ground for cabins",
-        "row",
+        "A bed for everyone in the Midlands",
+        beds(S, 1) >= pop(S, 1),
+        pop(S, 1) > beds(S, 1) ? `${pop(S, 1) - beds(S, 1)} short` : "Everyone has one",
+        "home",
       ],
-      ["A raised granary", !!live(S, "gran").length, "On any level. The sheds stand in the wet", "gran"],
+      ["40 days of food in the Lowlands", days(S, 2, "f") >= 40, `${Math.min(99, days(S, 2, "f") | 0)} now`],
       [
         "Somewhere to go",
         !!live(S, "hall").length || live(S, "stilt").length > 1,
@@ -58,12 +59,11 @@ export const GOALS = [
         S.muck[1] > 0.6 ? "You can smell it from the bridge" : S.muck[1] > 0.35 ? "Not yet" : "You can",
       ],
       [
-        "Drains, or a night cart",
-        !!(live(S, "drain").length || live(S, "cart").length),
-        "Down the river, or onto the fields",
-        "drain",
+        "The streets settled, one way or another",
+        !!S.ideas.who.streets,
+        "Decide what is done about them, and see it built",
       ],
-      ["A sick house", !!live(S, "sick").length, "On any level", "sick"],
+      ["Something done about whatever is going round", !!S.ideas.who.sick, "Any way you like"],
     ],
   },
   {
@@ -71,8 +71,12 @@ export const GOALS = [
     ci: 15,
     why: "The dry is a week longer every year or so. Nobody can say why. Nobody can say it is not.",
     g: (S) => [
-      ["A reservoir that holds 180", S.cap >= 180, `${S.cap} now`, "dam"],
-      ["Three cisterns", live(S, "cist").length >= 3, `${live(S, "cist").length} of 3`, "cist"],
+      [
+        "Room for the water",
+        S.cap >= 180 || live(S, "cist").length > 4,
+        `A reservoir that holds 180, or five cisterns. Now ${S.cap}, and ${live(S, "cist").length}`,
+      ],
+      ["No more than three troubles waiting", openT(S).length < 4, `${openT(S).length} now`],
       [
         "Every level at the table",
         !S.away.some(Boolean) && Math.min(...S.tr) > 35,
@@ -85,7 +89,11 @@ export const GOALS = [
     ci: 20,
     why: "The old marks show it. Once in a long while the rain does not come when it should. There are no marks for how long.",
     g: (S) => [
-      ["170 in the reservoir", S.R >= 170, `${S.R | 0} now`],
+      [
+        "Water for a long dry",
+        S.R >= 170 || minD(S, "w", [1, 2]) >= 45,
+        `170 in the reservoir, or 45 days in the barrels. Now ${S.R | 0}, and ${Math.min(99, minD(S, "w", [1, 2]) | 0)} days`,
+      ],
       [
         "35 days of food on every level",
         minD(S, "f") >= 35,

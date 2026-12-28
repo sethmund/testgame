@@ -1,4 +1,4 @@
-// Every building: size, cost, level. Which ones people know how to build is in ideas.js.
+// Every building: size, cost, level. Which ones people know how to build is in troubles.js.
 
 export const B = {
   home: {
@@ -18,9 +18,8 @@ export const B = {
     n: "Cistern",
     s: 1.1,
     t: 6,
-    i: 3,
-    need: "kiln",
-    d: "Holds 14 more water, caught from the rain. An open one breeds gnats.",
+    i: 2,
+    d: "Holds 22 more water, caught from the rain. Gnats like it as much as you do.",
   },
   shed: {
     n: "Store shed",
@@ -78,7 +77,7 @@ export const B = {
     t: 9,
     z: 1,
     jobs: 6,
-    d: "Six people mending what everyone else breaks. Nearly twice as fast with a wheel turning it.",
+    d: "Six people mending what everyone else breaks. Nearly twice as fast with something driving it.",
   },
   wheel: {
     n: "Water wheel",
@@ -141,7 +140,7 @@ export const B = {
     z: 1,
     jobs: 8,
     turned: 1,
-    d: "Eight people doing the work of twenty, with less iron. It wants a wheel on the bellows.",
+    d: "Eight people doing the work of twenty, with less iron. It wants something on the bellows.",
   },
   drain: {
     n: "Drains",
@@ -149,7 +148,6 @@ export const B = {
     t: 8,
     i: 4,
     z: 1,
-    need: "kiln",
     d: "Clears the Midlands' streets into the river. The river goes somewhere.",
   },
   wash: {
@@ -158,7 +156,6 @@ export const B = {
     t: 9,
     i: 3,
     z: 1,
-    need: "kiln",
     d: "Much less passes by touch. It uses water, and more of it than you would think.",
   },
   field: {

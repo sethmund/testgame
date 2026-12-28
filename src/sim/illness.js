@@ -3,13 +3,16 @@ import { FL } from "../data/deals.js";
 import { SK } from "../data/sicknesses.js";
 import { now, wet, year } from "./calendar.js";
 import { infect, onset, over } from "./epi.js";
-import { knowsIdea } from "./ideas.js";
 import { barred } from "./paths.js";
 import { die, grown } from "./people.js";
 import { beds, days, live } from "./stores.js";
 import { pk } from "./table.js";
+import { chose } from "./troubles.js";
 import { belief, say, witness } from "./trust.js";
 import { at3, clamp, rnd } from "./util.js";
+
+/* one in four will not say they are ill, because of where they would be sent */
+const owns = (p) => p.id % 4 > 0;
 
 export function deal(S) {
   // something always comes up out of the low ground: gnats, or what the flood digs up
@@ -35,7 +38,8 @@ function risk(S, d, p, c) {
   const s = SK[d.k],
     z = p.z,
     w = c.w,
-    near = c.home[p.home] || 0,
+    // somebody is always sitting with them, or getting into the bed they left
+    near = (c.home[p.home] || 0) * (chose(S, "nurse") ? 1.45 : 1) * (z === 1 && chose(S, "shifts") ? 1.4 : 1),
     inz = c.z[z],
     all = c.all,
     crowd = c.crowd[z];
@@ -50,7 +54,7 @@ function risk(S, d, p, c) {
       r = w
         ? 0.012 * S.muck[z] + (S.flood > S.day && z === 2 ? 0.014 : 0) + 0.003 * inz * S.muck[z]
         : 0.004 * S.muck[z];
-      r = (r + 0.005 * eats) * (knowsIdea(S, "smoke") ? 0.75 : 1);
+      r = (r + 0.005 * eats) * (chose(S, "smoke") ? 0.75 : 1);
       break;
     case "rye":
       r = w && !c.gran[z] && S.st[z].f > 6 ? 0.0055 : w ? 0.0008 : 0;
@@ -82,7 +86,7 @@ function risk(S, d, p, c) {
       r =
         (S.bite[p.id] || 0) * S.gnat * (0.005 + (c.nog ? 0 : 0.11 * S.infGnat)) +
         (w ? 0 : 0.0011 * (c.cist[z] + (z === 2 ? c.pond : 0)));
-      if (knowsIdea(S, "nets")) r *= 0.45;
+      r *= chose(S, "nets") ? 0.45 : chose(S, "smudge") && z === 2 ? 0.35 : 1;
       break;
     case "lodger":
       r =
@@ -97,6 +101,8 @@ function risk(S, d, p, c) {
       r = near * 0.05 + inz * 0.012 + (all - inz) * 0.003;
       break;
   }
+  // smoke in every room
+  if (z === 2 && chose(S, "smudge") && /bell|moth|lodger/.test(d.k)) r *= 1.4;
   // the ones everybody walks past
   if (/bell|moth|thorn|lodger|quick/.test(d.k)) r *= 1 + 0.9 * (c.busy[p.home] || 0);
   // the ones who empty the pits
@@ -110,7 +116,11 @@ function blame(S, d, p, c, z0) {
     none = { ...c, home: {}, z: [0, 0, 0], all: 0, carr: [0, 0, 0], nog: 1 },
     base = risk(S, d, p, none),
     // open water people keep on purpose: cisterns and settling ponds
-    tank = c.w ? 0 : 0.0011 * (c.cist[p.z] + (p.z === 2 ? c.pond : 0)) * (knowsIdea(S, "nets") ? 0.45 : 1),
+    tank = c.w
+      ? 0
+      : 0.0011 *
+        (c.cist[p.z] + (p.z === 2 ? c.pond : 0)) *
+        (chose(S, "nets") ? 0.45 : chose(S, "smudge") && p.z === 2 ? 0.35 : 1),
     zs = (v) => c.z.map((_, i) => (i === p.z ? v : 0)),
     ill = S.ppl.filter((q) => q !== p && q.ill && q.ill.up && q.ill.k === k),
     more = (o) => Math.max(0, risk(S, d, p, { ...none, ...o }) - base),
@@ -193,7 +203,7 @@ export function illness(S, care, sickn, P) {
       if (p.carry) c.carr[p.z]++;
       if (p.ill && p.ill.k === d.k && p.ill.up) {
         c.home[p.home] = (c.home[p.home] || 0) + 1;
-        c.z[p.z] += house[p.z] ? 0.7 : 1;
+        c.z[p.z] += house[p.z] && owns(p) ? 0.6 : 1;
       }
     }
     c.all = c.z[0] + c.z[1] + c.z[2];
@@ -244,7 +254,7 @@ export function illness(S, care, sickn, P) {
         ((d.cfr * 1.5) / s.days) *
         (p.age > 54 ? 1.8 : p.age < 6 ? 1.6 : 1) *
         (1 - 0.24 * c) *
-        (house[p.z] ? 0.72 : 1) *
+        (house[p.z] && owns(p) ? 0.65 : 1) *
         (S.m.care || 1) *
         (S.hz[p.z] > 0.3 ? 1.4 : 1) *
         (S.th[p.z] > 0.3 ? 1.5 : 1) *
