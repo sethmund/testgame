@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Foulground</title>
 <style>
 :root {
@@ -25,11 +25,20 @@
   min-width: 0;
   -webkit-tap-highlight-color: transparent;
 }
+/* scrolling is all the page itself ever does with a finger. The map does its own zooming */
+button,
+.way {
+  touch-action: manipulation;
+}
 html,
 body {
   height: 100%;
   margin: 0;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pan-x pan-y;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
   background: #1d1a24;
   color: var(--ink);
   font:
@@ -4130,7 +4139,7 @@ const P = 16;
 const snap = {};
 
 /* which build this is. The number is filled in by build.js */
-const BUILD = "4fdfc62";
+const BUILD = "00853f8";
 
 /* draw/camera.js */
 // From map tiles to the screen.
@@ -10718,11 +10727,14 @@ cv.addEventListener("pointerdown", (e) => {
   try {
     cv.setPointerCapture(e.pointerId);
   } catch (x) {}
+  // a first finger means no other is down, whatever we were told. Tablets forget to say when one lifts
+  if (e.isPrimary) ptr.clear();
   ptr.set(e.pointerId, {
     x: e.clientX,
     y: e.clientY,
   });
-  if (ptr.size === 1) ui.moved = 0;
+  if (ptr.size === 1) ui.moved = ui.pinch = 0;
+  else if (ptr.size > 2) ui.pinch = 0;
   else {
     ui.moved = 99;
     const [a, b] = [...ptr.values()];
@@ -10743,7 +10755,7 @@ cv.addEventListener("pointermove", (e) => {
       ui.cam.x -= dx / ui.cam.z;
       ui.cam.y -= dy / ui.cam.z;
     }
-  } else {
+  } else if (ptr.size === 2) {
     const [a, b] = [...ptr.values()],
       d = Math.hypot(a.x - b.x, a.y - b.y);
     if (ui.pinch) zoom(d / ui.pinch, (a.x + b.x) / 2, (a.y + b.y) / 2);
@@ -10755,6 +10767,7 @@ cv.addEventListener("pointermove", (e) => {
 const lift = (e) => {
   const one = ptr.size === 1;
   ptr.delete(e.pointerId);
+  ui.pinch = 0;
   if (e.type === "pointerup" && one && ui.moved <= 9 && ui.S && $("full").hidden) {
     tap(e.clientX, e.clientY);
     hud();
@@ -10764,6 +10777,24 @@ const lift = (e) => {
 cv.addEventListener("pointerup", lift);
 
 cv.addEventListener("pointercancel", lift);
+
+cv.addEventListener("lostpointercapture", (e) => ptr.delete(e.pointerId));
+
+const forget = () => ptr.clear();
+
+addEventListener("blur", forget);
+
+document.addEventListener("visibilitychange", forget);
+
+/* the browser would like to zoom the page: on a double tap, or on two fingers. It must not */
+const no = (e) => e.cancelable && e.preventDefault();
+
+for (const t of ["gesturestart", "gesturechange", "gestureend", "dblclick"])
+  document.addEventListener(t, no, { passive: false });
+
+for (const t of ["touchstart", "touchend"]) cv.addEventListener(t, no, { passive: false });
+
+document.addEventListener("touchmove", (e) => e.touches.length > 1 && no(e), { passive: false });
 
 cv.addEventListener(
   "wheel",
@@ -11978,11 +12009,13 @@ document.addEventListener("keydown", (e) => {
 
 function size() {
   ui.dpr = Math.min(3, devicePixelRatio || 1);
-  ui.vw = innerWidth;
-  ui.vh = innerHeight;
+  // the page's own size, not what is left of it if the browser has zoomed in
+  const was = ui.vw;
+  ui.vw = document.documentElement.clientWidth;
+  ui.vh = document.documentElement.clientHeight;
   cv.width = ui.vw * ui.dpr;
   cv.height = ui.vh * ui.dpr;
-  ui.cam.z = clamp(ui.vw / 21, 15, 30);
+  if (ui.vw !== was) ui.cam.z = clamp(ui.vw / 21, 15, 30);
   keep();
 }
 
@@ -12133,6 +12166,9 @@ window.__c = {
   },
   set tab(v) {
     ui.tab = v;
+  },
+  get cam() {
+    return ui.cam;
   },
   set cam(v) {
     Object.assign(ui.cam, v);

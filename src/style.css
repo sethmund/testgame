@@ -18,11 +18,20 @@
   min-width: 0;
   -webkit-tap-highlight-color: transparent;
 }
+/* scrolling is all the page itself ever does with a finger. The map does its own zooming */
+button,
+.way {
+  touch-action: manipulation;
+}
 html,
 body {
   height: 100%;
   margin: 0;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pan-x pan-y;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
   background: #1d1a24;
   color: var(--ink);
   font:

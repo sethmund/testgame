@@ -26,11 +26,14 @@ cv.addEventListener("pointerdown", (e) => {
   try {
     cv.setPointerCapture(e.pointerId);
   } catch (x) {}
+  // a first finger means no other is down, whatever we were told. Tablets forget to say when one lifts
+  if (e.isPrimary) ptr.clear();
   ptr.set(e.pointerId, {
     x: e.clientX,
     y: e.clientY,
   });
-  if (ptr.size === 1) ui.moved = 0;
+  if (ptr.size === 1) ui.moved = ui.pinch = 0;
+  else if (ptr.size > 2) ui.pinch = 0;
   else {
     ui.moved = 99;
     const [a, b] = [...ptr.values()];
@@ -51,7 +54,7 @@ cv.addEventListener("pointermove", (e) => {
       ui.cam.x -= dx / ui.cam.z;
       ui.cam.y -= dy / ui.cam.z;
     }
-  } else {
+  } else if (ptr.size === 2) {
     const [a, b] = [...ptr.values()],
       d = Math.hypot(a.x - b.x, a.y - b.y);
     if (ui.pinch) zoom(d / ui.pinch, (a.x + b.x) / 2, (a.y + b.y) / 2);
@@ -63,6 +66,7 @@ cv.addEventListener("pointermove", (e) => {
 const lift = (e) => {
   const one = ptr.size === 1;
   ptr.delete(e.pointerId);
+  ui.pinch = 0;
   if (e.type === "pointerup" && one && ui.moved <= 9 && ui.S && $("full").hidden) {
     tap(e.clientX, e.clientY);
     hud();
@@ -72,6 +76,24 @@ const lift = (e) => {
 cv.addEventListener("pointerup", lift);
 
 cv.addEventListener("pointercancel", lift);
+
+cv.addEventListener("lostpointercapture", (e) => ptr.delete(e.pointerId));
+
+const forget = () => ptr.clear();
+
+addEventListener("blur", forget);
+
+document.addEventListener("visibilitychange", forget);
+
+/* the browser would like to zoom the page: on a double tap, or on two fingers. It must not */
+const no = (e) => e.cancelable && e.preventDefault();
+
+for (const t of ["gesturestart", "gesturechange", "gestureend", "dblclick"])
+  document.addEventListener(t, no, { passive: false });
+
+for (const t of ["touchstart", "touchend"]) cv.addEventListener(t, no, { passive: false });
+
+document.addEventListener("touchmove", (e) => e.touches.length > 1 && no(e), { passive: false });
 
 cv.addEventListener(
   "wheel",

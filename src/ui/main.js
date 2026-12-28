@@ -350,11 +350,13 @@ document.addEventListener("keydown", (e) => {
 
 function size() {
   ui.dpr = Math.min(3, devicePixelRatio || 1);
-  ui.vw = innerWidth;
-  ui.vh = innerHeight;
+  // the page's own size, not what is left of it if the browser has zoomed in
+  const was = ui.vw;
+  ui.vw = document.documentElement.clientWidth;
+  ui.vh = document.documentElement.clientHeight;
   cv.width = ui.vw * ui.dpr;
   cv.height = ui.vh * ui.dpr;
-  ui.cam.z = clamp(ui.vw / 21, 15, 30);
+  if (ui.vw !== was) ui.cam.z = clamp(ui.vw / 21, 15, 30);
   keep();
 }
 
@@ -505,6 +507,9 @@ window.__c = {
   },
   set tab(v) {
     ui.tab = v;
+  },
+  get cam() {
+    return ui.cam;
   },
   set cam(v) {
     Object.assign(ui.cam, v);
