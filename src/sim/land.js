@@ -149,6 +149,14 @@ export const arid = (x, y) =>
 export const stone = (x, y) =>
   zone(x, y) === 0 && soft(x * 0.3 + 11, y * 0.3 + 4) + (soft(x * 1.3, y * 1.3) - 0.5) * 0.2 > 0.56;
 
+/* the ground the river comes back to. Black, wet, and worth twice as much */
+export const silt = (x, y) =>
+  zone(x, y) === 2 &&
+  y > FALLS + 3 &&
+  y < 77 &&
+  damp(x, y) <= 0.5 &&
+  Math.abs(x - riv(y)) < 5.4 + (y > 62 ? (y - 62) * 0.35 : 0) + (soft(x * 0.6 + 2, y * 0.6) - 0.5) * 3;
+
 /* clay the river has laid down at the edge of the marsh: x, y, half width, half height */
 const CLAYS = [
   [22.6, 68.4, 2.8, 1.7],

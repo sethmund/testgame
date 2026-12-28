@@ -2,6 +2,7 @@
 import { FL } from "../data/deals.js";
 import { SK } from "../data/sicknesses.js";
 import { now, wet, year } from "./calendar.js";
+import { infect, onset, over } from "./epi.js";
 import { knowsIdea } from "./ideas.js";
 import { barred } from "./paths.js";
 import { die, grown } from "./people.js";
@@ -11,10 +12,12 @@ import { belief, say, witness } from "./trust.js";
 import { at3, clamp, rnd } from "./util.js";
 
 export function deal(S) {
+  // something always comes up out of the low ground: gnats, or what the flood digs up
   const ks = Object.keys(SK).sort(() => rnd(S) - 0.5),
     w = ks.filter((k) => SK[k].s === "w").slice(0, 2),
     d = ks.filter((k) => SK[k].s === "d").slice(0, 2),
     a = ks.filter((k) => !SK[k].s).slice(0, 1);
+  if (!w.includes("kneel") && !d.includes("third")) d[1] = "third";
   return [...w, ...d, ...a]
     .sort(() => rnd(S) - 0.5)
     .map((k, i) => ({
@@ -53,7 +56,7 @@ function risk(S, d, p, c) {
       r = w && !c.gran[z] && S.st[z].f > 6 ? 0.0055 : w ? 0.0008 : 0;
       break;
     case "kneel":
-      r = z === 2 && grown(p) && S.pools > 0.3 && w ? 0.007 : 0;
+      r = z === 2 && grown(p) && S.pools > 0.3 && w ? 0.0035 + 0.009 * (S.lowWork || 0) : 0;
       break;
     case "bell":
       r =
@@ -77,7 +80,7 @@ function risk(S, d, p, c) {
       break;
     case "third":
       r =
-        (z === 2 ? 0.01 * S.pools : z === 1 ? 0.003 * S.pools : 0) +
+        (S.bite[p.id] || 0) * S.gnat * (0.005 + (c.nog ? 0 : 0.11 * S.infGnat)) +
         (w ? 0 : 0.0011 * (c.cist[z] + (z === 2 ? c.pond : 0)));
       if (knowsIdea(S, "nets")) r *= 0.45;
       break;
@@ -99,6 +102,50 @@ function risk(S, d, p, c) {
   // the ones who empty the pits
   if (S.jobs.night === 1 && p.from === 3 && grown(p) && /glass|quick|ember|dregs/.test(d.k)) r = r * 2.5 + 0.002;
   return r;
+}
+
+/* which part of the risk it was, once it has happened, and who it came from */
+function blame(S, d, p, c, z0) {
+  const k = d.k,
+    none = { ...c, home: {}, z: [0, 0, 0], all: 0, carr: [0, 0, 0], nog: 1 },
+    base = risk(S, d, p, none),
+    // open water people keep on purpose: cisterns and settling ponds
+    tank = c.w ? 0 : 0.0011 * (c.cist[p.z] + (p.z === 2 ? c.pond : 0)) * (knowsIdea(S, "nets") ? 0.45 : 1),
+    zs = (v) => c.z.map((_, i) => (i === p.z ? v : 0)),
+    ill = S.ppl.filter((q) => q !== p && q.ill && q.ill.up && q.ill.k === k),
+    more = (o) => Math.max(0, risk(S, d, p, { ...none, ...o }) - base),
+    own = z0[p.z],
+    parts = [
+      [
+        base,
+        k === "glass"
+          ? "river"
+          : k === "third"
+            ? rnd(S) * base < tank
+              ? "tank"
+              : "marsh"
+            : k === "ember" || k === "quick"
+              ? "food"
+              : "ground",
+        [],
+      ],
+      [more({ home: c.home }), "home", ill.filter((q) => q.home === p.home)],
+      [more({ z: zs(own), all: k === "moth" ? own : 0 }), "level", ill.filter((q) => q.z === p.z)],
+      [
+        more({ z: zs(c.z[p.z] - own), all: k === "moth" ? c.all - own + (c.z[p.z] - own) : 0 }),
+        "between",
+        ill.filter((q) => q.z !== p.z),
+      ],
+      [more({ carr: c.carr }), "carrier", S.ppl.filter((q) => q !== p && q.carry && q.z === p.z)],
+      [more({ nog: 0 }), "gnat", ill],
+    ];
+  let u = rnd(S) * parts.reduce((a, b) => a + b[0], 0);
+  for (const [v, how, from] of parts) {
+    if ((u -= v) > 0) continue;
+    const q = from.length ? from[(rnd(S) * from.length) | 0] : null;
+    return [how, q ? (q.ill && q.ill.k === k ? (q.ill.c ?? -1) : (q.was ?? -1)) : -1];
+  }
+  return ["ground", -1];
 }
 
 export function illness(S, care, sickn, P) {
@@ -159,11 +206,9 @@ export function illness(S, care, sickn, P) {
       if (p.ill || p.held || p.im[d.k] > S.day) continue;
       const r = risk(S, d, p, c) * d.pow * s.inf * ramp * (p.weak ? 1.3 : 1) * (p.z === 0 ? 0.8 : 1);
       if (r > 0 && rnd(S) < r) {
-        p.ill = {
-          k: d.k,
-          t: -2 - ((rnd(S) * 3) | 0),
-          up: 0,
-        };
+        const lag = -2 - ((rnd(S) * 3) | 0),
+          [how, by] = blame(S, d, p, c, z0);
+        infect(S, p, d.k, how, by, lag);
       }
     }
     if (s.road && d.in && !c.all && !S.ppl.some((p) => p.ill && p.ill.k === d.k)) d.in = 0;
@@ -178,6 +223,7 @@ export function illness(S, care, sickn, P) {
     if (I.t < 0) continue;
     if (!I.up) {
       I.up = 1;
+      onset(S, I);
       d.had++;
       d.byz = d.byz || [0, 0, 0];
       d.byz[p.z]++;
@@ -205,14 +251,19 @@ export function illness(S, care, sickn, P) {
         (p.weak ? 1.35 : 1) *
         (p.from === 0 && !Object.keys(p.im).length ? 1.6 : 1);
     if (rnd(S) < m) {
+      over(S, I, 1);
       die(S, p, d);
       continue;
     }
     if (I.t >= s.days) {
+      over(S, I, 0);
       p.ill = null;
       p.im[d.k] = s.once || s.carry ? 1e9 : S.day + 100 + rnd(S) * 100;
       if (s.weak) p.weak = 120;
-      if (s.carry && rnd(S) < 0.16) p.carry = 1;
+      if (s.carry && rnd(S) < 0.16) {
+        p.carry = 1;
+        p.was = I.c;
+      }
     }
   }
 }

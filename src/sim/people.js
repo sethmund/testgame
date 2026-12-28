@@ -3,6 +3,7 @@ import { B } from "../data/buildings.js";
 import { FIRST } from "../data/names.js";
 import { putNear } from "./building.js";
 import { year } from "./calendar.js";
+import { over } from "./epi.js";
 import { beds } from "./stores.js";
 import { T, belief, reg, say, see, witness } from "./trust.js";
 import { pick, rnd } from "./util.js";
@@ -83,6 +84,8 @@ function gone(S, p) {
 
 export function die(S, p, d, why) {
   if (!S.b.some((b) => b.k === "graves")) putNear(S, "graves", 22, 55);
+  // something else got there first
+  if (!d && p.ill) over(S, p.ill, 2);
   gone(S, p);
   S.dead.push({
     id: p.id,

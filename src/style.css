@@ -1110,3 +1110,124 @@ h1 {
   font-style: normal;
   text-align: center;
 }
+
+/* the numbers */
+.sk {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 3px solid var(--line);
+}
+.sk h2 {
+  margin: 0;
+}
+.facts.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+.vals {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+.vals th {
+  font-weight: 500;
+  text-align: left;
+  color: var(--dim);
+  padding: 4px 10px 4px 0;
+  vertical-align: top;
+}
+.vals td {
+  text-align: right;
+  padding: 4px 0;
+}
+.vals tr + tr > * {
+  border-top: 1px solid #ffffff14;
+}
+.er {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: end;
+  font-size: 12.5px;
+  color: var(--dim);
+  margin-top: 5px;
+}
+.er svg {
+  width: 100%;
+  height: 30px;
+  touch-action: pan-y;
+}
+.tr svg {
+  width: 100%;
+  height: 40px;
+  display: block;
+}
+.tr {
+  margin-top: 8px;
+}
+.tr .rl {
+  border: 0;
+  padding: 0 0 3px;
+  font-size: 13.5px;
+}
+.yrs {
+  position: relative;
+  height: 18px;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.epi .yrs {
+  margin-left: 72px;
+}
+.yrs span {
+  position: absolute;
+  top: 2px;
+}
+.tip {
+  margin: 2px 0 8px;
+  font-size: 13.5px;
+  min-height: 38px;
+}
+.cur {
+  fill: #ffffff40;
+}
+.hb {
+  display: grid;
+  grid-template-columns: 1fr 34% 30px;
+  gap: 9px;
+  align-items: center;
+  font-size: 14px;
+  margin: 5px 0;
+}
+.hb i {
+  height: 9px;
+  background: var(--deep);
+}
+.hb u {
+  display: block;
+  height: 100%;
+  background: #5fc0b4;
+  border-radius: 0 3px 3px 0;
+}
+.hb b {
+  text-align: right;
+}
+.key i {
+  display: inline-block;
+  width: 13px;
+  height: 11px;
+  margin: 0 4px 0 8px;
+}
+.key {
+  font-size: 13px;
+  color: var(--dim);
+  margin: 10px 0 0;
+}
+.sk summary {
+  margin-top: 12px;
+  color: var(--gold);
+  font-size: 15px;
+  cursor: pointer;
+}
+.sk details p {
+  font-size: 14px;
+}

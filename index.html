@@ -1117,6 +1117,127 @@ h1 {
   font-style: normal;
   text-align: center;
 }
+
+/* the numbers */
+.sk {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 3px solid var(--line);
+}
+.sk h2 {
+  margin: 0;
+}
+.facts.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+.vals {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+.vals th {
+  font-weight: 500;
+  text-align: left;
+  color: var(--dim);
+  padding: 4px 10px 4px 0;
+  vertical-align: top;
+}
+.vals td {
+  text-align: right;
+  padding: 4px 0;
+}
+.vals tr + tr > * {
+  border-top: 1px solid #ffffff14;
+}
+.er {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: end;
+  font-size: 12.5px;
+  color: var(--dim);
+  margin-top: 5px;
+}
+.er svg {
+  width: 100%;
+  height: 30px;
+  touch-action: pan-y;
+}
+.tr svg {
+  width: 100%;
+  height: 40px;
+  display: block;
+}
+.tr {
+  margin-top: 8px;
+}
+.tr .rl {
+  border: 0;
+  padding: 0 0 3px;
+  font-size: 13.5px;
+}
+.yrs {
+  position: relative;
+  height: 18px;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.epi .yrs {
+  margin-left: 72px;
+}
+.yrs span {
+  position: absolute;
+  top: 2px;
+}
+.tip {
+  margin: 2px 0 8px;
+  font-size: 13.5px;
+  min-height: 38px;
+}
+.cur {
+  fill: #ffffff40;
+}
+.hb {
+  display: grid;
+  grid-template-columns: 1fr 34% 30px;
+  gap: 9px;
+  align-items: center;
+  font-size: 14px;
+  margin: 5px 0;
+}
+.hb i {
+  height: 9px;
+  background: var(--deep);
+}
+.hb u {
+  display: block;
+  height: 100%;
+  background: #5fc0b4;
+  border-radius: 0 3px 3px 0;
+}
+.hb b {
+  text-align: right;
+}
+.key i {
+  display: inline-block;
+  width: 13px;
+  height: 11px;
+  margin: 0 4px 0 8px;
+}
+.key {
+  font-size: 13px;
+  color: var(--dim);
+  margin: 10px 0 0;
+}
+.sk summary {
+  margin-top: 12px;
+  color: var(--gold);
+  font-size: 15px;
+  cursor: pointer;
+}
+.sk details p {
+  font-size: 14px;
+}
 </style>
 </head>
 <body>
@@ -1542,7 +1663,7 @@ const SK = {
     days: 18,
     weak: 1,
     sign: "shook every third night",
-    how: "Gnats, off whatever water the flood left standing.",
+    how: "Gnats, up from the marsh and off whatever water the flood left standing.",
     bel: 2,
   },
   lodger: {
@@ -1790,6 +1911,154 @@ const step = (S, k, u) => {
 
 const spare = (S) => at3((z) => Math.max(0, beds(S, z) - pop(S, z)));
 
+/* sim/epi.js */
+// The line list: every infection, how it was caught, who from, and how it ended. Only read at the end.
+
+const book = (S) => S.epi || (S.epi = { from: Math.max(0, S.day | 0), pop: [], env: [], cases: [] });
+
+/* p catches k. how: river, ground, home, level, between, carrier, gnat, road, visit. by: whose case it came from */
+function infect(S, p, k, how, by = -1, t = -2) {
+  const E = book(S);
+  p.ill = { k, t, up: 0, c: E.cases.length };
+  E.cases.push({
+    p: p.id,
+    n: p.n,
+    k,
+    z: p.z,
+    age: p.age,
+    y: year(S),
+    e: S.day | 0,
+    on: -1,
+    end: -1,
+    died: 0,
+    how,
+    by,
+  });
+}
+
+const row = (S, I) => (S.epi && I.c != null ? S.epi.cases[I.c] : null);
+
+const onset = (S, I) => {
+  const c = row(S, I);
+  if (c) c.on = S.day | 0;
+};
+
+const over = (S, I, died) => {
+  const c = row(S, I);
+  if (!c) return;
+  c.end = S.day | 0;
+  c.died = +died;
+};
+
+/* one line a day: who was here, and what they were living in */
+function diary(S) {
+  const E = book(S),
+    q = (v) => Math.round((v || 0) * 100);
+  E.pop.push(pops(S));
+  E.env.push([q(S.foul[2]), q(S.gnat), q(S.infGnat), q(S.soil), q(S.R / S.cap)]);
+}
+
+const mean = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
+
+/* everything worth knowing about one sickness in this canyon */
+function report(S, d) {
+  const E = book(S),
+    s = SK[d.k],
+    all = E.cases.map((c, i) => ({ ...c, i })).filter((c) => c.k === d.k),
+    seen = all.filter((c) => c.on >= 0),
+    kids = {},
+    now = S.day | 0,
+    days = E.pop.length;
+  for (const c of seen) if (c.by >= 0) kids[c.by] = (kids[c.by] || 0) + 1;
+  const outn = seen.map((c) => kids[c.i] || 0),
+    R = mean(outn),
+    va = mean(outn.map((v) => (v - R) ** 2)),
+    // seasons differ in length, so time at risk is counted in days
+    pt = [0, 1, 2].map((z) => E.pop.reduce((a, l) => a + l[z], 0)),
+    ill = new Array(days).fill(0),
+    by = [0, 1, 2].map((z) => seen.filter((c) => c.z === z).length);
+  for (const c of seen)
+    for (let t = c.on; t < (c.end < 0 ? now : c.end); t++) if (t - E.from >= 0 && t - E.from < days) ill[t - E.from]++;
+  const prev = ill.map((v, t) => v / Math.max(1, E.pop[t][0] + E.pop[t][1] + E.pop[t][2])),
+    top = prev.length ? Math.max(...prev) : 0,
+    how = {},
+    dead = seen.filter((c) => c.died === 1).length,
+    shut = seen.filter((c) => c.end >= 0),
+    first = seen.length ? seen.reduce((a, c) => (c.on < a.on ? c : a)) : null,
+    links = seen.filter((c) => c.by >= 0 && E.cases[c.by].on >= 0),
+    most = seen.slice().sort((a, b) => (kids[b.i] || 0) - (kids[a.i] || 0))[0];
+  for (const c of seen) how[c.how] = (how[c.how] || 0) + 1;
+  // the longest unbroken line of who gave it to whom
+  const deep = {},
+    depth = (i) => deep[i] || (deep[i] = E.cases[i].by >= 0 ? depth(E.cases[i].by) + 1 : 1);
+  return {
+    k: d.k,
+    n: s.n,
+    seen,
+    by,
+    dead,
+    shut: shut.length,
+    people: new Set(seen.map((c) => c.p)).size,
+    // per thousand person-days
+    rate: by.map((v, z) => (pt[z] ? (v / pt[z]) * 1000 : 0)),
+    cfr: shut.length ? dead / shut.length : 0,
+    base: 1 - (1 - (d.cfr * 1.5) / s.days) ** s.days,
+    pow: d.pow * s.inf,
+    drawn: d.pow,
+    wake: d.wake,
+    ill,
+    sickDays: ill.reduce((a, b) => a + b, 0),
+    top,
+    topDay: prev.indexOf(top) + E.from,
+    topN: Math.max(0, ...ill),
+    how,
+    R,
+    disp: seen.length > 11 && va > R && R > 0 ? (R * R) / (va - R) : null,
+    linked: links.length,
+    gap: links.length ? mean(links.map((c) => c.on - E.cases[c.by].on)) : 0,
+    chain: seen.length ? Math.max(...seen.map((c) => depth(c.i))) : 0,
+    first,
+    most: most && kids[most.i] > 1 ? { n: most.n, z: most.z, on: most.on, v: kids[most.i] } : null,
+    ages: [
+      [0, 11],
+      [12, 54],
+      [55, 200],
+    ].map(([a, b]) => {
+      const l = seen.filter((c) => c.age >= a && c.age <= b);
+      return [l.length, l.filter((c) => c.died === 1).length];
+    }),
+    carry: S.ppl.filter((p) => p.carry && s.carry).length,
+    immune: S.ppl.length ? S.ppl.filter((p) => p.im[d.k] > S.day).length / S.ppl.length : 0,
+  };
+}
+
+const lineList = (S) =>
+  [
+    "case,person_id,name,sickness,level,age,exposed_day,onset_day,end_day,outcome,route,infector_case",
+    ...book(S).cases.map((c, i) =>
+      [
+        i,
+        c.p,
+        `"${c.n}"`,
+        `"${SK[c.k].n}"`,
+        ["Highlands", "Midlands", "Lowlands"][c.z],
+        c.age,
+        c.e,
+        c.on < 0 ? "" : c.on,
+        c.end < 0 ? "" : c.end,
+        c.died === 1 ? "died" : c.died ? "died of something else" : c.end < 0 ? "ongoing" : "recovered",
+        c.how,
+        c.by < 0 ? "" : c.by,
+      ].join(","),
+    ),
+  ].join("\n");
+
+const dailyList = (S) =>
+  [
+    "day,pop_highlands,pop_midlands,pop_lowlands,river_foul,gnats,gnats_infected,soiled_food,reservoir",
+    ...book(S).pop.map((p, i) => [S.epi.from + i, ...p, ...S.epi.env[i].map((v) => clamp(v, 0, 999) / 100)].join(",")),
+  ].join("\n");
+
 /* sim/road.js */
 // Newcomers, the gate, and parties sent over the rim.
 
@@ -1888,11 +2157,7 @@ function admit(S, z) {
     const d = S.sk.find((d) => SK[d.k].road);
     if (d) {
       d.in = 1;
-      S.ppl[S.ppl.length - 1].ill = {
-        k: d.k,
-        t: -3,
-        up: 0,
-      };
+      infect(S, S.ppl[S.ppl.length - 1], d.k, "road", -1, -3);
     }
   }
   settleHomes(S);
@@ -2326,6 +2591,14 @@ const arid = (x, y) =>
 /* bare rock, where nothing can be dug in. Only the Highlands have it */
 const stone = (x, y) =>
   zone(x, y) === 0 && soft(x * 0.3 + 11, y * 0.3 + 4) + (soft(x * 1.3, y * 1.3) - 0.5) * 0.2 > 0.56;
+
+/* the ground the river comes back to. Black, wet, and worth twice as much */
+const silt = (x, y) =>
+  zone(x, y) === 2 &&
+  y > FALLS + 3 &&
+  y < 77 &&
+  damp(x, y) <= 0.5 &&
+  Math.abs(x - riv(y)) < 5.4 + (y > 62 ? (y - 62) * 0.35 : 0) + (soft(x * 0.6 + 2, y * 0.6) - 0.5) * 3;
 
 /* clay the river has laid down at the edge of the marsh: x, y, half width, half height */
 const CLAYS = [
@@ -2777,6 +3050,8 @@ function gone(S, p) {
 
 function die(S, p, d, why) {
   if (!S.b.some((b) => b.k === "graves")) putNear(S, "graves", 22, 55);
+  // something else got there first
+  if (!d && p.ill) over(S, p.ill, 2);
   gone(S, p);
   S.dead.push({
     id: p.id,
@@ -3142,7 +3417,7 @@ const IDEAS = {
     d: 22,
     t: 4,
     bel: 2,
-    when: (S) => S.pools > 0.4,
+    when: (S) => S.gnat > 0.45,
     does: "Everyone sleeps under a net.",
   },
   seed: {
@@ -4612,12 +4887,7 @@ const REQ = {
                 S,
                 S.ppl.filter((p) => p.from === 3),
               );
-            if (p && !p.ill)
-              p.ill = {
-                k: d.k,
-                t: -2,
-                up: 0,
-              };
+            if (p && !p.ill) infect(S, p, d.k, "road");
             S.fame = (S.fame || 0) + 0.7;
           },
         },
@@ -4909,7 +5179,7 @@ function drown(S, e) {
   const z2 = ppl(S, 2),
     safe = live(S, "stilt").length * 6,
     open = S.terms.hl_r && live(S, "hall").length;
-  S.crop *= 1 - Math.min(0.6, e * 0.35);
+  S.crop *= 1 - Math.min(0.8, e * (0.12 + 0.42 * (S.lowCrop || 0)));
   const lost = S.st[2].f * Math.min(0.5, e * 0.25) * (live(S, "gran", 2).length ? 0.4 : 1);
   S.st[2].f -= lost;
   S.foul[2] = clamp(S.foul[2] + 0.2 * e + S.muck[2] * 0.3, 0, 1);
@@ -5297,11 +5567,8 @@ function walk(S) {
   const q = S.ppl.filter((q) => q.z && q.ill && q.ill.up);
   let c = "";
   if (q.length && rnd(S) < 0.08 + q.length * 0.015) {
-    p.ill = {
-      k: pick(S, q).ill.k,
-      t: -4,
-      up: 0,
-    };
+    const from = pick(S, q).ill;
+    infect(S, p, from.k, "visit", from.c ?? -1, -4);
   }
   say(
     S,
@@ -5570,6 +5837,45 @@ function filth(S, clean, wet, seasonDay) {
   );
   S.foul[1] = clamp(S.foul[1] + S.muck[1] * 0.022 - (wet ? 0.025 : 0.012), 0, 1);
   S.foul[0] = clamp(S.muck[0] * 0.15, 0, 1);
+}
+
+/* sim/gnats.js */
+// The marsh, what breeds in it, and how far up the valley it comes.
+
+/* the row they have reached. The marsh is always theirs */
+const front = (S) => 73 - 27 * clamp(S.gnat || 0, 0, 1);
+
+/* how thick they are at a spot, 0 to 1 */
+const thick = (S, x, y) => {
+  const near = clamp(1.25 - (Math.abs(x - riv(y)) - half(y)) / 11, 0.12, 1);
+  return clamp((y - front(S)) / 7, 0, 1) * near;
+};
+
+/* how much one person is bitten: where they sleep, and where they spend the day */
+function bitten(S, p) {
+  const h = S.b.find((b) => b.id === p.home);
+  let e = h ? thick(S, h.x, h.y) : p.z === 2 ? 0.3 : 0;
+  // workers on the low ground stand in it from first light
+  if (p.z === 2 && grown(p)) e = e * 0.5 + (S.lowWork || 0) * clamp((S.gnat || 0) * 1.3, 0, 1) * 0.8;
+  if (p.z === 1) e += Math.max(0, (S.gnat || 0) - 0.85) * 0.5;
+  return Math.min(1, e);
+}
+
+/* a day of them. They breed in standing water, come up with the rain, and carry whatever they last drank */
+function gnats(S, wet) {
+  const to = wet ? 0.3 + 0.8 * Math.min(1, S.pools) : 0.1 + 0.9 * Math.min(1, S.pools);
+  S.gnat = (S.gnat || 0) + (to * (S.nomarsh ? 0.35 : 1) - (S.gnat || 0)) * 0.07;
+  let sick = 0,
+    all = 0;
+  S.bite = {};
+  for (const p of S.ppl) {
+    const e = (S.bite[p.id] = bitten(S, p));
+    all += e;
+    if (p.ill && p.ill.up && p.ill.k === "third") sick += e;
+  }
+  // the share of them carrying it. Bites on the sick add to it, and gnats do not live long
+  const g = S.infGnat || 0;
+  S.infGnat = clamp(g + (all > 0.3 ? 0.22 * (sick / all) * (1 - g) : 0) - 0.09 * g, 0, 1);
 }
 
 /* sim/paths.js */
@@ -5873,10 +6179,12 @@ function worn(S, x, y) {
 // Who falls ill, from what, and how it ends.
 
 function deal(S) {
+  // something always comes up out of the low ground: gnats, or what the flood digs up
   const ks = Object.keys(SK).sort(() => rnd(S) - 0.5),
     w = ks.filter((k) => SK[k].s === "w").slice(0, 2),
     d = ks.filter((k) => SK[k].s === "d").slice(0, 2),
     a = ks.filter((k) => !SK[k].s).slice(0, 1);
+  if (!w.includes("kneel") && !d.includes("third")) d[1] = "third";
   return [...w, ...d, ...a]
     .sort(() => rnd(S) - 0.5)
     .map((k, i) => ({
@@ -5915,7 +6223,7 @@ function risk(S, d, p, c) {
       r = w && !c.gran[z] && S.st[z].f > 6 ? 0.0055 : w ? 0.0008 : 0;
       break;
     case "kneel":
-      r = z === 2 && grown(p) && S.pools > 0.3 && w ? 0.007 : 0;
+      r = z === 2 && grown(p) && S.pools > 0.3 && w ? 0.0035 + 0.009 * (S.lowWork || 0) : 0;
       break;
     case "bell":
       r =
@@ -5939,7 +6247,7 @@ function risk(S, d, p, c) {
       break;
     case "third":
       r =
-        (z === 2 ? 0.01 * S.pools : z === 1 ? 0.003 * S.pools : 0) +
+        (S.bite[p.id] || 0) * S.gnat * (0.005 + (c.nog ? 0 : 0.11 * S.infGnat)) +
         (w ? 0 : 0.0011 * (c.cist[z] + (z === 2 ? c.pond : 0)));
       if (knowsIdea(S, "nets")) r *= 0.45;
       break;
@@ -5961,6 +6269,50 @@ function risk(S, d, p, c) {
   // the ones who empty the pits
   if (S.jobs.night === 1 && p.from === 3 && grown(p) && /glass|quick|ember|dregs/.test(d.k)) r = r * 2.5 + 0.002;
   return r;
+}
+
+/* which part of the risk it was, once it has happened, and who it came from */
+function blame(S, d, p, c, z0) {
+  const k = d.k,
+    none = { ...c, home: {}, z: [0, 0, 0], all: 0, carr: [0, 0, 0], nog: 1 },
+    base = risk(S, d, p, none),
+    // open water people keep on purpose: cisterns and settling ponds
+    tank = c.w ? 0 : 0.0011 * (c.cist[p.z] + (p.z === 2 ? c.pond : 0)) * (knowsIdea(S, "nets") ? 0.45 : 1),
+    zs = (v) => c.z.map((_, i) => (i === p.z ? v : 0)),
+    ill = S.ppl.filter((q) => q !== p && q.ill && q.ill.up && q.ill.k === k),
+    more = (o) => Math.max(0, risk(S, d, p, { ...none, ...o }) - base),
+    own = z0[p.z],
+    parts = [
+      [
+        base,
+        k === "glass"
+          ? "river"
+          : k === "third"
+            ? rnd(S) * base < tank
+              ? "tank"
+              : "marsh"
+            : k === "ember" || k === "quick"
+              ? "food"
+              : "ground",
+        [],
+      ],
+      [more({ home: c.home }), "home", ill.filter((q) => q.home === p.home)],
+      [more({ z: zs(own), all: k === "moth" ? own : 0 }), "level", ill.filter((q) => q.z === p.z)],
+      [
+        more({ z: zs(c.z[p.z] - own), all: k === "moth" ? c.all - own + (c.z[p.z] - own) : 0 }),
+        "between",
+        ill.filter((q) => q.z !== p.z),
+      ],
+      [more({ carr: c.carr }), "carrier", S.ppl.filter((q) => q !== p && q.carry && q.z === p.z)],
+      [more({ nog: 0 }), "gnat", ill],
+    ];
+  let u = rnd(S) * parts.reduce((a, b) => a + b[0], 0);
+  for (const [v, how, from] of parts) {
+    if ((u -= v) > 0) continue;
+    const q = from.length ? from[(rnd(S) * from.length) | 0] : null;
+    return [how, q ? (q.ill && q.ill.k === k ? (q.ill.c ?? -1) : (q.was ?? -1)) : -1];
+  }
+  return ["ground", -1];
 }
 
 function illness(S, care, sickn, P) {
@@ -6021,11 +6373,9 @@ function illness(S, care, sickn, P) {
       if (p.ill || p.held || p.im[d.k] > S.day) continue;
       const r = risk(S, d, p, c) * d.pow * s.inf * ramp * (p.weak ? 1.3 : 1) * (p.z === 0 ? 0.8 : 1);
       if (r > 0 && rnd(S) < r) {
-        p.ill = {
-          k: d.k,
-          t: -2 - ((rnd(S) * 3) | 0),
-          up: 0,
-        };
+        const lag = -2 - ((rnd(S) * 3) | 0),
+          [how, by] = blame(S, d, p, c, z0);
+        infect(S, p, d.k, how, by, lag);
       }
     }
     if (s.road && d.in && !c.all && !S.ppl.some((p) => p.ill && p.ill.k === d.k)) d.in = 0;
@@ -6040,6 +6390,7 @@ function illness(S, care, sickn, P) {
     if (I.t < 0) continue;
     if (!I.up) {
       I.up = 1;
+      onset(S, I);
       d.had++;
       d.byz = d.byz || [0, 0, 0];
       d.byz[p.z]++;
@@ -6067,14 +6418,19 @@ function illness(S, care, sickn, P) {
         (p.weak ? 1.35 : 1) *
         (p.from === 0 && !Object.keys(p.im).length ? 1.6 : 1);
     if (rnd(S) < m) {
+      over(S, I, 1);
       die(S, p, d);
       continue;
     }
     if (I.t >= s.days) {
+      over(S, I, 0);
       p.ill = null;
       p.im[d.k] = s.once || s.carry ? 1e9 : S.day + 100 + rnd(S) * 100;
       if (s.weak) p.weak = 120;
-      if (s.carry && rnd(S) < 0.16) p.carry = 1;
+      if (s.carry && rnd(S) < 0.16) {
+        p.carry = 1;
+        p.was = I.c;
+      }
     }
   }
 }
@@ -6147,13 +6503,26 @@ function farm(S, wet, left) {
   const st = S.st,
     fl = live(S, "field").length,
     hands = S.hands[2] - inWoods(S),
-    fw = Math.min(hands, fl * 4) * afterWalk(S, "field"),
     // night soil is only worth something if somebody is bringing it
     rot = live(S, "cart").length ? 1 + 0.2 * nightWork(S) : 1;
-  let grew = 0;
+  // the best ground gets worked first, and the best ground is the ground that floods
+  let grew = 0,
+    left1 = hands,
+    fw = 0,
+    low = 0;
+  for (const b of live(S, "field").sort((p, q) => silt(q.x, q.y) - silt(p.x, p.y))) {
+    const n = Math.min(4, Math.max(0, left1)) * (b.near ?? 1),
+      good = silt(b.x, b.y) ? 2 : 1;
+    left1 -= 4;
+    fw += n * good;
+    if (good > 1) low += n;
+  }
+  // how much of the work, and of the crop, is down where the water comes
+  S.lowWork = hands > 0 ? Math.min(1, low / hands) : 0;
+  S.lowCrop = fw ? (low * 2) / fw : 0;
   if (wet) {
-    S.crop += fw * 0.5 * S.m.f * rot * clamp(S.rain + 0.15, 0.5, 1.1);
-    if (hands > fw) grew += (hands - fw) * 0.05;
+    S.crop += fw * 0.3 * S.m.f * rot * clamp(S.rain + 0.15, 0.5, 1.1);
+    if (left1 > 0) grew += left1 * 0.05;
   } else {
     const drink = S.needW2,
       use = Math.min(Math.max(0, st[2].w - drink * 9), fl * 0.09),
@@ -6172,6 +6541,7 @@ function farm(S, wet, left) {
 function start(seed) {
   const S = {
     v: 2,
+    seed: seed | 0,
     r: seed | 0,
     id: 1,
     day: 0,
@@ -6483,7 +6853,9 @@ function daily(S) {
     }
   }
   S.pools = Math.max(0, S.pools - (w ? 0.004 : 0.011));
+  gnats(S, w);
   illness(S, care, sickn, P);
+  diary(S);
   folk(S);
   moods(S, P, sickn);
   road(S);
@@ -6562,6 +6934,10 @@ const CAN = {
   notNow,
   ready,
   room,
+  silt,
+  report,
+  lineList,
+  dailyList,
   cantTry,
   closeSteps,
   known,
@@ -6762,6 +7138,7 @@ function paint() {
       else if (k === 0 && Y < 17 && soft(X * 0.8 + 3, Y * 0.8) + n * 0.12 > 0.62 + (Y - 11) * 0.05)
         col = ["#e6ecf1", "#f3f6fa", "#cfd9e3"][pick];
       else if (clay(X, Y)) col = ["#a8765a", "#b48266", "#97674d"][pick];
+      else if (k === 2 && silt(X, Y)) col = n < 0.1 ? "#5f6b34" : ["#6f8a3c", "#789443", "#667f36"][pick];
       else if (k === 1 && m > 0.7) col = ["#7c8556", "#87905f", "#717a4d"][pick];
       else if (k === 0 && stone(X, Y)) col = ["#87838a", "#938f95", "#7a767d"][pick];
       else col = LAND[k].g[pick];
@@ -7608,8 +7985,10 @@ function where() {
     roomPic.width = W * 2;
     roomPic.height = H * 2;
     const c = roomPic.getContext("2d");
-    c.fillStyle = "#c8f08a";
-    for (const [x, y] of l) c.fillRect(Math.round(x * 2), Math.round(y * 2), 1, 1);
+    for (const [x, y] of l) {
+      c.fillStyle = ui.placing.k === "field" && silt(x, y) ? "#ffd45e" : "#c8f08a";
+      c.fillRect(Math.round(x * 2), Math.round(y * 2), 1, 1);
+    }
   }
   const z = ui.cam.z;
   if (ui.placing.k === "wheel") {
@@ -7908,6 +8287,26 @@ function frame() {
   }
   D.sort((a, b) => a[0] - b[0]);
   for (const d of D) d[1]();
+  // gnats, as far up as they have come
+  if (y1 > front(ui.S)) {
+    const G = ui.S.gnat || 0;
+    for (let i = 0; i < 70; i++) {
+      const Y = 46 + hash(i, 41) * 33,
+        X = riv(Y) + (hash(i, 43) - 0.5) * 24;
+      if (Y < y0 || Y > y1 || hash(i, 47) > thick(ui.S, X, Y) * (0.4 + G)) continue;
+      const a = Math.sin(ms / 1900 + i) * 0.7,
+        q = Math.max(2, k * 1.7);
+      for (let j = 0; j < 13; j++) {
+        g.fillStyle = j % 3 ? "#2a2430" : "#e8dfc6";
+        g.fillRect(
+          sx(X + a + Math.sin(ms / 190 + i * 3 + j * 2.1) * 0.55),
+          sy(Y + Math.cos(ms / 150 + j * 3 + i) * 0.4 - 0.5),
+          q,
+          q,
+        );
+      }
+    }
+  }
   if (w) {
     const f = Math.min(1, C.d / 2, C.left / 3),
       st = ui.S.flood > ui.S.day + 5;
@@ -8359,6 +8758,8 @@ function bH(id) {
     const l = ui.S.b.filter((q) => q.by === b.id).map((q) => "the " + B[q.k].n.toLowerCase());
     t += l.length ? ` It ${ui.S.turn ? "turns" : "would turn"} ${and(l)}.` : " Nothing is near enough for it to turn.";
   }
+  if (b.k === "field" && silt(b.x, b.y))
+    t += " Black mud. It grows twice what a dry field does. The gnats like it too.";
   if (b.near && !(b.work > 0))
     t +=
       b.near < 0.6
@@ -8513,7 +8914,7 @@ function hud() {
   if (ui.placing) {
     const no = ui.spot && badHere();
     c.push(
-      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || "Tap somewhere else to move it." : room(ui.S, ui.placing.k, ui.placing.z).length ? "It fits where the ground is green." : ui.placing.k === "wheel" ? "Every good stretch of the river is taken." : B[ui.placing.k].turned ? "No free ground near a wheel with push to spare. Something would have to come down." : "There is no ground left for one. Something would have to come down."}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
+      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || "Tap somewhere else to move it." : room(ui.S, ui.placing.k, ui.placing.z).length ? (ui.placing.k === "field" ? "Gold is black river mud. It grows twice as much, and the river comes back for it." : "It fits where the ground is green.") : ui.placing.k === "wheel" ? "Every good stretch of the river is taken." : B[ui.placing.k].turned ? "No free ground near a wheel with push to spare. Something would have to come down." : "There is no ground left for one. Something would have to come down."}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
     );
   } else if (!ui.sheet) {
     const Q = GOALS[ui.S.ch];
@@ -8778,6 +9179,277 @@ const look = (z) => {
   keep();
 };
 
+/* ui/report.js */
+// The long version of what happened, for whoever wants the numbers.
+
+const KIND = {
+  glass: "Water",
+  quick: "Flies and food",
+  rye: "Grain",
+  kneel: "Flood ground",
+  bell: "Breath",
+  dregs: "Barrels",
+  thorn: "Touch",
+  gold: "Rats",
+  third: "Gnats",
+  lodger: "Breath, slow",
+  ember: "Food, by carriers",
+  moth: "Breath, from the road",
+};
+
+/* the daily chance of catching it, as the rules work it out */
+const LAW = {
+  glass: "Rains: 0.05 × river foulness, ×1.6 for the first 18 days, ×0.6 after. Dry: 0.006 × river foulness.",
+  quick:
+    "Rains: 0.012 × street filth + 0.003 × filth × cases on the level + 0.014 while the Lowlands are flooded. Dry: 0.004 × filth. Plus 0.005 × soiled fields for anyone eating from them. ×0.75 with smoked food.",
+  rye: "0.0055 in the rains with no raised granary and more than 6 food in store. 0.0008 otherwise.",
+  kneel: "Lowland adults in the rains, with pools standing: 0.0035 + 0.009 × share of farm work done on river mud.",
+  bell: "0.024 × cases × (0.6 + crowding) ÷ √(8 + people on the level) in the rains, about a third of that in the dry. + 0.02 per case under the same roof.",
+  dregs: "Dry only, Midlands and Lowlands: 0.016 × (1.15 − days of water ÷ 14).",
+  thorn:
+    "(0.02 per case at home + 0.004 per case on the level) × 1.2 in the dry or 0.35 in the rains. ×0.55 where they believe in washing, ×0.3 with a washhouse. + up to 0.0036 when barrels are low.",
+  gold: "Dry only: 0.0065 × (1.3 − days of water ÷ 26) × (0.5 + street filth).",
+  third:
+    "Bites × gnats × (0.005 from the marsh + 0.11 × share of gnats infected). Gnats pick it up at 0.22 × bites on the sick, and 9% of them die a day. In the dry, + 0.0011 per cistern on the level, or per settling pond in the Lowlands. ×0.45 under nets.",
+  lodger:
+    "0.0007 × (0.4 + crowding), ×1.4 in the dry, ×3 when hungry or thirsty, ×2.4 if already weak. + 0.006 per case at home.",
+  ember:
+    "0.0022 per carrier + 0.0016 per case on the level + 0.0016 × soiled fields + 0.002 with under 12 days of water. ×0.7 where they believe in washing.",
+  moth: "0.05 per case at home + 0.012 per case on the level + 0.003 per case elsewhere. Only after someone brings it in.",
+};
+
+const HOW = {
+  river: "The river",
+  marsh: "Gnats, from the marsh",
+  tank: "Gnats, from a cistern or pond",
+  gnat: "Gnats, from a sick person",
+  food: "Food or filth",
+  ground: "Their surroundings",
+  home: "Someone under the same roof",
+  level: "Someone on their level",
+  between: "Someone on another level",
+  carrier: "Someone who felt well",
+  road: "Arrived with it",
+  visit: "Brought back from a visit",
+};
+
+const f1 = (v) => (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)),
+  pc = (v) => `${(v * 100).toFixed(v < 0.1 && v > 0 ? 1 : 0)}%`,
+  tone = ["var(--f0)", "var(--f1)", "var(--f2)"],
+  when = (d) => {
+    const i = Math.max(
+      0,
+      CAL.findIndex((c) => d < c.s + c.n),
+    );
+    return `year ${CAL[i].y}, day ${Math.floor(d - CAL[i].s) + 1} of the ${CAL[i].wet ? "rains" : "dry"}`;
+  };
+
+const BIN = 10,
+  SPAN = 330;
+
+/* rains shaded, a tick for each year */
+const shaded = (h, a, b) => {
+  const X = (d) => ((d - a) / Math.max(1, b - a)) * SPAN;
+  return CAL.filter((c) => c.s < b && c.s + c.n > a)
+    .map((c) =>
+      c.wet
+        ? `<rect x="${X(Math.max(a, c.s)).toFixed(1)}" y="0" width="${(X(Math.min(b, c.s + c.n)) - X(Math.max(a, c.s))).toFixed(1)}" height="${h}" fill="#5fb0c4" opacity=".13"/>`
+        : "",
+    )
+    .join("");
+};
+const years = (a, b) =>
+  `<div class="yrs">${CAL.filter((c) => c.wet && c.s >= a - 1 && c.s < b && (b - a < 760 || c.y % 2))
+    .map((c) => `<span style="left:${((c.s - a) / Math.max(1, b - a)) * 100}%">${c.y}</span>`)
+    .join("")}</div>`;
+
+/* new cases every ten days. One row a level, all three to the same scale */
+function curve(r, a, b) {
+  const n = Math.max(1, Math.ceil((b - a) / BIN)),
+    m = [0, 1, 2].map(() => new Array(n).fill(0)),
+    dd = [0, 1, 2].map(() => new Array(n).fill(0));
+  for (const c of r.seen) {
+    m[c.z][Math.min(n - 1, Math.floor((c.on - a) / BIN))]++;
+    if (c.died === 1) dd[c.z][Math.min(n - 1, Math.floor((c.end - a) / BIN))]++;
+  }
+  const top = Math.max(1, ...m.flat()),
+    w = SPAN / n,
+    H1 = 26;
+  return `<div class="epi" data-n="${n}">${[0, 1, 2]
+    .map(
+      (z) =>
+        `<div class="er"><span>${NM[z]}</span><svg viewBox="0 0 ${SPAN} ${H1}" preserveAspectRatio="none">${shaded(H1, a, b)}${m[
+          z
+        ]
+          .map((v, i) =>
+            v
+              ? `<rect x="${(i * w).toFixed(2)}" y="${(H1 - (v / top) * (H1 - 3)).toFixed(1)}" width="${Math.max(1.2, w - 0.8).toFixed(2)}" height="${((v / top) * (H1 - 3)).toFixed(1)}" fill="${tone[z]}"/>`
+              : "",
+          )
+          .join("")}${dd[z]
+          .map((v, i) =>
+            v
+              ? `<rect x="${(i * w).toFixed(2)}" y="0" width="${Math.max(1.6, w - 0.8).toFixed(2)}" height="3" fill="#f4ecd8"/>`
+              : "",
+          )
+          .join("")}<line x1="0" x2="${SPAN}" y1="${H1}" y2="${H1}" stroke="#6b6577"/></svg></div>`,
+    )
+    .join(
+      "",
+    )}${years(a, b)}<p class="tip" data-tip="${m.map((l) => l.join(".")).join("|")}" data-dead="${dd.map((l) => l.join(".")).join("|")}" data-from="${a}">Tallest bar: ${top} in ten days. Tap the chart to read one.</p></div>`;
+}
+
+/* one line, one thing, 0 to its own top */
+function trace(l, a, b, name, note) {
+  const top = Math.max(0.01, ...l),
+    st = Math.max(1, Math.floor(l.length / 220)),
+    pts = l
+      .map((v, i) => [(i / Math.max(1, l.length - 1)) * SPAN, 34 - (v / top) * 31])
+      .filter((_, i) => i % st === 0)
+      .map((p) => p.map((v) => v.toFixed(1)).join(","))
+      .join(" ");
+  return `<div class="tr"><div class="rl"><b>${name}</b><span class="dim">${note}</span></div><svg viewBox="0 0 ${SPAN} 35" preserveAspectRatio="none">${shaded(35, a, b)}<polyline points="${pts}" fill="none" stroke="#5fc0b4" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>`;
+}
+
+const facts = (l) =>
+  `<table class="vals">${l
+    .filter(Boolean)
+    .map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`)
+    .join("")}</table>`;
+
+function one(r, a, b) {
+  if (!r.seen.length)
+    return `<section class="sk"><h2>${r.n}</h2><p class="dim">${KIND[r.k]}. Active from year ${r.wake}. Nobody caught it.</p>${facts(
+      [
+        ["Catchability, drawn", `${r.drawn.toFixed(2)} × usual`],
+        ["Untreated fatality, drawn", pc(r.base)],
+      ],
+    )}<details><summary>How the risk is worked out</summary><p>${LAW[r.k]}</p></details></section>`;
+  const tot = r.seen.length,
+    hs = Object.entries(r.how).sort((p, q) => q[1] - p[1]),
+    spread = /bell|thorn|moth|ember|lodger|quick|third/.test(r.k);
+  return `<section class="sk"><h2>${r.n}</h2><p class="dim">${KIND[r.k]}. First case: ${r.first.n}, ${NM[r.first.z]}, ${when(r.first.on)}.</p>${curve(r, a, b)}${facts(
+    [
+      ["Cases", `${tot} in ${r.people} people`],
+      ["Deaths", `${r.dead}`],
+      ["Fatality, seen", r.shut ? `${pc(r.cfr)} of ${r.shut} finished cases` : "none finished"],
+      ["Fatality untreated, drawn", pc(r.base)],
+      ["Catchability, drawn", `${r.drawn.toFixed(2)} × usual`],
+      ["Active from", `year ${r.wake}`],
+      ["Incubation", "2 to 4 days"],
+      ["Infectious", `${SK[r.k].days} days`],
+      ["Immunity", SK[r.k].once || SK[r.k].carry ? "for life" : "100 to 200 days"],
+      ["Peak prevalence", `${pc(r.top)} (${r.topN} ill), ${when(r.topDay)}`],
+      ["Person-days ill", `${r.sickDays}`],
+      r.carry ? ["Carriers at the end", `${r.carry}`] : null,
+      ["Immune at the end", pc(r.immune)],
+    ],
+  )}<h3>Incidence, per 1,000 person-days</h3>${facts(r.rate.map((v, z) => [NM[z], `${f1(v)} <span class="dim">(${r.by[z]})</span>`]))}${
+    spread
+      ? `<h3>Person to person</h3>${facts([
+          ["New cases per case, mean", `${r.R.toFixed(2)}`],
+          [
+            "Dispersion, k",
+            r.disp == null ? '<span class="dim">no overdispersion, or too few cases</span>' : r.disp.toFixed(2),
+          ],
+          ["Cases with a known source", `${r.linked} of ${tot}`],
+          r.linked ? ["Onset to onset, mean", `${r.gap.toFixed(1)} days`] : null,
+          ["Longest chain", `${r.chain} ${r.chain === 1 ? "case" : "cases"}`],
+          r.most
+            ? ["Gave it to the most", `${r.most.n}, ${NM[r.most.z]}, ${when(r.most.on).split(",")[0]}: ${r.most.v}`]
+            : null,
+        ])}`
+      : ""
+  }<h3>Where they got it</h3>${hs
+    .map(
+      ([k, v]) =>
+        `<div class="hb"><span>${HOW[k]}</span><i><u style="width:${((v / tot) * 100).toFixed(1)}%"></u></i><b>${v}</b></div>`,
+    )
+    .join("")}<h3>By age</h3>${facts(
+    ["Under 12", "12 to 54", "55 and over"].map((n, i) => [
+      n,
+      r.ages[i][0] ? `${r.ages[i][0]} ill, ${r.ages[i][1]} died` : "none",
+    ]),
+  )}<details><summary>How the risk is worked out</summary><p>${LAW[r.k]}</p><p class="dim">All of it × ${r.pow.toFixed(2)} for this canyon, × a yearly climb from 0.3 to 1.7, × 1.3 for anyone already weak, × 0.8 in the Highlands. Homes on a busy track run up to 1.9 × for whatever travels by breath, touch or flies.</p></details></section>`;
+}
+
+function reportH() {
+  const S = ui.S,
+    E = S.epi;
+  if (!E || !E.pop.length)
+    return `<h1>What went round</h1><p>There are no notes for this canyon.</p><button class="go big" data-act="unreport">Back</button>`;
+  const a = E.from,
+    b = Math.max(a + 1, S.day | 0),
+    R = S.sk.map((d) => report(S, d)).sort((p, q) => q.seen.length - p.seen.length),
+    cases = R.reduce((n, r) => n + r.seen.length, 0),
+    dead = R.reduce((n, r) => n + r.dead, 0),
+    pt = E.pop.reduce((n, l) => n + l[0] + l[1] + l[2], 0),
+    any = E.pop.map((l, t) => R.reduce((n, r) => n + r.ill[t], 0) / Math.max(1, l[0] + l[1] + l[2])),
+    top = Math.max(...any),
+    e = (i) => E.env.map((l) => l[i] / 100),
+    hi1 = (l) => `highest in ${when(l.indexOf(Math.max(...l)) + a)}`;
+  return `<h1>What went round</h1><p class="dim">Seed ${S.seed ?? "not kept"}. ${CAL.find((c) => S.day - 1 < c.s + c.n).y} years, ${b - a} days${a > 1 ? `, notes kept from day ${a}` : ""}. Every infection was logged with its true source, so nothing here is estimated from what people saw.</p><div class="facts four"><div><b>${cases}</b>cases</div><div><b>${dead}</b>deaths</div><div><b>${pc(cases ? dead / cases : 0)}</b>of cases died</div><div><b>${pc(top)}</b>ill at the worst</div></div>${facts(
+    [
+      ["Worst day, everything together", when(any.indexOf(top) + a)],
+      ["Incidence, everything", `${f1((cases / pt) * 1000)} per 1,000 person-days`],
+      ["Time at risk", `${pt.toLocaleString("en-US")} person-days`],
+      ["Share of all deaths", S.dead.length ? pc(dead / S.dead.length) : "none died"],
+    ],
+  )}<p class="key"><i style="background:#5fb0c4;opacity:.35"></i>rains <i style="background:#f4ecd8"></i>a death</p>${R.map((r) => one(r, a, b)).join("")}<section class="sk"><h2>What they were living in</h2>${trace(
+    e(0),
+    a,
+    b,
+    "River foulness, Lowlands",
+    hi1(e(0)),
+  )}${trace(e(1), a, b, "Gnats", hi1(e(1)))}${S.sk.some((d) => d.k === "third") ? trace(e(2), a, b, "Share of gnats infected", `peak ${pc(Math.max(...e(2)))}`) : ""}${trace(e(3), a, b, "Soiled fields", hi1(e(3)))}${years(a, b)}</section><h3>Take the data</h3><div class="deal"><button data-act="copylines">Copy line list</button><button data-act="copydays">Copy daily table</button></div><p class="dim" id="copied">Both are CSV. The line list has one row per infection, with its route and the case it came from.</p><button class="go big" data-act="unreport">Back</button>`;
+}
+
+/* tapping a chart reads out the ten days under your finger */
+function readChart(ev) {
+  const c = ev.target.closest(".epi svg");
+  if (!c) return;
+  const o = c.closest(".epi"),
+    t = o.querySelector(".tip"),
+    q = c.getBoundingClientRect(),
+    n = +o.dataset.n,
+    i = Math.max(0, Math.min(n - 1, Math.floor(((ev.clientX - q.left) / q.width) * n))),
+    get = (s) => s.split("|").map((l) => +l.split(".")[i]),
+    m = get(t.dataset.tip),
+    d = get(t.dataset.dead).reduce((x, y) => x + y, 0),
+    w = when(+t.dataset.from + i * BIN);
+  t.textContent = `From ${w}: ${m.map((v, z) => `${NM[z]} ${v}`).join(", ")}. ${d ? `${d} died.` : ""}`;
+  for (const s of o.querySelectorAll("svg")) {
+    let l = s.querySelector(".cur");
+    if (!l) s.append((l = document.createElementNS("http://www.w3.org/2000/svg", "rect")));
+    l.setAttribute("class", "cur");
+    for (const [k, v] of Object.entries({ x: (i * SPAN) / n, y: 0, width: Math.max(1.5, SPAN / n), height: 26 }))
+      l.setAttribute(k, v);
+  }
+}
+
+function copyOut(text) {
+  const say = (s) => {
+    const e = document.getElementById("copied");
+    if (e) e.textContent = s;
+  };
+  const old = () => {
+    const a = document.createElement("textarea");
+    a.value = text;
+    a.style.cssText = "position:fixed;top:0;opacity:0";
+    document.body.append(a);
+    a.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (e) {}
+    a.remove();
+    say(ok ? "Copied. Paste it into a file ending in .csv." : "This browser would not let the game copy.");
+  };
+  if (navigator.clipboard)
+    navigator.clipboard.writeText(text).then(() => say("Copied. Paste it into a file ending in .csv."), old);
+  else old();
+}
+
 /* ui/screens.js */
 // Full-screen moments: title, new season, new goal, ending.
 
@@ -8896,7 +9568,7 @@ function ending() {
       .map(([k, t]) => (D[k] ? `${D[k]} ${t}. ` : ""))
       .join(
         "",
-      )}${ui.S.turned ? `${ui.S.turned} were turned away. ` : ""}</p>${o === "stood" ? `<button class="go big" data-act="on" style="margin-bottom:8px">Keep going</button>` : ""}<h3>What it was</h3>${ui.S.sk
+      )}${ui.S.turned ? `${ui.S.turned} were turned away. ` : ""}</p>${o === "stood" ? `<button class="go big" data-act="on" style="margin-bottom:8px">Keep going</button>` : ""}<h3>What it was</h3><button data-act="report" class="big" style="margin-bottom:10px">Show me the numbers</button>${ui.S.sk
       .map((d) => {
         const k = SK[d.k],
           b = d.byz || [0, 0, 0],
@@ -9313,6 +9985,14 @@ document.addEventListener("click", (e) => {
     ui.sheet = open === "gate" && !ui.S.waiting ? null : open;
     return hud();
   }
+  if (a === "report") {
+    full(reportH(), 1);
+    $("full").firstElementChild.scrollTop = 0;
+    return;
+  }
+  if (a === "unreport") return ending();
+  if (a === "copylines") return copyOut(lineList(ui.S));
+  if (a === "copydays") return copyOut(dailyList(ui.S));
   if (a === "notnow") {
     notNow(ui.S);
     return hud();
@@ -9467,6 +10147,12 @@ document.addEventListener("click", (e) => {
   }
   hud();
   if (a || d.tab || d.who) $("sheet").scrollTop = 0;
+});
+
+document.addEventListener("pointerdown", readChart);
+
+document.addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse") readChart(e);
 });
 
 document.addEventListener("keydown", (e) => {

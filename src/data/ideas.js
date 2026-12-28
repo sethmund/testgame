@@ -234,7 +234,7 @@ export const IDEAS = {
     d: 22,
     t: 4,
     bel: 2,
-    when: (S) => S.pools > 0.4,
+    when: (S) => S.gnat > 0.45,
     does: "Everyone sleeps under a net.",
   },
   seed: {

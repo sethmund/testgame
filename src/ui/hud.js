@@ -72,7 +72,7 @@ export function hud() {
   if (ui.placing) {
     const no = ui.spot && badHere();
     c.push(
-      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || "Tap somewhere else to move it." : room(ui.S, ui.placing.k, ui.placing.z).length ? "It fits where the ground is green." : ui.placing.k === "wheel" ? "Every good stretch of the river is taken." : B[ui.placing.k].turned ? "No free ground near a wheel with push to spare. Something would have to come down." : "There is no ground left for one. Something would have to come down."}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
+      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || "Tap somewhere else to move it." : room(ui.S, ui.placing.k, ui.placing.z).length ? (ui.placing.k === "field" ? "Gold is black river mud. It grows twice as much, and the river comes back for it." : "It fits where the ground is green.") : ui.placing.k === "wheel" ? "Every good stretch of the river is taken." : B[ui.placing.k].turned ? "No free ground near a wheel with push to spare. Something would have to come down." : "There is no ground left for one. Something would have to come down."}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
     );
   } else if (!ui.sheet) {
     const Q = GOALS[ui.S.ch];

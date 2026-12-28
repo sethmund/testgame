@@ -46,7 +46,7 @@ function drown(S, e) {
   const z2 = ppl(S, 2),
     safe = live(S, "stilt").length * 6,
     open = S.terms.hl_r && live(S, "hall").length;
-  S.crop *= 1 - Math.min(0.6, e * 0.35);
+  S.crop *= 1 - Math.min(0.8, e * (0.12 + 0.42 * (S.lowCrop || 0)));
   const lost = S.st[2].f * Math.min(0.5, e * 0.25) * (live(S, "gran", 2).length ? 0.4 : 1);
   S.st[2].f -= lost;
   S.foul[2] = clamp(S.foul[2] + 0.2 * e + S.muck[2] * 0.3, 0, 1);

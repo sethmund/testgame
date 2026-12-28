@@ -21,7 +21,7 @@ function place(S, k, z) {
     const y = [7, 20, 40][z] + Math.random() * [24, 24, 34][z],
       x = C.riv(y) + (Math.random() - 0.5) * (z === 2 ? 40 : 34);
     if (C.zone(x, y) !== z || C.bad(S, k, x, y)) continue;
-    const s = Math.random() + (k === "levee" ? 0 : 0);
+    const s = Math.random() + (k === "field" && Math.random() < 0.6 && !C.silt(x, y) ? 1 : 0);
     if (s < bs) {
       bs = s;
       best = [x, y];

@@ -2,6 +2,7 @@
 // Works because every top-level name in src/ is unique. It stops and says so if one is not.
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 
 const order = [];
 const seen = new Set();
@@ -25,6 +26,8 @@ function visit(file) {
 process.chdir(import.meta.dirname);
 visit("src/ui/main.js");
 const js = order.join("\n\n");
+// catches a name used twice that the check above could not see. It only reads the code, it does not run it
+new vm.Script(`{\n${js}\n}`, { filename: "index.html" });
 if (js.includes("</script")) throw new Error("a closing script tag inside the code would end the page early");
 const page = fs
   .readFileSync("src/page.html", "utf8")

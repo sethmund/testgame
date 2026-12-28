@@ -3,6 +3,7 @@ import { REQ } from "../data/forks.js";
 import { GOALS } from "../data/goals.js";
 import { putNear } from "./building.js";
 import { now, year } from "./calendar.js";
+import { infect } from "./epi.js";
 import { grown, ppl, someone } from "./people.js";
 import { pairs, pk, rise, shake } from "./table.js";
 import { T, reg, say, see } from "./trust.js";
@@ -32,11 +33,8 @@ export function walk(S) {
   const q = S.ppl.filter((q) => q.z && q.ill && q.ill.up);
   let c = "";
   if (q.length && rnd(S) < 0.08 + q.length * 0.015) {
-    p.ill = {
-      k: pick(S, q).ill.k,
-      t: -4,
-      up: 0,
-    };
+    const from = pick(S, q).ill;
+    infect(S, p, from.k, "visit", from.c ?? -1, -4);
   }
   say(
     S,

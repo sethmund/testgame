@@ -6,8 +6,10 @@ import { G } from "../data/levels.js";
 import { bad, build } from "./building.js";
 import { CAL, END, now, wet, year } from "./calendar.js";
 import { cards, chapter } from "./choices.js";
+import { diary } from "./epi.js";
 import { filth } from "./filth.js";
 import { flood, storms } from "./flood.js";
+import { gnats } from "./gnats.js";
 import { knowsIdea, thinking } from "./ideas.js";
 import { deal, illness } from "./illness.js";
 import { barred, oldWays, traffic } from "./paths.js";
@@ -22,6 +24,7 @@ import { driven, farm, work } from "./work.js";
 function start(seed) {
   const S = {
     v: 2,
+    seed: seed | 0,
     r: seed | 0,
     id: 1,
     day: 0,
@@ -333,7 +336,9 @@ function daily(S) {
     }
   }
   S.pools = Math.max(0, S.pools - (w ? 0.004 : 0.011));
+  gnats(S, w);
   illness(S, care, sickn, P);
+  diary(S);
   folk(S);
   moods(S, P, sickn);
   road(S);

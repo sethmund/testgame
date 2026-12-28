@@ -31,6 +31,8 @@ Edit `src/`, then:
 `src/data/ideas.js` is everything people can work out for themselves: whose idea, what they must have seen first, what it unlocks. `src/sim/ideas.js` decides who speaks up and when.
 `src/sim/paths.js` is who walks where, the tracks that wears in, and what a good or bad track does to work, trade and sickness.
 `src/sim/building.js` says where things fit, and which works each water wheel turns. Wheels only run in the Midlands.
+`src/sim/gnats.js` is the marsh: what breeds there and how far up the valley it comes.
+`src/sim/epi.js` logs every infection with its true source. `src/ui/report.js` turns that into the numbers at the end.
 `src/sim/filth.js` keeps a list of every place filth gets into the river (`S.src`). The map and the tap text read from it.
 `src/data/asks.js` decides which one to three buildings a level asks for.
 `src/sim/land.js` is the shape of the canyon: the spring, the levels, the clay banks.

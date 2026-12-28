@@ -13,6 +13,7 @@ import { cant, drowns } from "../sim/building.js";
 import { now, wet } from "../sim/calendar.js";
 import { DO, can } from "../sim/choices.js";
 import { cantTry, ideaDays, wondering } from "../sim/ideas.js";
+import { silt } from "../sim/land.js";
 import { grown, pop, ppl } from "../sim/people.js";
 import { pull } from "../sim/road.js";
 import { beds, heldBack, live, spare } from "../sim/stores.js";
@@ -256,6 +257,8 @@ export function bH(id) {
     const l = ui.S.b.filter((q) => q.by === b.id).map((q) => "the " + B[q.k].n.toLowerCase());
     t += l.length ? ` It ${ui.S.turn ? "turns" : "would turn"} ${and(l)}.` : " Nothing is near enough for it to turn.";
   }
+  if (b.k === "field" && silt(b.x, b.y))
+    t += " Black mud. It grows twice what a dry field does. The gnats like it too.";
   if (b.near && !(b.work > 0))
     t +=
       b.near < 0.6

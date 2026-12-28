@@ -1,4 +1,5 @@
 // Choices that come once, and what each road does.
+import { infect } from "../sim/epi.js";
 import { die } from "../sim/people.js";
 import { admit, come } from "../sim/road.js";
 import { reg, see } from "../sim/trust.js";
@@ -225,12 +226,7 @@ export const REQ = {
                 S,
                 S.ppl.filter((p) => p.from === 3),
               );
-            if (p && !p.ill)
-              p.ill = {
-                k: d.k,
-                t: -2,
-                up: 0,
-              };
+            if (p && !p.ill) infect(S, p, d.k, "road");
             S.fame = (S.fame || 0) + 0.7;
           },
         },

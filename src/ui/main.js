@@ -7,6 +7,7 @@ import { paint, scorch } from "../draw/ground.js";
 import { build, cant, raze } from "../sim/building.js";
 import { DO, answer, walk } from "../sim/choices.js";
 import { newGame, tick } from "../sim/day.js";
+import { dailyList, lineList } from "../sim/epi.js";
 import { notNow, tryIdea } from "../sim/ideas.js";
 import { CAN } from "../sim/index.js";
 import { riv } from "../sim/land.js";
@@ -16,6 +17,7 @@ import { carryOn, goOn, pairs, plead, recall, shake, skip } from "../sim/table.j
 import { clamp } from "../sim/util.js";
 import { hud } from "./hud.js";
 import { keep, look, mark } from "./input.js";
+import { copyOut, readChart, reportH } from "./report.js";
 import { ending, full, seasonH, title, turnH } from "./screens.js";
 import { $, KEY, cv, ui } from "./state.js";
 import { openTable, tableH } from "./table.js";
@@ -89,6 +91,14 @@ document.addEventListener("click", (e) => {
     ui.sheet = open === "gate" && !ui.S.waiting ? null : open;
     return hud();
   }
+  if (a === "report") {
+    full(reportH(), 1);
+    $("full").firstElementChild.scrollTop = 0;
+    return;
+  }
+  if (a === "unreport") return ending();
+  if (a === "copylines") return copyOut(lineList(ui.S));
+  if (a === "copydays") return copyOut(dailyList(ui.S));
   if (a === "notnow") {
     notNow(ui.S);
     return hud();
@@ -243,6 +253,12 @@ document.addEventListener("click", (e) => {
   }
   hud();
   if (a || d.tab || d.who) $("sheet").scrollTop = 0;
+});
+
+document.addEventListener("pointerdown", readChart);
+
+document.addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse") readChart(e);
 });
 
 document.addEventListener("keydown", (e) => {

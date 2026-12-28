@@ -11,7 +11,8 @@ import { bridges, flooded, river } from "./river.js";
 import { roads } from "./roads.js";
 import { bad, room } from "../sim/building.js";
 import { now } from "../sim/calendar.js";
-import { DAM, H, L, SPRING, W, hi, lake, lakeV, riv, zone } from "../sim/land.js";
+import { front, thick } from "../sim/gnats.js";
+import { DAM, H, L, SPRING, W, hash, hi, lake, lakeV, riv, silt, zone } from "../sim/land.js";
 import { STEPS } from "../sim/paths.js";
 import { live } from "../sim/stores.js";
 import { clamp } from "../sim/util.js";
@@ -50,8 +51,10 @@ function where() {
     roomPic.width = W * 2;
     roomPic.height = H * 2;
     const c = roomPic.getContext("2d");
-    c.fillStyle = "#c8f08a";
-    for (const [x, y] of l) c.fillRect(Math.round(x * 2), Math.round(y * 2), 1, 1);
+    for (const [x, y] of l) {
+      c.fillStyle = ui.placing.k === "field" && silt(x, y) ? "#ffd45e" : "#c8f08a";
+      c.fillRect(Math.round(x * 2), Math.round(y * 2), 1, 1);
+    }
   }
   const z = ui.cam.z;
   if (ui.placing.k === "wheel") {
@@ -350,6 +353,26 @@ export function frame() {
   }
   D.sort((a, b) => a[0] - b[0]);
   for (const d of D) d[1]();
+  // gnats, as far up as they have come
+  if (y1 > front(ui.S)) {
+    const G = ui.S.gnat || 0;
+    for (let i = 0; i < 70; i++) {
+      const Y = 46 + hash(i, 41) * 33,
+        X = riv(Y) + (hash(i, 43) - 0.5) * 24;
+      if (Y < y0 || Y > y1 || hash(i, 47) > thick(ui.S, X, Y) * (0.4 + G)) continue;
+      const a = Math.sin(ms / 1900 + i) * 0.7,
+        q = Math.max(2, k * 1.7);
+      for (let j = 0; j < 13; j++) {
+        g.fillStyle = j % 3 ? "#2a2430" : "#e8dfc6";
+        g.fillRect(
+          sx(X + a + Math.sin(ms / 190 + i * 3 + j * 2.1) * 0.55),
+          sy(Y + Math.cos(ms / 150 + j * 3 + i) * 0.4 - 0.5),
+          q,
+          q,
+        );
+      }
+    }
+  }
   if (w) {
     const f = Math.min(1, C.d / 2, C.left / 3),
       st = ui.S.flood > ui.S.day + 5;

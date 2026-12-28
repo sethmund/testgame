@@ -10,6 +10,7 @@ import { bad, build, cant, lvOf, raze, room } from "./building.js";
 import { CAL, END, YEARS, now, wet, year } from "./calendar.js";
 import { DO, answer, can, walk } from "./choices.js";
 import { newGame, tick } from "./day.js";
+import { dailyList, lineList, report } from "./epi.js";
 import { cantTry, known, notNow, ready, tryIdea, wondering } from "./ideas.js";
 import {
   BANK,
@@ -35,6 +36,7 @@ import {
   lake,
   lev,
   riv,
+  silt,
   soft,
   zone,
 } from "./land.js";
@@ -52,6 +54,10 @@ export const CAN = {
   notNow,
   ready,
   room,
+  silt,
+  report,
+  lineList,
+  dailyList,
   cantTry,
   closeSteps,
   known,

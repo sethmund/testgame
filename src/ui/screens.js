@@ -128,7 +128,7 @@ export function ending() {
       .map(([k, t]) => (D[k] ? `${D[k]} ${t}. ` : ""))
       .join(
         "",
-      )}${ui.S.turned ? `${ui.S.turned} were turned away. ` : ""}</p>${o === "stood" ? `<button class="go big" data-act="on" style="margin-bottom:8px">Keep going</button>` : ""}<h3>What it was</h3>${ui.S.sk
+      )}${ui.S.turned ? `${ui.S.turned} were turned away. ` : ""}</p>${o === "stood" ? `<button class="go big" data-act="on" style="margin-bottom:8px">Keep going</button>` : ""}<h3>What it was</h3><button data-act="report" class="big" style="margin-bottom:10px">Show me the numbers</button>${ui.S.sk
       .map((d) => {
         const k = SK[d.k],
           b = d.byz || [0, 0, 0],
