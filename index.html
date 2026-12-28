@@ -1238,6 +1238,43 @@ h1 {
 .sk details p {
   font-size: 14px;
 }
+
+.walk {
+  padding: 14px 16px;
+}
+.walk > b {
+  font-size: 21px;
+}
+.walk p {
+  margin: 5px 0 12px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.walk .go {
+  width: 100%;
+}
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 11px;
+}
+.dots u {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: #ffffff33;
+}
+.dots .on {
+  background: var(--gold);
+}
+.ver {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: #ffffffb0;
+  text-shadow: 0 1px 2px #000;
+}
 </style>
 </head>
 <body>
@@ -1540,7 +1577,7 @@ const CAL = [];
   let d = 0;
   for (let y = 1; y <= 400; y++) {
     const w = y === 1 ? 62 : y === 2 ? 50 : Math.max(24, Math.round(46 - 1.6 * (y - 1))),
-      k = y === 1 ? 20 : y === 2 ? 28 : Math.min(100, 26 + 5 * (y - 1)) + (y === 11 ? 14 : 0);
+      k = y === 1 ? 30 : y === 2 ? 32 : Math.min(100, 26 + 5 * (y - 1)) + (y === 11 ? 14 : 0);
     CAL.push({
       y,
       wet: 1,
@@ -2242,60 +2279,68 @@ const many = (n) =>
     "Eighteen",
   ][n] || String(n);
 
-/* when: is it time. z: who speaks. opens: what appears on screen. builds: what they now know to ask for. go: the button */
+/* the walk down the canyon before anything starts: who lives where, and what you are for */
+const WALK = [
+  [0, "Highlands", "They have the water and the iron. They have not come down those steps in years."],
+  [1, "Midlands", "They make and mend everything. They live on what the other two send them."],
+  [2, "Lowlands", "They grow the food and cut the timber. They drink what the others leave in the river."],
+  [1, "And you", "Nobody goes between them any more. They have asked you to."],
+];
+
+/* when: is it time. z: who speaks. opens: what appears on screen. builds: what they now know to ask for. go: the button, and what it goes straight to building */
 const BEATS = [
   {
     id: "roof",
-    when: (S) => S.day > 0.6,
+    when: (S) => S.day > 0.4,
     z: 1,
     say: (S) => `${many(pop(S, 1))} of us and ${many(beds(S, 1)).toLowerCase()} beds, and it is raining in.`,
     opens: ["build"],
     builds: ["home"],
-    go: ["build", 1, "Find them room"],
+    go: ["build", 1, "Find them room", "home"],
   },
   {
     id: "store",
-    when: (S) => S.day > 13,
+    when: (S) => S.day > 8,
     z: 2,
     say: () => "Last year's grain is in a heap under a blanket. The blanket is wet.",
     builds: ["shed"],
-    go: ["build", 2, "Put a roof over it"],
+    go: ["build", 2, "Put a roof over it", "shed"],
   },
   {
     id: "works",
-    when: (S) => S.day > 19,
+    when: (S) => S.day > 16,
     z: 1,
     say: () => "They bring us everything they break, and we mend it on our knees in the mud. Give me a bench.",
     builds: ["works"],
-    go: ["build", 1, "Find room for one"],
+    go: ["build", 1, "Find room for one", "works"],
   },
   {
     id: "mine",
-    when: (S) => S.day > 27,
+    when: (S) => S.day > 24,
     z: 0,
     say: () => "There is iron in this hill. I keep tripping on it.",
     builds: ["mine"],
-    go: ["build", 0, "Let them dig"],
+    go: ["build", 0, "Let them dig", "mine"],
   },
   {
     id: "pit",
-    when: (S) => S.day > 36,
+    when: (S) => S.day > 32,
     z: 1,
     say: () => "Everyone goes behind the same rock. It is getting hard to find somewhere to stand.",
     opens: ["work"],
     builds: ["pit"],
-    go: ["build", 1, "Give them somewhere"],
+    go: ["build", 1, "Give them somewhere", "pit"],
   },
   {
     // they say it themselves: see speakUp in sim/ideas.js
     id: "idea",
-    when: (S) => S.day > 43,
+    when: (S) => S.day > 40,
     opens: ["ideas"],
     builds: ["field"],
   },
   {
     id: "wall",
-    when: (S) => S.day > 51,
+    when: (S) => S.day > 49,
     z: 0,
     say: (S) =>
       `It stops raining in ${Math.max(1, Math.ceil(now(S).left))} days. What is behind the wall by then is all there is.`,
@@ -3677,6 +3722,9 @@ const g = cv.getContext("2d");
 const P = 16;
 
 const snap = {};
+
+/* which build this is. The number is filled in by build.js */
+const BUILD = "4f7a739";
 
 /* draw/camera.js */
 // From map tiles to the screen.
@@ -5913,7 +5961,8 @@ function cards(S) {
 
 function chapter(S) {
   const c = GOALS[S.ch];
-  if (!c) return;
+  // nobody has finished a thing they have not been told about
+  if (!c || !isOpen(S, "levels")) return;
   const g = c.g(S).every((x) => x[1]),
     late = S.ci > c.ci || (S.ci === c.ci && now(S).left <= 1);
   if (!g && !late) return;
@@ -9246,6 +9295,9 @@ function set(id, h) {
   }
 }
 
+/* somebody has said something and is standing there. The days can wait */
+const waitingOn = (S) => !!(S.voice || S.ideas.fresh.length || S.ideas.pitch);
+
 function hud() {
   const C = now(ui.S),
     n = ui.S.ppl.length,
@@ -9253,7 +9305,7 @@ function hud() {
     dw = !C.wet && (!o.ok || ui.S.shutAt === ui.S.ci);
   set(
     "bar",
-    `<div><b>Year ${year(ui.S)}</b><small>${seasonN()}, ${Math.ceil(C.left)} days</small><div style="height:5px;border-radius:3px;background:#0007;margin-top:2px;max-width:96px"><i style="display:block;height:100%;border-radius:3px;background:${C.wet ? "#5fb0c4" : "var(--gold)"};width:${Math.round((C.d / C.n) * 20) * 5}%"></i></div></div>${isOpen(ui.S, "levels") ? `<div><b class="${dw || ui.S.R < ui.S.cap * 0.15 ? "lo" : ""}">${ui.S.R | 0}<span class="dim" style="font-size:13px;font-weight:500">/${ui.S.cap}</span></b><small class="${dw ? "lo" : ""}">${C.wet ? "reservoir" : ui.S.shutAt === ui.S.ci ? "sluice shut" : `${Math.min(99, o.d)} days left`}</small></div>` : ""}${isOpen(ui.S, "people") ? `<button data-act="people" class="ppl"><b>${n}</b><small>people</small></button>` : `<div><b>${n}</b><small>people</small></div>`}<div id="speed"><button data-act="pause" aria-label="${ui.speed ? "Pause" : "Play"}" aria-pressed="${!ui.speed}">${ui.speed ? "❚❚" : "▶"}</button><button data-act="fast" aria-label="Speed">${ui.speed > 1 ? ui.speed : 1}×</button></div>`,
+    `<div><b>Year ${year(ui.S)}</b><small>${waitingOn(ui.S) ? "Waiting for you" : `${C.wet ? "Rain" : "Dry"}, ${Math.ceil(C.left)} more days`}</small><div style="height:5px;border-radius:3px;background:#0007;margin-top:2px;max-width:96px"><i style="display:block;height:100%;border-radius:3px;background:${C.wet ? "#5fb0c4" : "var(--gold)"};width:${Math.round((C.d / C.n) * 20) * 5}%"></i></div></div>${isOpen(ui.S, "levels") ? `<div><b class="${dw || ui.S.R < ui.S.cap * 0.15 ? "lo" : ""}">${ui.S.R | 0}<span class="dim" style="font-size:13px;font-weight:500">/${ui.S.cap}</span></b><small class="${dw ? "lo" : ""}">${C.wet ? "reservoir" : ui.S.shutAt === ui.S.ci ? "sluice shut" : `${Math.min(99, o.d)} days left`}</small></div>` : ""}${isOpen(ui.S, "people") ? `<button data-act="people" class="ppl"><b>${n}</b><small>people</small></button>` : `<div><b>${n}</b><small>people</small></div>`}<div id="speed"><button data-act="pause" aria-label="${ui.speed ? "Pause" : "Play"}" aria-pressed="${!ui.speed}">${ui.speed ? "❚❚" : "▶"}</button><button data-act="fast" aria-label="Speed">${ui.speed > 1 ? ui.speed : 1}×</button></div>`,
   );
   set(
     "lv",
@@ -9263,7 +9315,7 @@ function hud() {
           const t = ui.S.tr[z],
             f = D2(z, "f"),
             w = D2(z, "w");
-          return `<button data-lv="${z}" aria-pressed="${!!(ui.sheet && ui.sheet.lv === z)}">${n}<span class="tb"><i style="width:${Math.round(t / 4) * 4}%;background:${tcol(t)}"></i></span>${ui.S.away[z] ? `<span class="st" style="color:var(--bad)">not talking</span>` : `<span class="st"><span style="color:${f < 6 ? "var(--bad)" : f < 14 ? "var(--gold)" : "inherit"}"><img alt="food" src="${url(ICON.f())}">${f}</span><span style="color:${w < 6 ? "var(--bad)" : w < 12 ? "var(--gold)" : "inherit"}"><img alt="water" src="${url(ICON.w())}">${w}</span></span>`}</button>`;
+          return `<button data-lv="${z}" aria-pressed="${!!(ui.sheet && ui.sheet.lv === z)}">${n}<span class="tb"><i style="width:${Math.round(t / 4) * 4}%;background:${tcol(t)}"></i></span>${ui.S.away[z] ? `<span class="st" style="color:var(--bad)">not talking</span>` : `<span class="st"><span style="color:${f < 6 ? "var(--bad)" : f < 14 ? "var(--gold)" : "inherit"}"><img alt="food" src="${url(ICON.f())}">${f}d</span><span style="color:${w < 6 ? "var(--bad)" : w < 12 ? "var(--gold)" : "inherit"}"><img alt="water" src="${url(ICON.w())}">${w}d</span></span>`}</button>`;
         }).join(""),
   );
   set(
@@ -9271,7 +9323,7 @@ function hud() {
     ui.sheet || !$("full").hidden
       ? ""
       : ui.S.news
-          .filter((e) => ui.S.day - e.t < 5 + ui.speed * 3)
+          .filter((e) => ui.S.day - e.t < 2.5 + ui.speed * 2.5)
           .slice(isOpen(ui.S, "levels") ? -2 : -1)
           .map((e) => `<span class="${e.kind}">${e.text}</span>`)
           .join(""),
@@ -9281,7 +9333,7 @@ function hud() {
   if (ui.placing) {
     const no = ui.spot && badHere();
     c.push(
-      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || "Tap somewhere else to move it." : room(ui.S, ui.placing.k, ui.placing.z).length ? (ui.placing.k === "field" ? "Gold is black river mud. It grows twice as much, and the river comes back for it." : "It fits where the ground is green.") : ui.placing.k === "wheel" ? "Every good stretch of the river is taken." : B[ui.placing.k].turned ? "No free ground near a wheel with push to spare. Something would have to come down." : "There is no ground left for one. Something would have to come down."}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
+      `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || `${price(ui.placing.k)}. Tap any green ground to move it.` : room(ui.S, ui.placing.k, ui.placing.z).length ? (ui.placing.k === "field" ? "Gold is black river mud. It grows twice as much, and the river comes back for it." : "Tap the green ground.") : ui.placing.k === "wheel" ? "Every good stretch of the river is taken." : B[ui.placing.k].turned ? "No free ground near a wheel with push to spare. Something would have to come down." : "There is no ground left for one. Something would have to come down."}</span><div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
     );
   } else if (!ui.sheet) {
     const Q = GOALS[ui.S.ch];
@@ -9318,7 +9370,14 @@ function hud() {
     else if (I.pitch) c.unshift(pitchH(I.pitch));
   }
   const quiet = ui.tour != null || !ui.S.on;
-  set("call", quiet ? "" : c.join(""));
+  set(
+    "call",
+    ui.tour != null && ui.S.on
+      ? `<div class="box walk"><b ${ui.tour < 3 ? `class="f${WALK[ui.tour][0]}"` : ""}>${WALK[ui.tour][1]}</b><p>${WALK[ui.tour][2]}</p><button class="go" data-act="onward">${ui.tour < WALK.length - 1 ? "Go on" : "Start"}</button><i class="dots">${WALK.map((_, i) => `<u ${i === ui.tour ? 'class="on"' : ""}></u>`).join("")}</i></div>`
+      : quiet
+        ? ""
+        : c.join(""),
+  );
   const free = [0, 1, 2].filter((z) => (z === 1 || isOpen(ui.S, "levels")) && ready(ui.S, z).length).length;
   const b = (k, t) =>
     isOpen(ui.S, k === "deals" ? "road" : k)
@@ -9452,7 +9511,7 @@ function zoom(f, x, y) {
 }
 
 function tap(px, py) {
-  if (ui.tour != null) return endTour();
+  if (ui.tour != null) return;
   const x = (px - ui.vw / 2) / ui.cam.z + ui.cam.x,
     y = (py - ui.vh / 2) / ui.cam.z + ui.cam.y;
   ui.rip = 0;
@@ -9845,7 +9904,7 @@ function title() {
     sv = localStorage.getItem(KEY);
   } catch (e) {}
   full(
-    `<h1>Foulground</h1><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Begin"}</button>${sv ? `<button data-act="new" class="big">New canyon</button>` : ""}`,
+    `<h1>Foulground</h1><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Begin"}</button>${sv ? `<button data-act="new" class="big">New canyon</button>` : ""}<p class="ver">Version ${BUILD}</p>`,
   );
   $("full").className = "bare";
 }
@@ -10031,6 +10090,20 @@ function voice(z, o, t) {
 
 const nextPair = () => pairs(ui.S).find(([a, b]) => !ui.S.sit.done[pk(a, b)]);
 
+/* what the water on offer comes to. The first time round it says less */
+const waterLine = (o, t) => {
+  const S = ui.S,
+    P = (h) => `<p style="margin-bottom:5px;font-size:14.5px">${h}</p>`;
+  if (S.ci === 1 && S.open && !t.hl_w) return P("With this, no water comes down to the Lowlands.");
+  if (!t.hl_w && !t.hm_w) return P(`With this, no water comes down at all. The dry lasts ${o.left} days.`);
+  const keep = heldBack(S) | 0,
+    more =
+      S.ci === 1 && S.open
+        ? ""
+        : ` The Highlands will keep the last ${keep} for themselves${S.aware < 45 ? ". They do not think it is that bad down there" : ""}.`;
+  return `${P(`With this, there is water to send for <b style="color:${o.ok ? "var(--good)" : "var(--bad)"}">${o.ok ? "all of the dry" : `${o.d} of the ${o.left} dry days`}</b>.${more}`)}<div class="res"><i style="width:${Math.min(100, (o.d / o.left) * 100)}%;background:${o.ok ? "var(--good)" : "var(--bad)"}"></i></div>`;
+};
+
 function tableH() {
   const t = ui.S.sit.terms,
     C = now(ui.S);
@@ -10096,7 +10169,7 @@ function tableH() {
       })
       .join(""),
     wat = !C.wet && a === 0;
-  return `${open.length > 1 ? `<div class="tabs t3" style="grid-template-columns:repeat(${open.length},1fr)">${tabs}</div>` : ""}<div class="two">${A}${B1}</div>${wat ? `<p style="margin-bottom:3px;font-size:14.5px">With this, the sluice stays open <b style="color:${o.ok ? "var(--good)" : "var(--bad)"}">${o.d > 199 ? "all season" : o.d + " days"}</b>. The dry lasts ${o.left}. The Highlands will keep the last ${heldBack(ui.S) | 0} for themselves${ui.S.aware < 45 ? ". They do not think it is that bad down there" : ""}.</p><div class="res"><i style="width:${Math.min(100, (o.d / o.left) * 100)}%;background:${o.ok ? "var(--good)" : "var(--bad)"}"></i></div>` : ""}${[
+  return `${open.length > 1 ? `<div class="tabs t3" style="grid-template-columns:repeat(${open.length},1fr)">${tabs}</div>` : ""}<div class="two">${A}${B1}</div>${wat ? waterLine(o, t) : ""}${[
     a,
     b,
   ]
@@ -10318,6 +10391,7 @@ function begin(s) {
     for (const [a, b] of pairs(s)) if (s.sit) carryOn(s, a, b);
     ui.tab = 1;
     ui.tour = 0;
+    look(0);
   }
   hud();
   save();
@@ -10354,11 +10428,30 @@ document.addEventListener("click", (e) => {
   }
   if (a === "heard") {
     if (!ui.S.voice) return hud();
-    const [open, z] = ui.S.voice.go;
+    const [open, z, , k] = ui.S.voice.go;
     ui.S.voice = null;
     ui.tab = z;
     look(z);
+    // they asked for one thing. Go straight to it, with somewhere sensible already picked
+    if (k && !cant(ui.S, k, z)) {
+      const own = ui.S.b.filter((b) => b.z === z && B[b.k].beds)[0] || { x: ui.cam.x, y: ui.cam.y },
+        m = room(ui.S, k, z)
+          .map(([x, y]) => [Math.abs(Math.hypot(x - own.x, y - own.y) - 4.5), x, y])
+          .sort((a, b) => a[0] - b[0])[0];
+      if (m) {
+        ui.placing = { k, z };
+        ui.spot = { x: m[1], y: m[2] };
+        ui.cam.x = m[1];
+        ui.cam.y = m[2] + (ui.vh * 0.1) / ui.cam.z;
+        keep();
+        return hud();
+      }
+    }
     ui.sheet = open === "gate" && !ui.S.waiting ? null : open;
+    return hud();
+  }
+  if (a === "onward") {
+    if (++ui.tour >= WALK.length) endTour();
     return hud();
   }
   if (a === "report") {
@@ -10604,15 +10697,17 @@ function turn(t) {
   const dt = Math.min(0.1, (t - ui.last) / 1000 || 0);
   ui.last = t;
   if (!ui.S) return;
-  // the first look: down the river from the spring to the marsh, and back to where the people are
-  if (ui.tour != null || (!ui.S.on && !$("full").hidden)) {
-    ui.tour = ui.S.on ? ui.tour + dt : null;
-    const u = ui.S.on ? Math.min(1, ui.tour / 11) : (1 - Math.cos(t / 9000)) / 2,
-      ease = (v) => v * v * (3 - 2 * v);
-    ui.cam.y = !ui.S.on || u < 0.8 ? 14 + 56 * ease(ui.S.on ? u / 0.8 : u) : 70 - 36 * ease((u - 0.8) / 0.2);
+  // behind the title the camera drifts down the river. Then it walks the three levels, as fast as you care to read
+  if (ui.tour != null) {
+    const [x, y] = [ui.cam.x, ui.cam.y];
+    look(WALK[ui.tour][0]);
+    const e = 1 - Math.exp(-dt * 2.6);
+    ui.cam.x = x + (ui.cam.x - x) * e;
+    ui.cam.y = y + (ui.cam.y - y) * e;
+  } else if (!ui.S.on && !$("full").hidden) {
+    ui.cam.y = 14 + 28 * (1 - Math.cos(t / 9000));
     ui.cam.x = riv(Math.max(12, ui.cam.y)) + 1;
     keep();
-    if (ui.S.on && u >= 1) endTour();
   }
   const shut = $("full").hidden,
     stop =
@@ -10620,6 +10715,7 @@ function turn(t) {
       ui.tour != null ||
       ui.S.sit ||
       ui.placing ||
+      waitingOn(ui.S) ||
       (ui.sheet &&
         !ui.sheet.lv &&
         ui.sheet.lv !== 0 &&
@@ -10630,7 +10726,6 @@ function turn(t) {
         ui.sheet !== "people");
   if (ui.S.on && !ui.S.over && shut) {
     if (beat(ui.S)) hud();
-    if (ui.S.voice && ui.S.day > ui.S.voice.t + 14) ui.S.voice = null;
     // the first goal just gives way to the second
     if (ui.S.turnc && ui.S.ch === 1) ui.S.turnc = null;
     if (ui.S.turnc) {
@@ -10649,7 +10744,7 @@ function turn(t) {
     }
   }
   if (!stop && ui.speed && !ui.S.over && ui.S.on) {
-    tick(ui.S, dt * ui.speed * 0.5);
+    tick(ui.S, dt * ui.speed * 0.25);
     const now = (ui.S.req ? ui.S.req.k : "") + (ui.S.waiting ? "g" : "") + (ui.S.ideas.pitch ? "i" : "");
     if (now.length > ui.held.length && ui.speed > 1) ui.speed = 1;
     ui.held = now;
@@ -10719,6 +10814,16 @@ window.__c = {
 };
 
 requestAnimationFrame(loop);
+
+// GitHub and the browser both hold on to old copies for a while. Ask for the newest number, and go and get it
+if (location.hostname.endsWith(".github.io"))
+  fetch("version.txt?" + Date.now(), { cache: "no-store" })
+    .then((r) => (r.ok ? r.text() : BUILD))
+    .then((v) => {
+      v = v.trim();
+      if (/^\w{4,12}$/.test(v) && v !== BUILD && !ui.S.on && !location.search.includes(v)) location.replace("?v=" + v);
+    })
+    .catch(() => {});
 }
 </script>
 </body>

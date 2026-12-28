@@ -52,6 +52,20 @@ function voice(z, o, t) {
 
 const nextPair = () => pairs(ui.S).find(([a, b]) => !ui.S.sit.done[pk(a, b)]);
 
+/* what the water on offer comes to. The first time round it says less */
+const waterLine = (o, t) => {
+  const S = ui.S,
+    P = (h) => `<p style="margin-bottom:5px;font-size:14.5px">${h}</p>`;
+  if (S.ci === 1 && S.open && !t.hl_w) return P("With this, no water comes down to the Lowlands.");
+  if (!t.hl_w && !t.hm_w) return P(`With this, no water comes down at all. The dry lasts ${o.left} days.`);
+  const keep = heldBack(S) | 0,
+    more =
+      S.ci === 1 && S.open
+        ? ""
+        : ` The Highlands will keep the last ${keep} for themselves${S.aware < 45 ? ". They do not think it is that bad down there" : ""}.`;
+  return `${P(`With this, there is water to send for <b style="color:${o.ok ? "var(--good)" : "var(--bad)"}">${o.ok ? "all of the dry" : `${o.d} of the ${o.left} dry days`}</b>.${more}`)}<div class="res"><i style="width:${Math.min(100, (o.d / o.left) * 100)}%;background:${o.ok ? "var(--good)" : "var(--bad)"}"></i></div>`;
+};
+
 export function tableH() {
   const t = ui.S.sit.terms,
     C = now(ui.S);
@@ -117,7 +131,7 @@ export function tableH() {
       })
       .join(""),
     wat = !C.wet && a === 0;
-  return `${open.length > 1 ? `<div class="tabs t3" style="grid-template-columns:repeat(${open.length},1fr)">${tabs}</div>` : ""}<div class="two">${A}${B1}</div>${wat ? `<p style="margin-bottom:3px;font-size:14.5px">With this, the sluice stays open <b style="color:${o.ok ? "var(--good)" : "var(--bad)"}">${o.d > 199 ? "all season" : o.d + " days"}</b>. The dry lasts ${o.left}. The Highlands will keep the last ${heldBack(ui.S) | 0} for themselves${ui.S.aware < 45 ? ". They do not think it is that bad down there" : ""}.</p><div class="res"><i style="width:${Math.min(100, (o.d / o.left) * 100)}%;background:${o.ok ? "var(--good)" : "var(--bad)"}"></i></div>` : ""}${[
+  return `${open.length > 1 ? `<div class="tabs t3" style="grid-template-columns:repeat(${open.length},1fr)">${tabs}</div>` : ""}<div class="two">${A}${B1}</div>${wat ? waterLine(o, t) : ""}${[
     a,
     b,
   ]

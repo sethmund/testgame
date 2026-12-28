@@ -9,7 +9,6 @@ import { DAM, FALLS, H, ROCK, W, WATER, alpine, at, fast, lake, lakeV, riv } fro
 import { STEPS } from "../sim/paths.js";
 import { clamp } from "../sim/util.js";
 import { hud } from "./hud.js";
-import { endTour } from "./main.js";
 import { $, cv, ui } from "./state.js";
 
 const ptr = new Map();
@@ -95,7 +94,7 @@ function zoom(f, x, y) {
 }
 
 function tap(px, py) {
-  if (ui.tour != null) return endTour();
+  if (ui.tour != null) return;
   const x = (px - ui.vw / 2) / ui.cam.z + ui.cam.x,
     y = (py - ui.vh / 2) / ui.cam.z + ui.cam.y;
   ui.rip = 0;

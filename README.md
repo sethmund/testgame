@@ -7,6 +7,8 @@
 A canyon under a desert, three levels that need each other, and a river that carries whatever is put in it.
 You own nothing. You broker what crosses between them, twice a year, when the rain starts and when it stops.
 
+The number under the title says which version you are looking at. The page fetches a newer one by itself if there is one.
+
 The page is `index.html` on the `main` branch, served by GitHub Pages. To play a copy you have changed, build it and open that file.
 
 ## Changing it

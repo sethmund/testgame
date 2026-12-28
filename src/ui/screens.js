@@ -10,7 +10,7 @@ import { days } from "../sim/stores.js";
 import { and, cap } from "../sim/util.js";
 import { goalDays, set } from "./hud.js";
 import { ticks } from "./panels.js";
-import { $, KEY, ui } from "./state.js";
+import { $, BUILD, KEY, ui } from "./state.js";
 import { cnt } from "./words.js";
 
 export function full(h, wide) {
@@ -29,7 +29,7 @@ export function title() {
     sv = localStorage.getItem(KEY);
   } catch (e) {}
   full(
-    `<h1>Foulground</h1><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Begin"}</button>${sv ? `<button data-act="new" class="big">New canyon</button>` : ""}`,
+    `<h1>Foulground</h1><button class="go big" data-act="${sv ? "resume" : "new"}">${sv ? "Carry on" : "Begin"}</button>${sv ? `<button data-act="new" class="big">New canyon</button>` : ""}<p class="ver">Version ${BUILD}</p>`,
   );
   $("full").className = "bare";
 }

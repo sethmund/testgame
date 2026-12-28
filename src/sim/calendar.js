@@ -8,7 +8,7 @@ export const CAL = [];
   let d = 0;
   for (let y = 1; y <= 400; y++) {
     const w = y === 1 ? 62 : y === 2 ? 50 : Math.max(24, Math.round(46 - 1.6 * (y - 1))),
-      k = y === 1 ? 20 : y === 2 ? 28 : Math.min(100, 26 + 5 * (y - 1)) + (y === 11 ? 14 : 0);
+      k = y === 1 ? 30 : y === 2 ? 32 : Math.min(100, 26 + 5 * (y - 1)) + (y === 11 ? 14 : 0);
     CAL.push({
       y,
       wet: 1,

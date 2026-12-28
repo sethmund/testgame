@@ -10,9 +10,9 @@ for(let n=0;n<9000&&!S.over;n++){S.tr=S.tr.map(v=>Math.max(v,40));for(let z=0;z<
 await w(500);out.over=S.over;out.day=S.day|0;out.wide=wide;out.b=S.b.length;out.end=q('#full').innerText.slice(0,150);if(S.over==='stood'){q('#full [data-act=on]').click();await w(300);out.on=[S.over,q('#full').innerText.slice(0,40)]}return out}"""
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True)
-    for seed in range(1,7):
+    for seed in range(1,int(os.environ.get('GAMES','6'))+1):
         g=c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)[:300])); g.on('console',lambda m:er.append(m.text[:300]) if m.type=='error' and 'net::' not in m.text else None); g.goto(f'file://{ROOT}/index.html'); time.sleep(.8)
         print(seed,g.evaluate(JS,seed),er[:3],flush=True); g.close()
     # save and reload
-    g=c.new_page(); g.goto(f'file://{ROOT}/index.html'); time.sleep(.8); g.click('#full [data-act=new]'); time.sleep(1); g.touchscreen.tap(200,400); time.sleep(6); d=g.evaluate("__c.S.day"); g.reload(); time.sleep(.8); print('saved', d, g.inner_text('#full .go')); g.click('#full .go'); time.sleep(.3); print('resumed',g.evaluate("[__c.S.day,document.querySelector('#full').hidden]"))
+    g=c.new_page(); g.goto(f'file://{ROOT}/index.html'); time.sleep(.8); g.click('#full [data-act=new]'); time.sleep(.5); [g.click('#call [data-act=onward]') for _ in range(4)]; g.evaluate('__c.CAN.tick(__c.S,3)'); time.sleep(.5); d=g.evaluate("__c.S.day"); g.reload(); time.sleep(.8); print('saved', d, g.inner_text('#full .go')); g.click('#full .go'); time.sleep(.3); print('resumed',g.evaluate("[__c.S.day,document.querySelector('#full').hidden]"))
     print('fps',g.evaluate("()=>new Promise(r=>{let n=0,t=performance.now();const f=()=>{n++;performance.now()-t>2000?r(n/2):requestAnimationFrame(f)};f()})")); b.close()
