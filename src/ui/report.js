@@ -1,6 +1,7 @@
 // The long version of what happened, for whoever wants the numbers.
 import { NM } from "../data/levels.js";
 import { SK } from "../data/sicknesses.js";
+import { pages } from "../sim/book.js";
 import { CAL } from "../sim/calendar.js";
 import { report } from "../sim/epi.js";
 import { ui } from "./state.js";
@@ -22,23 +23,25 @@ const KIND = {
 
 /* the daily chance of catching it, as the rules work it out */
 const LAW = {
-  glass: "Rains: 0.05 × river foulness, ×1.6 for the first 18 days, ×0.6 after. Dry: 0.006 × river foulness.",
+  glass:
+    "A hard one. (0.004 + 0.05 × river foulness) sets who gets it. Emptying the reservoir through the river ends it.",
   quick:
-    "Rains: 0.012 × street filth + 0.003 × filth × cases on the level + 0.014 while the Lowlands are flooded. Dry: 0.004 × filth. Plus 0.005 × soiled fields for anyone eating from them. ×0.75 with smoked food.",
-  rye: "0.0055 in the rains with no raised granary and more than 6 food in store. 0.0008 otherwise.",
-  kneel: "Lowland adults in the rains, with pools standing: 0.0035 + 0.009 × share of farm work done on river mud.",
-  bell: "0.024 × cases × (0.6 + crowding) ÷ √(8 + people on the level) in the rains, about a third of that in the dry. + 0.02 per case under the same roof.",
-  dregs: "Dry only, Midlands and Lowlands: 0.016 × (1.15 − days of water ÷ 14).",
+    "Rains: 0.012 × street filth + 0.003 × filth × cases on the level + 0.014 while the Lowlands are flooded. Dry: 0.004 × filth. Plus 0.006 × soiled fields for anyone eating from them.",
+  rye: "0.0055 in the rains with more than 6 food in store, 0.0012 otherwise. ×0.45 with a raised granary.",
+  kneel:
+    "A hard one. Lowland adults: 0.012 + 0.03 × share of farm work done on river mud. Everyone else: 0.0015. Covering the mud ends it.",
+  bell: "0.024 × cases × (0.6 + crowding) ÷ √(8 + people on the level) in the rains, about a third of that in the dry. + 0.02 per case under the same roof + 0.0007 × crowding.",
+  dregs: "Dry only, Midlands and Lowlands: 0.012 × (1.15 − days of water ÷ 14), at least 0.0014.",
   thorn:
-    "(0.02 per case at home + 0.004 per case on the level) × 1.2 in the dry or 0.35 in the rains. ×0.55 where they believe in washing, ×0.3 with a washhouse. + up to 0.0036 when barrels are low.",
-  gold: "Dry only: 0.0065 × (1.3 − days of water ÷ 26) × (0.5 + street filth).",
+    "A hard one. 0.02 per case at home + 0.004 per case on the level, ×0.55 where they believe in washing. Burning the bedding ends it.",
+  gold: "Dry only: 0.0055 × (1.3 − days of water ÷ 26) × (0.5 + street filth).",
   third:
-    "Bites × gnats × (0.005 from the marsh + 0.11 × share of gnats infected). Gnats pick it up at 0.22 × bites on the sick, and 9% of them die a day. In the dry, + 0.0011 per cistern on the level, or per settling pond in the Lowlands. ×0.45 under nets.",
+    "Bites × gnats × (0.005 from the marsh + 0.11 × share of gnats infected). Gnats pick it up at 0.22 × bites on the sick, and 9% of them die a day. In the dry, + 0.0009 per cistern on the level. Bites ×0.45 under nets, ×0.4 up on stilts.",
   lodger:
-    "0.0007 × (0.4 + crowding), ×1.4 in the dry, ×3 when hungry or thirsty, ×2.4 if already weak. + 0.006 per case at home.",
+    "A hard one, and slow: about four weeks before it shows. 0.0009 × (0.4 + crowding), ×3 when hungry or thirsty, ×2.4 if already weak, + 0.006 per case at home. The mold ends it.",
   ember:
-    "0.0022 per carrier + 0.0016 per case on the level + 0.0016 × soiled fields + 0.002 with under 12 days of water. ×0.7 where they believe in washing.",
-  moth: "0.05 per case at home + 0.012 per case on the level + 0.003 per case elsewhere. Only after someone brings it in.",
+    "A hard one. 0.0022 per carrier + 0.0016 per case on the level + 0.0022 × soiled fields. One in four who get up from it carry it for life. Sending the carriers away ends it.",
+  moth: "A hard one. 0.05 per case at home + 0.012 per case on the level + 0.003 per case elsewhere. A survivor’s blood ends it.",
 };
 
 const HOW = {
@@ -134,6 +137,33 @@ function trace(l, a, b, name, note) {
   return `<div class="tr"><div class="rl"><b>${name}</b><span class="dim">${note}</span></div><svg viewBox="0 0 ${SPAN} 35" preserveAspectRatio="none">${shaded(35, a, b)}<polyline points="${pts}" fill="none" stroke="#5fc0b4" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>`;
 }
 
+/* where they were living, set against who else was living there */
+const UNDER = {
+  home: "Homes",
+  row: "Brick rows",
+  tall: "Tenements",
+  stilt: "Stilt houses",
+  shack: "Shacks",
+  none: "No bed",
+};
+const housed = (r) => {
+  const n = {};
+  for (const c of r.seen) n[c.h || "none"] = (n[c.h || "none"] || 0) + 1;
+  // person-years under each kind of roof, from the census
+  const py = {};
+  for (const p of pages(ui.S)) for (const k in p.stood.home) py[k] = (py[k] || 0) + p.stood.home[k];
+  const ref = r.seen.filter((c) => c.ref).length,
+    lent = r.seen.filter((c) => c.lent).length;
+  return `<h3>By where they slept</h3>${facts(
+    Object.keys(UNDER)
+      .filter((k) => n[k])
+      .map((k) => [
+        UNDER[k],
+        `${n[k]}${py[k] ? ` <span class="dim">(${((n[k] / py[k]) * 100).toFixed(0)} per 100 people a year)</span>` : ""}`,
+      ]),
+  )}${ref || lent ? `<p class="dim">${ref ? `${ref} caught it while the Lowlands were sheltering uphill. ` : ""}${lent ? `${lent} caught it while they were lent to another level.` : ""}</p>` : ""}`;
+};
+
 const facts = (l) =>
   `<table class="vals">${l
     .filter(Boolean)
@@ -159,11 +189,12 @@ function one(r, a, b) {
       ["Fatality untreated, drawn", pc(r.base)],
       ["Catchability, drawn", `${r.drawn.toFixed(2)} × usual`],
       ["Active from", `year ${r.wake}`],
-      ["Incubation", "2 to 4 days"],
+      ["Incubation", SK[r.k].lag ? `about ${SK[r.k].lag} days` : "2 to 4 days"],
       ["Infectious", `${SK[r.k].days} days`],
-      ["Immunity", SK[r.k].once || SK[r.k].carry ? "for life" : "100 to 200 days"],
+      ["Immunity", r.hard ? "for life" : "90 to 180 days"],
       ["Peak prevalence", `${pc(r.top)} (${r.topN} ill), ${when(r.topDay)}`],
       ["Person-days ill", `${r.sickDays}`],
+      r.cured ? ["Ended by what people did", when(r.cured)] : null,
       r.carry ? ["Carriers at the end", `${r.carry}`] : null,
       ["Immune at the end", pc(r.immune)],
     ],
@@ -193,14 +224,13 @@ function one(r, a, b) {
       n,
       r.ages[i][0] ? `${r.ages[i][0]} ill, ${r.ages[i][1]} died` : "none",
     ]),
-  )}<details><summary>How the risk is worked out</summary><p>${LAW[r.k]}</p><p class="dim">All of it × ${r.pow.toFixed(2)} for this canyon, × a yearly climb from 0.3 to 1.7, × 1.3 for anyone already weak, × 0.8 in the Highlands. Homes on a busy track run up to 1.9 × for whatever travels by breath, touch or flies.</p></details></section>`;
+  )}${housed(r)}<details><summary>How the risk is worked out</summary><p>${LAW[r.k]}</p><p class="dim">${r.hard ? `These are weights, not daily chances. Each day it finds about (3.3 ÷ days ill) new people for every active case, × ${r.pow.toFixed(2)} for this canyon, × how much is left of the ${r.cap} it had in it. × 0.55 for a case in a sick house, × 0.5 while people keep apart, × 0.15 for a level cut off from every case.` : `All of it × ${r.pow.toFixed(2)} for this canyon, × a yearly climb from 0.75 to 1.15, × 0.8 in the Highlands, and down to × 0.22 while people kept up the habit for it.`} × 1.3 to 1.7 for anyone already weak. Homes on a busy track run up to 1.9 × for whatever travels by breath, touch or flies.</p></details></section>`;
 }
 
 export function reportH() {
   const S = ui.S,
     E = S.epi;
-  if (!E || !E.pop.length)
-    return `<h1>What went round</h1><p>There are no notes for this canyon.</p><button class="go big" data-act="unreport">Back</button>`;
+  if (!E || !E.pop.length) return `<h1>What went round</h1><p>There are no notes for this canyon.</p>`;
   const a = E.from,
     b = Math.max(a + 1, S.day | 0),
     R = S.sk.map((d) => report(S, d)).sort((p, q) => q.seen.length - p.seen.length),
@@ -224,7 +254,7 @@ export function reportH() {
     b,
     "River foulness, Lowlands",
     hi1(e(0)),
-  )}${trace(e(1), a, b, "Gnats", hi1(e(1)))}${S.sk.some((d) => d.k === "third") ? trace(e(2), a, b, "Share of gnats infected", `peak ${pc(Math.max(...e(2)))}`) : ""}${trace(e(3), a, b, "Soiled fields", hi1(e(3)))}${years(a, b)}</section><h3>Take the data</h3><div class="deal"><button data-act="copylines">Copy line list</button><button data-act="copydays">Copy daily table</button></div><p class="dim" id="copied">Both are CSV. The line list has one row per infection, with its route and the case it came from.</p><button class="go big" data-act="unreport">Back</button>`;
+  )}${trace(e(1), a, b, "Gnats", hi1(e(1)))}${S.sk.some((d) => d.k === "third") ? trace(e(2), a, b, "Share of gnats infected", `peak ${pc(Math.max(...e(2)))}`) : ""}${trace(e(3), a, b, "Soiled fields", hi1(e(3)))}${years(a, b)}</section><h3>Take the data</h3><div class="deal"><button data-act="copylines">Copy line list</button><button data-act="copydays">Copy daily table</button></div><p class="dim" id="copied">Both are CSV. The line list has one row per infection, with its route and the case it came from.</p>`;
 }
 
 /* tapping a chart reads out the ten days under your finger */

@@ -8,7 +8,8 @@ export const G = {
   f: "food",
   w: "water",
   t: "timber",
-  i: "iron",
+  y: "clay",
   o: "ore",
+  i: "iron",
   m: "tools",
 };

@@ -23,14 +23,18 @@ Edit `src/`, then:
 
 | Folder | What is in it |
 |---|---|
-| `src/data` | Buildings, troubles, sicknesses, deals, forks, goals. Most changes start and end here. |
+| `src/data` | Buildings, schemes, sicknesses, hard decisions, deals. Most changes start and end here. |
 | `src/sim` | The rules. No drawing and no page, so the scripted players can run it. |
 | `src/draw` | Pixel art, the land, one frame of the map. |
 | `src/ui` | Panels, the bargaining table, input, saving. |
 
 `src/sim/day.js` is one day in order, and the best place to start reading.
 `src/data/opening.js` is the first year: who speaks, when, and which buttons appear.
-`src/data/troubles.js` is what goes wrong, and the two or three ways people want to deal with each. Taking one closes the others for good. `src/sim/troubles.js` runs the one crew that does the work, and charges what each way costs every day after.
+`src/data/schemes.js` is what each level wants to get done: three schemes apiece, each with a quick way that does harm and a slow way that does not. `src/sim/schemes.js` runs the three crews. `src/sim/upkeep.js` is what it all costs to keep standing.
+`src/data/hard.js` is the decisions nobody wants: the six hard sicknesses, the great work, who argues what, and what can be promised for it. `src/sim/hard.js` puts it to the three levels and does whatever was decided.
+`src/sim/flood.js` is storms, how deep they stand (`depthOf`), and what can be done in the week before one. A spot in the Lowlands floods when the water is deeper than the ground is high (`lie` in `land.js`). The great flood comes in year 7, 8 or 9.
+`src/sim/last.js` is the last table, in year 12, and the four ways it can end.
+`src/sim/book.js` keeps the census and the stores, a page a year. `src/ui/record.js` shows them.
 `src/sim/land.js` holds the river's line as a short table (`LINE`), and the whole canyon is cut around it.
 `src/sim/paths.js` is who walks where, the tracks that wears in, and what a good or bad track does to work, trade and sickness.
 `src/sim/building.js` says where things fit, and which works each water wheel turns. Wheels only run in the Midlands. Anything can be pulled down again: `raze` and `lower` are in there too.
@@ -40,8 +44,8 @@ Edit `src/`, then:
 `src/sim/alarm.js` looks ahead: what will run out, when, and why. The warnings and the food table read from it.
 `src/sim/advise.js` works out what each side ends a season with, and the terms both would take.
 `src/sim/work.js` is what each level does all day. `CHAIN` is the whole of the metal trade: ore to crude iron to good iron to tools, with what each step uses and how fast it goes.
-`src/sim/trade.js` is the trader at the gate. `src/sim/rush.js` is one level asking another for help in the middle of a season, and what that costs.
+`src/sim/trade.js` is the trader at the gate. `src/sim/rush.js` is one level asking another for help in the middle of a season: goods, hands, or a floor to sleep on when it floods.
 `src/data/facts.js` is what every building is worth in numbers. If you change a rule, change the number there too.
 `src/data/asks.js` decides which one to three buildings a level asks for.
-`src/sim/land.js` is the shape of the canyon: the spring, the levels, the clay banks.
+`src/sim/land.js` is the shape of the canyon: the streams, the levels, the bridges (`SPANNED`), the clay banks.
 Every top-level name in `src/` has to be unique. The build stops if one is not.

@@ -33,6 +33,9 @@ export const ROCK = 12;
 
 export const SANDS = 13;
 
+/* little enough to step over, and nobody builds in it */
+export const STREAM = 14;
+
 const smooth = (a, b, v) => {
   v = Math.max(0, Math.min(1, (v - a) / (b - a)));
   return v * v * (3 - 2 * v);
@@ -110,6 +113,37 @@ const lean = (y) => Math.hypot(1, (riv(y + 0.3) - riv(y - 0.3)) / 0.6);
 
 /* the river comes out of the foot of the mountains here. Above it there is no river */
 export const SPRING = 10.8;
+
+/* what comes down off the snow on either side and joins it. Each is a line of points, top to bottom */
+export const STREAMS = [
+  [
+    [22.9, 8.4],
+    [23.6, 10.4],
+    [22.7, 12.4],
+    [23.5, 14.2],
+    [22.9, 16],
+    [22.2, 17.4],
+  ],
+  [
+    [39.2, 14],
+    [37.2, 15.6],
+    [34.6, 15.4],
+    [32.2, 16.2],
+    [29.4, 15.6],
+    [27.4, 15],
+  ],
+];
+const beside = (x, y) => {
+  let m = 9;
+  for (const l of STREAMS)
+    for (let i = 1; i < l.length; i++) {
+      const [ax, ay] = l[i - 1],
+        [bx, by] = l[i],
+        t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+      m = Math.min(m, Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t));
+    }
+  return m;
+};
 
 /* where one level drops to the next, measured down the slope */
 const SHELF = 22;
@@ -225,6 +259,14 @@ export const silt = (x, y) =>
   damp(x, y) <= 0.5 &&
   Math.abs(x - riv(y)) < 5.4 + (y > 62 ? (y - 62) * 0.35 : 0) + (soft(x * 0.6 + 2, y * 0.6) - 0.5) * 3;
 
+/* how high a spot in the Lowlands lies: 0 is the water's edge, 1 is as dry as it gets. A flood covers everything lower than it is deep */
+export const lie = (x, y) =>
+  Math.max(
+    0,
+    Math.min(1, ((Math.abs(x - riv(y)) - half(y) - 0.6) / 13) * 0.9 + (soft(x * 0.4 + 5, y * 0.4) - 0.5) * 0.16),
+  ) *
+  (1 - 0.6 * damp(x, y));
+
 /* clay the river has laid down at the edge of the marsh: x, y, half width, half height */
 const CLAYS = [
   [22.6, 68.4, 2.8, 1.7],
@@ -234,6 +276,13 @@ const CLAYS = [
 export const clay = (x, y) =>
   zone(x, y) === 2 &&
   CLAYS.some(([a, b, p, q]) => ((x - a) / p) ** 2 + ((y - b) / q) ** 2 + (soft(x * 1.7, y * 1.7) - 0.5) * 0.7 < 1);
+
+/* the bridges. Each goes straight across, whichever way the river is running there: n is along the deck, r half its length */
+export const SPANNED = [12.6, 31, 37.6, 51, 63.4, 71].map((y) => {
+  const d = (riv(y + 0.5) - riv(y - 0.5)) / 1,
+    l = Math.hypot(1, d);
+  return { x: riv(y), y, nx: 1 / l, ny: -d / l, r: width(y) + 0.95 };
+});
 
 export const L = (() => {
   const t = new Uint8Array(W * H),
@@ -270,29 +319,32 @@ export const L = (() => {
             ? WATER
             : d < half(Y) + 0.9 && Y < 74
               ? BANK
-              : damp(X, Y) > 0.5
-                ? MARSH
-                : arid(X, Y) > 0.6
-                  ? SANDS
-                  : GRASS;
+              : k === 0 && beside(X, Y) < 0.6
+                ? STREAM
+                : damp(X, Y) > 0.5
+                  ? MARSH
+                  : arid(X, Y) > 0.6
+                    ? SANDS
+                    : GRASS;
         h[i] = k === 0 ? 5 : k === 1 ? 3 : d < 5.5 ? 0 : 1;
       }
     }
   // only what had to be built: bridges, and steps cut into the cliffs. Everything between them is up to people's feet
-  const bridge = (y) => {
-      for (let x = 0; x < W; x++) if (t[I(x, y)] === WATER) t[I(x, y)] = BRIDGE;
-    },
-    steps = (x, a, b) => {
-      for (let y = a; y <= b; y++)
-        if (t[I(x, y)] === CLIFF || h[I(x, y)] >= 8) {
-          t[I(x, y)] = ROAD;
-          h[I(x, y)] = 2;
-        }
-    };
-  for (const y of [12, 31, 38, 51, 63, 64]) bridge(y);
+  const steps = (x, a, b) => {
+    for (let y = a; y <= b; y++)
+      if (t[I(x, y)] === CLIFF || h[I(x, y)] >= 8) {
+        t[I(x, y)] = ROAD;
+        h[I(x, y)] = 2;
+      }
+  };
+  for (const b of SPANNED)
+    for (let u = -b.r; u <= b.r; u += 0.1)
+      for (const v of [-0.5, -0.25, 0, 0.25, 0.5]) {
+        const i = I(Math.floor(b.x + b.nx * u - b.ny * v), Math.floor(b.y + b.ny * u + b.nx * v));
+        if (t[i] === WATER) t[i] = BRIDGE;
+      }
   for (const x of [20, 21]) steps(x, 19, 29);
   for (const x of [26, 27]) steps(x, 36, 48);
-  for (let x = 0; x < W; x++) if (t[I(x, 71)] === WATER) t[I(x, 71)] = BRIDGE;
   const nearRoad = (i) => [0, 1, -1, W, 2 * W].some((o) => t[i + o] === ROAD);
   for (let y = 2; y < H; y++)
     for (let x = 0; x < W; x++) {

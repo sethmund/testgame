@@ -1,10 +1,9 @@
 // People who walk from canyon to canyon and swap things. No money. They want whatever you have too much of.
 import { G, THE } from "../data/levels.js";
 import { isOpen } from "../data/opening.js";
-import { SK } from "../data/sicknesses.js";
-import { year } from "./calendar.js";
 import { infect } from "./epi.js";
 import { grown, ppl } from "./people.js";
+import { carried } from "./road.js";
 import { WORTH } from "./rush.js";
 import { needF } from "./stores.js";
 import { T, say } from "./trust.js";
@@ -20,6 +19,7 @@ const SELLS = [
   ["m", 1],
   ["o", 0],
   ["i", 1],
+  ["y", 2],
 ];
 
 const plenty = (S, g, z) => {
@@ -32,7 +32,9 @@ const plenty = (S, g, z) => {
         ? v / 14
         : g === "o"
           ? v / 40
-          : v / 20;
+          : g === "y"
+            ? v / 26
+            : v / 20;
 };
 
 /* what the whole canyon is shortest of, and who is shortest of it */
@@ -42,11 +44,12 @@ const short = (S) =>
     ["m", Math.min(...[0, 1, 2].map((z) => S.st[z].m / Math.max(0.05, ppl(S, z).filter(grown).length * WEARS) / 30))],
     ["i", (S.st[0].i + S.st[1].i + S.st[2].i) / 16],
     ["t", (S.st[0].t + S.st[1].t) / 40],
+    ["y", (S.st[0].y + S.st[1].y + S.st[2].y) / 16],
   ]
     .sort((a, b) => a[1] - b[1])
     .map((a) => a[0]);
 
-const LOT = { f: 18, m: 6, i: 7, t: 20 };
+const LOT = { f: 18, m: 6, i: 7, t: 20, y: 12 };
 
 /* three offers, worked out when they arrive from what you have and what you have not */
 function offers(S) {
@@ -104,12 +107,11 @@ export function swap(S, i, z) {
   }
   say(S, `${w.n} ${G[w.a]} went out of the gate, and ${w.m} ${G[w.b]} went to ${THE[z]}.`, "good", z);
   // they have slept in a lot of other people's houses
-  const d = S.sk.find((d) => SK[d.k].road && year(S) >= d.wake);
+  const d = carried(S);
   if (d && S.trader.sick < 0.3) {
     S.trader.sick = 1;
     const l = S.ppl.filter((p) => p.z === 2 && !p.ill && p.age > 14);
     if (l.length) {
-      d.in = 1;
       infect(S, pick(S, l), d.k, "road", -1, -3);
     }
   }

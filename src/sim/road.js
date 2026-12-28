@@ -1,12 +1,15 @@
 // Newcomers, the gate, and parties sent over the rim.
 import { THE } from "../data/levels.js";
-import { SK } from "../data/sicknesses.js";
+import { count } from "./book.js";
 import { wet, year } from "./calendar.js";
 import { infect } from "./epi.js";
 import { die, grown, settleHomes, soul } from "./people.js";
 import { days, live, spare } from "./stores.js";
 import { T, belief, say } from "./trust.js";
 import { and, clamp, pick, rnd } from "./util.js";
+
+/* what somebody off the road might have brought with them */
+export const carried = (S) => S.sk.find((d) => /bell|quick/.test(d.k) && year(S) >= d.wake);
 
 export function pull(S) {
   const why = [],
@@ -29,7 +32,8 @@ export function pull(S) {
   if (dead) v += add("They hear people die here", -Math.min(1.3, dead * 0.12));
   if (g) v += add(`Gatekeepers in ${g} of the three levels`, -0.35 * g);
   if (S.jobs.night === 1) v += add("They hear what newcomers are put to doing here", -1);
-  if (S.fame) v += add("They heard what you did", S.fame * 0.5);
+  // somebody else's bad year is a lot of empty rooms
+  if ((S.shaken || 0) > S.day) v += add("They hear there are empty houses", 0.9);
   return {
     rate: S.day < 62 ? 0 : clamp(v, 0, 5),
     why: why.sort((a, b) => b[1] - a[1]),
@@ -37,10 +41,10 @@ export function pull(S) {
 }
 
 export function come(S, n, sick) {
-  const d = S.sk.find((d) => SK[d.k].road);
+  const d = carried(S);
   S.waiting = {
     n,
-    sick: sick != null ? sick : !!d && year(S) >= d.wake && rnd(S) < 0.35,
+    sick: sick != null ? sick : !!d && rnd(S) < 0.3,
     t: S.day | 0,
     look: Array.from(
       {
@@ -59,7 +63,7 @@ export function come(S, n, sick) {
 export function road(S) {
   if (S.party && S.day >= S.party.t) back(S);
   const p = pull(S);
-  S.draw = clamp(S.draw + (p.rate * 170) / (60 + S.ppl.length * 2.6), 0, 100);
+  S.draw = clamp(S.draw + (p.rate * 170) / (90 + S.ppl.length * 3.2), 0, 100);
   if (S.draw >= 100 && !S.waiting) {
     S.draw = 0;
     come(S, 3 + Math.min(3, (spare(S).reduce((a, b) => a + b) / 4) | 0));
@@ -99,14 +103,12 @@ export function admit(S, z) {
     if (i > 1) p.pa = a.id;
   }
   S.came += w.n;
+  count(S, "came", z, w.n);
   S.lastCame = S.day;
   if (belief(S, z) === 1) T(S, z, -4);
   if (w.sick) {
-    const d = S.sk.find((d) => SK[d.k].road);
-    if (d) {
-      d.in = 1;
-      infect(S, S.ppl[S.ppl.length - 1], d.k, "road", -1, -3);
-    }
+    const d = carried(S);
+    if (d) infect(S, S.ppl[S.ppl.length - 1], d.k, "road", -1, -3);
   }
   settleHomes(S);
   say(S, `${w.n} newcomers have settled in ${THE[z]}.`, "good");

@@ -1,30 +1,34 @@
 // One day in the canyon, in order. Also a new game.
 import { B } from "../data/buildings.js";
 import { FL } from "../data/deals.js";
-import { REQ } from "../data/forks.js";
 import { G } from "../data/levels.js";
+import { census, ships, spend, yields } from "./book.js";
 import { bad, build } from "./building.js";
-import { CAL, END, now, wet, year } from "./calendar.js";
-import { cards, chapter } from "./choices.js";
+import { CAL, LAST, now, wet, year } from "./calendar.js";
+import { sitting } from "./choices.js";
 import { diary } from "./epi.js";
 import { filth } from "./filth.js";
-import { flood, storms } from "./flood.js";
+import { ebb, flood, guests, mend, spoil, storms } from "./flood.js";
 import { gnats } from "./gnats.js";
+import { busyWork, labor, owing, reckon } from "./hard.js";
 import { deal, illness } from "./illness.js";
+import { lie } from "./land.js";
+import { openLast } from "./last.js";
 import { barred, oldWays, traffic } from "./paths.js";
-import { folk, grown, pop, ppl, settleHomes, soul } from "./people.js";
+import { folk, grown, mudOn, pop, ppl, settleHomes, soul } from "./people.js";
 import { road } from "./road.js";
-import { SEEP, capF, capW, heldBack, live, needF, needW, step } from "./stores.js";
+import { cavein, guard, thinking } from "./schemes.js";
+import { SEEP, TRICKLE, capF, capW, heldBack, live, needF, needW, step } from "./stores.js";
 import { broke, endSeason, openSit, rise } from "./table.js";
 import { traders } from "./trade.js";
-import { chose, thinking, upkeep } from "./troubles.js";
 import { T, belief, moods, say } from "./trust.js";
+import { habits, keepUp } from "./upkeep.js";
 import { at3, clamp, rnd } from "./util.js";
-import { driven, farm, work } from "./work.js";
+import { farm, work } from "./work.js";
 
 function start(seed) {
   const S = {
-    v: 2,
+    v: 3,
     seed: seed | 0,
     r: seed | 0,
     id: 1,
@@ -35,9 +39,9 @@ function start(seed) {
     b: [],
     cut: [],
     st: [
-      { f: 16, w: 0, t: 20, i: 3, o: 12, c: 0, m: 7 },
-      { f: 14, w: 4, t: 38, i: 5, o: 8, c: 3, m: 6 },
-      { f: 92, w: 5, t: 24, i: 2, o: 0, c: 0, m: 9 },
+      { f: 16, w: 0, t: 20, i: 3, o: 12, c: 0, y: 0, m: 7 },
+      { f: 14, w: 4, t: 38, i: 5, o: 8, c: 3, y: 3, m: 6 },
+      { f: 84, w: 5, t: 24, i: 2, o: 0, c: 0, y: 4, m: 9 },
     ],
     R: 18,
     cap: 60,
@@ -79,10 +83,12 @@ function start(seed) {
         hm_o: 2,
         mh_m: 2,
         ml_m: 2,
+        lm_y: 1,
         hl_w: 1,
         hm_w: 1,
       },
       d: {
+        lm_y: 1,
         lh_f: 2,
         lm_f: 2,
         lh_t: 1,
@@ -99,18 +105,15 @@ function start(seed) {
     fail: {},
     sit: null,
     away: [0, 0, 0],
-    req: null,
-    seen: {},
-    m: {
-      f: 1,
-      t: 1,
-      i: 1,
-      evap: 1,
-      rain: 1,
-      muck: 1,
-      soil: 1,
-      k: 1,
-    },
+    // the year the river takes everything
+    great: 7,
+    prep: {},
+    book: {},
+    habit: {},
+    kept0: {},
+    short0: [0, 0, 0],
+    work: null,
+    hard: null,
     jobs: {
       care: 1,
       clean: 1,
@@ -125,14 +128,11 @@ function start(seed) {
     log: [],
     news: [],
     over: null,
-    ch: 0,
-    ahead: 0,
     draw: 0,
     waiting: null,
     came: 0,
     born: 0,
     party: null,
-    lastCard: 0,
     said: [],
     hist: [],
     dry: 0,
@@ -140,10 +140,10 @@ function start(seed) {
     haul: { "01": 0.7, "02": 0.7, 12: 0.7 },
     shutR: [0, 0],
     lost: { grain: 0, flood: 0, drowned: 0, thirst: 0 },
-    ideas: { done: [], on: null, who: {}, open: {}, fresh: [], pitch: null, next: 0 },
+    sch: { way: {}, when: {}, on: [null, null, null], open: {}, fresh: [], pitch: null, next: 0 },
   };
+  S.great = 7 + ((rnd(S) * 3) | 0);
   S.sk = deal(S);
-  S.deck = Object.keys(REQ).sort(() => rnd(S) - 0.5);
   const P = (k, x, y) => {
     for (let r = 0; r < 9; r += 0.5)
       for (let a = 0; a < 14; a++) {
@@ -203,6 +203,8 @@ function daily(S) {
     P = at3((z) => pop(S, z)),
     sickn = [0, 0, 0],
     hd = [0, 0, 0];
+  const roof = {};
+  for (const b of S.b) if (B[b.k].beds) roof[b.id] = b.k;
   for (const p of S.ppl) {
     if (p.held) continue;
     if (p.ill && p.ill.up) {
@@ -210,7 +212,12 @@ function daily(S) {
       continue;
     }
     // anybody over seven carries something
-    if (p.age > 6) hd[p.z] += p.age > 55 ? 0.6 : grown(p) ? 1 : 0.4;
+    if (p.age > 6)
+      hd[p.z] +=
+        (p.age > 55 ? 0.6 : grown(p) ? 1 : 0.4) *
+        (p.weak > 0 ? 0.7 : 1) *
+        // three to a bed made of crates. They turn up, and that is about all
+        (roof[p.home] === "shack" ? 0.66 : 1);
   }
   const care = [0, 0, 0],
     clean = [0, 0, 0];
@@ -225,14 +232,19 @@ function daily(S) {
       (0.55 + 0.45 * S.tool[z]) *
       (1 - 0.4 * S.hz[z]) *
       (1 - 0.5 * S.th[z]) *
-      (S.holiday > S.day ? 0.1 : 1);
+      (S.holiday > S.day ? 0.1 : 1) *
+      (z && mudOn(S) ? 0.75 : 1) *
+      (z === 2 && S.flood > S.day ? 0.6 : 1) *
+      (S.slowed > S.day ? 0.75 : 1) *
+      (1 - 0.22 * S.short0[z]) *
+      busyWork(S);
     hd[z] = Math.max(0, hd[z]) * S.eff[z];
   }
   S.hands = hd;
   S.careN = care;
   S.sickn = sickn;
   for (const b of S.b)
-    if (b.work > 0) {
+    if (b.work > 0 && !(b.wreck > 0) && !(b.z === 2 && S.under > S.day && lie(b.x, b.y) < S.lastFlood)) {
       b.work -= 0.5 + hd[b.z] / 9;
       if (b.work <= 0 && B[b.k].beds) settleHomes(S);
       if (b.work <= 0 && b.k === "stilt") T(S, 2, 3);
@@ -240,9 +252,9 @@ function daily(S) {
   // the reservoir
   const inW = w ? 5.4 * S.rain : SEEP + 0.1,
     own = needW(S, 0);
-  S.R += inW - own - (w ? 0 : 0.1 * S.m.evap);
-  const roof = S.cap * (w && S.terms.hl_k ? 0.75 : 1);
-  if (S.R > roof) S.R = roof;
+  S.R += inW - own - (w ? 0 : 0.1);
+  const full = S.cap * (w && S.terms.hl_k ? 0.75 : 1);
+  if (S.R > full) S.R = full;
   if (S.R < 0) {
     S.R = 0;
     S.th[0] = Math.min(1, S.th[0] + 0.08);
@@ -265,21 +277,30 @@ function daily(S) {
         m2 = Math.min(m, av, capW(S, b) - st[b].w + needW(S, b));
       if (av < m * 0.5) broke(S, k);
       else {
+        ships(S, a, b, g, Math.max(0, m2));
         S.R -= Math.max(0, m2);
         st[b].w += Math.max(0, m2);
         S.moved[k] = m2;
       }
     } else {
-      const keep = g === "f" ? needF(S, a) * (n.wet ? 10 : 14) : 0,
-        full = g === "f" ? capF(S, b) * 1.1 : g === "t" ? 90 : g === "o" ? 60 : 40,
+      const keep = g === "f" ? needF(S, a) * (n.wet ? 10 : 12) : 0,
+        full =
+          g === "f"
+            ? Math.min(capF(S, b) * 1.1, needF(S, b) * 50)
+            : g === "t"
+              ? 90
+              : g === "o"
+                ? 60
+                : g === "y"
+                  ? 30
+                  : 40,
         h = Math.min(m, Math.max(0, st[a][g] - keep));
       if (h < m * 0.4) broke(S, k);
       if (st[b][g] < full) {
         st[a][g] -= h;
         st[b][g] += h;
         S.moved[k] = h;
-        // the wheels get more boards out of the same tree
-        if (g === "t" && b === 1 && live(S, "saw").some((b) => driven(S, b))) st[1].t += h * 0.5;
+        ships(S, a, b, g, h);
       }
     }
   }
@@ -287,39 +308,27 @@ function daily(S) {
   for (const z of [1, 2]) {
     const c = capW(S, z);
     if (w) st[z].w = Math.min(c, st[z].w + wn[z] + 3 + live(S, "cist", z).length * 2);
-    else if (z === 2)
-      st[2].w = Math.min(c, st[2].w + Math.min(live(S, "well").length * 0.11 + (S.spring ? 0.9 : 0), 2.4));
+    else st[z].w = Math.min(c, st[z].w + wn[z] * TRICKLE);
     st[z].w -= wn[z];
     if (st[z].w < 0) {
       st[z].w = 0;
-      S.th[z] = Math.min(1, S.th[z] + 0.06);
+      S.th[z] = Math.min(1, S.th[z] + 0.03);
     } else S.th[z] = Math.max(0, S.th[z] - 0.12);
   }
   // work
   S.turn = w || ((S.terms.hm_w || 0) >= 2 && S.R > 1) ? 1 : 0;
   S.needW2 = wn[2];
-  const { cut, dug, made, used } = work(S),
+  const { cut, dug, clay, made, used: ate } = work(S),
     grew = farm(S, w);
-  if (w && n.left <= 1.01) {
-    say(S, `Harvest: ${Math.round(S.crop)} food into the Lowlands.`, "good");
-    st[2].f += S.crop;
-    S.crop = 0;
-  }
   const tr = live(S, "terr").length;
   st[0].f += tr * (w ? 0.14 : S.R > 20 ? 0.09 : 0);
+  yields(S, 0, "f", tr * (w ? 0.14 : S.R > 20 ? 0.09 : 0));
   if (tr && !w) S.R = Math.max(0, S.R - tr * 0.04);
-  S.rotZ = [0, 0, 0];
+  spoil(S, w);
   S.grewZ = [tr * (w ? 0.14 : S.R > 20 ? 0.09 : 0), 0, grew];
   for (let z = 0; z < 3; z++) {
+    spend(S, z, "f", Math.min(fn[z], st[z].f));
     st[z].f -= fn[z];
-    const c = capF(S, z);
-    if (st[z].f > c) st[z].f -= (st[z].f - c) * 0.035;
-    if (w && !live(S, "gran", z).length) {
-      const gone = st[z].f * (live(S, "shed", z).length ? 0.0042 : 0.0065) * (chose(S, "smoke") ? 0.3 : 1);
-      st[z].f -= gone;
-      S.lost.grain += gone;
-      S.rotZ[z] = gone;
-    }
     if (st[z].f <= 0) {
       st[z].f = 0;
       S.hz[z] = Math.min(1, S.hz[z] + 0.06);
@@ -328,22 +337,23 @@ function daily(S) {
   S.rate = {
     cut,
     dug,
+    clay,
     grew,
     made,
-    used,
+    used: ate,
   };
   // filth. In the dry it piles up. The first rain moves it
   filth(S, clean, w, d);
   // storms
-  for (const s of S.storms) if (s.d === (S.day | 0)) flood(S, s.v);
-  if (S.flood && S.flood <= S.day) {
-    S.flood = 0;
-    S.pools = Math.min(1.4, S.pools + 0.5 + (S.lastFlood || 0) * 0.5);
-    if (S.ref) {
-      S.ref = 0;
-      say(S, "The Lowlands have gone home.");
-    }
-  }
+  for (const s of S.storms) if (s.d === (S.day | 0)) flood(S, s);
+  if (S.flood && S.flood <= S.day) ebb(S);
+  mend(S);
+  guests(S);
+  keepUp(S);
+  habits(S);
+  labor(S);
+  owing(S);
+  cavein(S);
   S.pools = Math.max(0, S.pools - (w ? 0.004 : 0.011));
   gnats(S, w);
   illness(S, care, sickn, P);
@@ -353,15 +363,16 @@ function daily(S) {
   road(S);
   traders(S);
   traffic(S);
-  upkeep(S);
+  guard(S);
   if (S.th.some((v) => v > 0.2)) S.lost.thirst++;
   thinking(S);
-  chapter(S);
-  if (!S.over) cards(S);
+  reckon(S);
+  sitting(S);
+  census(S);
 }
 
 export function tick(S, dt) {
-  if (S.over) return;
+  if (S.over || S.last0) return;
   const a = S.day | 0;
   S.day += dt;
   for (let d = a + 1; d <= (S.day | 0); d++) {
@@ -371,20 +382,11 @@ export function tick(S, dt) {
     if (d >= c.s + c.n) {
       if (S.sit) rise(S);
       endSeason(S);
-      const wasWet = c.wet;
-      if (!wasWet)
-        S.yr = {
-          y: c.y,
-          p: S.ppl.length,
-        };
       S.ci++;
-      if (wasWet && S.tribute) {
-        S.st[2].f = Math.max(0, S.st[2].f - 18);
-        say(S, "The riders came for their share.", "bad");
-      }
-      if (d >= END && !S.free) {
-        S.over = "stood";
+      // twelve years. What is agreed at this one does not run out
+      if (S.ci === LAST && !S.wasLast) {
         S.day = d;
+        openLast(S);
         break;
       }
       if (CAL[S.ci].wet) {
@@ -394,13 +396,7 @@ export function tick(S, dt) {
           S.muck[1] > 0.35 ? "Rain. By evening the river is the color of the Midlands' streets." : "Rain, at last.",
           S.muck[1] > 0.35 ? "bad" : "good",
         );
-      } else
-        say(
-          S,
-          year(S) === 11
-            ? "The rain has stopped. The old ones are looking at the marks on the rock."
-            : "The rain has stopped.",
-        );
+      } else say(S, "The rain has stopped.");
       openSit(S);
       if (S.over) break;
     }

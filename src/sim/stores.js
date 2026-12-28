@@ -15,7 +15,7 @@ export const needF = (S, z) => {
 
 export const pops = (S) => at3((z) => pop(S, z));
 
-export const needW = (S, z) => pop(S, z) * 0.037 * (belief(S, z) === 0 ? 1.15 : 1) + live(S, "wash", z).length * 0.3;
+export const needW = (S, z) => pop(S, z) * 0.037 * (belief(S, z) === 0 ? 1.15 : 1);
 
 export const days = (S, z, g) =>
   g === "f"
@@ -28,12 +28,13 @@ export const capW = (S, z) => 14 + pop(S, z) * 0.6 + live(S, "cist", z).length *
 
 export const capF = (S, z) => [12, 14, 80][z] + live(S, "shed", z).length * 30 + live(S, "gran", z).length * 90;
 
-/* what comes out of the rock when it is not raining, less what the sun takes */
+/* what the streams still bring down when it is not raining, less what the sun takes */
 export const SEEP = 0.7;
+/* and what runs past the wall whatever anybody agreed. Nobody lives well on it, but they live */
+export const TRICKLE = 0.4;
 
-/* how many it sleeps. Taking turns, a Midland cabin sleeps ten */
-export const sleeps = (S, b) =>
-  b.k === "home" && b.z === 1 && S.ideas.done.includes("shifts") ? 10 : B[b.k].beds || 0;
+/* how many it sleeps */
+export const sleeps = (S, b) => B[b.k].beds || 0;
 
 /* proper ones. A shack keeps the rain off, and nobody calls it a bed */
 export const beds = (S, z) =>
@@ -41,7 +42,12 @@ export const beds = (S, z) =>
 
 /* what the Highlands keep behind the wall whatever was agreed. The less they know, the more they keep */
 export const heldBack = (S) =>
-  S.cap * clamp(0.47 - S.aware / 190, 0.04, 0.47) * (S.custom.hl_w || S.custom.hm_w ? 0.7 : 1);
+  S.cap *
+  clamp(0.47 - S.aware / 190, 0.04, 0.47) *
+  (S.custom.hl_w || S.custom.hm_w ? 0.7 : 1) *
+  // whoever built the wall holds the water
+  (S.work && S.work.k === "wall" && S.work.p > 0.4 ? 1.35 : 1) *
+  (S.owed && S.owed.water > S.day ? 0.45 : 1);
 
 export const step = (S, k, u) => {
   const [a, b, g] = FL[k];
@@ -57,9 +63,11 @@ export const step = (S, k, u) => {
             ? pop(S, b) * 0.0062
             : g === "i"
               ? 0.05 + pop(S, b) * 0.0022
-              : g === "t"
-                ? (0.42 + pop(S, b) * (b === 1 ? 0.009 : 0.004)) * (S.st[2].t > 45 ? 1.6 : 1)
-                : 0) *
+              : g === "y"
+                ? 0.075
+                : g === "t"
+                  ? (0.42 + pop(S, b) * (b === 1 ? 0.009 : 0.004)) * (S.st[2].t > 45 ? 1.6 : 1)
+                  : 0) *
     // a load only gets there as well as the track lets it
     (g === "w" ? 1 : (S.haul[a < b ? `${a}${b}` : `${b}${a}`] ?? 1))
   );

@@ -1,6 +1,7 @@
 // Where things can go, what they cost, putting them up and pulling them down.
 import { B } from "../data/buildings.js";
-import { THE } from "../data/levels.js";
+import { G, THE } from "../data/levels.js";
+import { spend } from "./book.js";
 import {
   BRIDGE,
   DAM,
@@ -12,6 +13,7 @@ import {
   ROAD,
   ROCK,
   SANDS,
+  STREAM,
   W,
   WATER,
   at,
@@ -27,8 +29,8 @@ import {
   zone,
 } from "./land.js";
 import { pop, settleHomes } from "./people.js";
+import { chose, known } from "./schemes.js";
 import { beds, live, sleeps } from "./stores.js";
-import { chose, known } from "./troubles.js";
 import { T, say } from "./trust.js";
 import { and, cap, rnd } from "./util.js";
 import { TRADES } from "./work.js";
@@ -43,7 +45,7 @@ function gearing(S) {
   for (const b of S.b) if (b.by) b.by = 0;
   for (const w of live(S, "wheel"))
     S.b
-      .filter((b) => (B[b.k].turned || TRADES.includes(b.k)) && !b.by && Math.hypot(b.x - w.x, b.y - w.y) < REACH)
+      .filter((b) => TRADES.includes(b.k) && !b.by && Math.hypot(b.x - w.x, b.y - w.y) < REACH)
       .sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))
       .slice(0, 2)
       .forEach((b) => (b.by = w.id));
@@ -86,21 +88,13 @@ export function bad(S, k, x, y) {
     if (t === WATER || t === FALL) return "That is the river";
     if (lake(X, Y, lakeV(S.cap) + 0.03)) return "The reservoir comes up this far";
     if (t === MARSH) return "That is marsh";
+    if (t === STREAM) return "There is a stream there";
     if (t === SANDS) return "Nothing holds in that sand";
     if (t === ROCK) return "That is the desert, up top";
     if (hi(X, Y) >= 8 || (stone(X, Y) && k !== "terr" && k !== "mine")) return "That is bare rock";
   }
   if (!canWalk(x, y, S.cap)) return "There is no way to get to it";
   if (d.clay && !clay(x, y)) return "There is no clay here. It is in the red ground by the marsh";
-  if (
-    d.turned &&
-    !chose(S, "hearth") &&
-    !S.b.some(
-      (w) =>
-        w.k === "wheel" && Math.hypot(w.x - x, w.y - y) < REACH - 0.2 && S.b.filter((b) => b.by === w.id).length < 2,
-    )
-  )
-    return "No wheel near enough with any push to spare";
   for (const b of S.b)
     if (
       B[b.k].s &&
@@ -120,28 +114,19 @@ export const drowns = (S) => {
   return S.b.filter((b) => b.z === 0 && !B[b.k].no && lake(b.x, b.y, v));
 };
 
-/* brick needs clay, and clay only comes up the ramp with the timber */
-const noClay = (S, d) =>
-  (d.need === "clay" || d.need === "kiln") &&
-  (!live(S, "clay").length
-    ? "Needs a clay pit in the Lowlands first"
-    : !S.terms.lm_t && "Needs clay first. The Lowlands send it up with the timber");
+/* what it takes to put one up. A wall with a clay heart takes clay */
+export const costOf = (S, k) => {
+  const d = B[k];
+  return k === "dam" && chose(S, "core") ? { t: 12, i: 2, y: 12 } : { t: d.t || 0, i: d.i || 0, y: d.y || 0 };
+};
 
 export const cant = (S, k, z) => {
-  const d = B[k];
-  if (noClay(S, d)) return noClay(S, d);
   if (k === "dam" && S.cap >= 420) return "The water is up to the walls";
-  return !known(S, k)
-    ? "Not yet"
-    : d.turned && !chose(S, "hearth") && !S.b.some((b) => b.k === "wheel")
-      ? "Needs a water wheel first"
-      : d.need && !live(S, d.need).length
-        ? `Needs a ${B[d.need].n.toLowerCase()} first`
-        : S.st[z].t < d.t
-          ? `${cap(THE[z])} have ${S.st[z].t | 0} timber, and it takes ${d.t}`
-          : S.st[z].i < (d.i || 0)
-            ? `${cap(THE[z])} have ${S.st[z].i | 0} iron, and it takes ${d.i}`
-            : "";
+  if (!known(S, k)) return "Not yet";
+  const c = costOf(S, k);
+  for (const g of ["t", "y", "i"])
+    if (S.st[z][g] < c[g]) return `${cap(THE[z])} have ${S.st[z][g] | 0} ${G[g]}, and it takes ${c[g]}`;
+  return "";
 };
 
 /* nobody waits to be given a bed for ever. They find some boards and a gap */
@@ -184,39 +169,43 @@ export function room(S, k, z) {
   return roomIs;
 }
 
+/* one more course on the wall, and whatever it puts under water */
+export function rise60(S) {
+  const lost = drowns(S);
+  S.cap += 60;
+  S.dams++;
+  T(S, 2, -2);
+  T(S, 0, -2 - 3 * lost.length);
+  for (const b of lost) {
+    S.b.splice(S.b.indexOf(b), 1);
+    S.st[0].t += Math.floor(B[b.k].t / 2);
+  }
+  settleHomes(S);
+  say(
+    S,
+    lost.length
+      ? `The wall is higher. ${cap(and(lost.map((b) => "a " + B[b.k].n.toLowerCase())))} went under in the Highlands.`
+      : "The wall is higher. The Lowlands counted the courses.",
+    lost.length ? "bad" : "",
+    0,
+  );
+}
+
 export function build(S, k, x, y, free) {
   if (k === "wheel") x = bankAt(x, y);
   const d = B[k],
     z = lvOf(k, x, y);
   if (!free) {
     if (cant(S, k, z) || (k !== "dam" && bad(S, k, x, y))) return null;
-    S.st[z].t -= d.t;
-    S.st[z].i -= d.i || 0;
+    const c = costOf(S, k);
+    for (const g in c) {
+      S.st[z][g] -= c[g];
+      spend(S, z, g, c[g]);
+    }
   }
   if (k === "dam") {
-    const lost = drowns(S);
-    S.cap += 60;
-    S.dams++;
-    T(S, 2, -2);
-    T(S, 0, -2 - 3 * lost.length);
-    for (const b of lost) {
-      S.b.splice(S.b.indexOf(b), 1);
-      S.st[0].t += Math.floor(B[b.k].t / 2);
-    }
-    settleHomes(S);
-    say(
-      S,
-      lost.length
-        ? `The wall is higher. ${and(lost.map((b) => "a " + B[b.k].n.toLowerCase()))} went under in the Highlands.`.replace(
-            /\. a /,
-            ". A ",
-          )
-        : "The wall is higher. The Lowlands counted the courses.",
-      lost.length ? "bad" : "",
-    );
-    return {
-      k,
-    };
+    rise60(S);
+    return { k };
   }
   const b = {
     id: S.id++,
@@ -253,27 +242,6 @@ const LOSES = {
     for (let z = 0; z < 3; z++) T(S, z, S.dead.length ? -9 : 0);
     if (S.dead.length) say(S, "You had the graves dug over. Nobody has said a word to you since.", "bad");
   },
-  engine: (S, b) => {
-    const [k, v] = [
-      ["i", 2],
-      ["k", 1.5],
-      ["f", 1.25],
-    ][b.z];
-    S.m[k] /= v;
-    T(S, b.z, -7);
-  },
-  pump: (S) => {
-    S.spring = 0;
-    T(S, 2, -9);
-    T(S, 0, 3);
-  },
-  lord: (S) => {
-    S.tribute = 0;
-    S.st[2].f *= 0.6;
-    T(S, 2, -3);
-    say(S, "The riders took down their post and helped themselves on the way out.", "bad");
-  },
-  wall: (S) => T(S, 2, -3),
   gate: (S) => {
     T(S, 2, -3);
     say(S, "The gate is down. Whoever comes in now, comes in.", "bad");
@@ -286,8 +254,10 @@ export const raze = (S, id) => {
   if (!b) return false;
   const full = S.ppl.filter((p) => p.home === id).length;
   S.b.splice(S.b.indexOf(b), 1);
-  S.st[b.z].t += b.work > 0 ? B[b.k].t || 0 : Math.floor((B[b.k].t || 0) / 2);
-  if (b.work > 0) S.st[b.z].i += B[b.k].i || 0;
+  // not started yet: it all goes back on the pile. A wreck is only a wreck
+  const fresh = b.work > 0 && b.wreck == null;
+  S.st[b.z].t += fresh ? B[b.k].t || 0 : b.wreck > 0 ? 1 : Math.floor((B[b.k].t || 0) / 2);
+  if (fresh) for (const g of ["i", "y"]) S.st[b.z][g] += B[b.k][g] || 0;
   if (LOSES[b.k]) LOSES[b.k](S, b);
   settleHomes(S);
   if (full && b.k !== "shack") {

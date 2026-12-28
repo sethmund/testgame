@@ -3,9 +3,9 @@ import { CUST, FL, PAIR, cst, up } from "../data/deals.js";
 import { G, THE } from "../data/levels.js";
 import { alarms } from "./alarm.js";
 import { now, wet, year } from "./calendar.js";
-import { storms } from "./flood.js";
 import { pop } from "./people.js";
-import { beds, days, live, needF, needW, step } from "./stores.js";
+import { chose, harmed } from "./schemes.js";
+import { TRICKLE, beds, days, live, needF, needW, step } from "./stores.js";
 import { T, reg, say } from "./trust.js";
 import { at3, cap } from "./util.js";
 
@@ -21,8 +21,14 @@ export function want(S, z, g, k) {
   if (g === "t") return z === 2 ? 0 : S.st[z].t < 10 ? 1.8 : S.st[z].t < 28 ? 1.2 : 0.5;
   if (g === "m") return S.tool[z] < 0.6 || S.st[z].m < 0.5 ? 2.2 : S.st[z].m < 3 ? 1.5 : S.st[z].m < 9 ? 1 : 0.4;
   if (g === "k") return w ? 1.2 + Math.min(1.6, (S.lastFlood || 0) * 1.6) : 0;
-  if (g === "r") return w && live(S, "hall").length ? 1.4 + Math.min(1.4, (S.lastFlood || 0) * 1.4) : 0;
-  if (g === "c") return 0.9 + S.foul[2] * 2.2;
+  if (g === "r") return w && S.floods ? 1.2 + Math.min(1.8, (S.lastFlood || 0) * 1.8) + (year(S) > 5 ? 0.6 : 0) : 0;
+  if (g === "y") return S.st[z].y < 4 ? 1.5 : S.st[z].y < 12 ? 0.9 : 0.3;
+  if (g === "c")
+    return k === "ml_c"
+      ? 0.9 + S.foul[2] * 2.2 + (chose(S, "pipe") || chose(S, "night") ? 0.6 : 0)
+      : k === "lh_c" || k === "lm_c"
+        ? 0.6 + S.soil * 1.6
+        : 0.9;
   if (g === "h") return beds(S, 1) < pop(S, 1) ? 2.2 : 0.3;
   return 0;
 }
@@ -42,8 +48,9 @@ export function hurt(S, z, g) {
   if (g === "t") return S.st[2].t < 14 ? 1.5 : S.st[2].t < 40 ? 0.8 : 0.25;
   if (g === "m") return S.st[1].m < 2 ? 1.4 : S.st[1].m < 8 ? 0.7 : 0.35;
   if (g === "k") return 0.9 * (1.7 - S.aware / 90);
-  if (g === "r") return 1.7 * (1.7 - S.aware / 80);
-  if (g === "c") return 0.9 + S.muck[1] * 1.3;
+  if (g === "r") return 1.9 * (1.7 - S.aware / 80);
+  if (g === "y") return S.st[2].y < 4 ? 1.2 : S.st[2].y < 14 ? 0.6 : 0.3;
+  if (g === "c") return z === 1 ? 0.9 + S.muck[1] * 1.3 + (chose(S, "night") ? 0.5 : 0) : 1.1;
   if (g === "h") return beds(S, 2) - pop(S, 2) > 3 ? 0.5 : 1.8;
   return 1;
 }
@@ -53,9 +60,10 @@ export const legal = (S, k) => {
   return (
     !(f[4] === "d" && wet(S)) &&
     !(f[4] === "w" && !wet(S)) &&
-    !(f[2] === "r" && !live(S, "hall").length) &&
-    !(k === "ml_c" && S.custom.dump) &&
-    !(S.stair && k === "hl_r")
+    !(f[2] === "r" && !S.floods) &&
+    !((k === "lh_c" || k === "lm_c") && !chose(S, "fresh")) &&
+    !((k === "hl_c" || k === "hm_c") && !chose(S, "watch")) &&
+    !(k === "ml_c" && S.custom.dump)
   );
 };
 
@@ -84,6 +92,8 @@ export function view(S, z, o, t) {
     }
   }
   v += get - give;
+  // they are living with something the other side is doing. They would like it stopped, or they would like something for it
+  if (harmed(S, z, o, t)) v -= 0.4;
   return {
     v,
     ok: v >= -0.05 && !(give > 0 && get === 0 && v < 0.6),
@@ -221,9 +231,9 @@ export function dry(S, z, g, t) {
     else if (a === z) inn -= step(S, k, t[k]);
   }
   if (g === "f") {
-    if (z === 2) inn += wt ? 0 : 0.3 * Math.min(live(S, "field").length, pop(S, 2) / 6);
+    if (z === 2) inn += S.rate ? S.rate.grew : 0.9;
     if (z === 0) inn += live(S, "terr").length * (wt ? 0.09 : 0.05);
-  } else if (z === 2) inn += Math.min(2.4, live(S, "well").length * 0.11 + (S.spring ? 0.9 : 0));
+  } else inn += needW(S, z) * TRICKLE;
   const need = (g === "f" ? needF(S, z) : needW(S, z)) - inn;
   if (need <= 0.01) return null;
   const d = S.st[z][g] / need;
@@ -252,7 +262,8 @@ export function recall(S) {
 export function goOn(S) {
   S.free = 1;
   S.over = null;
-  storms(S);
+  S.last0 = null;
+  S.wasLast = 1;
   openSit(S);
 }
 

@@ -2,8 +2,8 @@
 import { now, wet } from "../sim/calendar.js";
 import { pop } from "../sim/people.js";
 import { come } from "../sim/road.js";
+import { known } from "../sim/schemes.js";
 import { beds } from "../sim/stores.js";
-import { known } from "../sim/troubles.js";
 
 export const many = (n) =>
   [
@@ -30,7 +30,7 @@ export const many = (n) =>
 
 /* the walk down the canyon before anything starts: who lives where, and what you are for */
 export const WALK = [
-  [0, "Highlands", "They have the water and the iron. They have not come down those steps in years."],
+  [0, "Highlands", "They have the water and the ore. They have not come down those steps in years."],
   [1, "Midlands", "They make and mend everything. They live on what the other two send them."],
   [2, "Lowlands", "They grow the food and cut the timber. They drink what the others leave in the river."],
   [1, "And you", "Nobody goes between them any more. They have asked you to."],
@@ -97,7 +97,7 @@ const BEATS = [
     go: ["build", 1, "Give them somewhere", "pit"],
   },
   {
-    // they say it themselves: see thinking in sim/troubles.js
+    // they say it themselves: see thinking in sim/schemes.js
     id: "idea",
     when: (S) => S.day > 46,
     opens: ["ideas"],
@@ -110,7 +110,7 @@ const BEATS = [
     say: (S) =>
       `It stops raining in ${Math.max(1, Math.ceil(now(S).left))} days. What is behind the wall by then is all there is.`,
     opens: ["levels", "people"],
-    go: ["goal", 0, "See what is coming"],
+    go: ["lv0", 0, "See what they have"],
   },
   {
     id: "gate",
@@ -132,7 +132,7 @@ export const knows = (S, k) =>
   (!S.open ||
     S.ci > 0 ||
     !!(S.know && S.know.includes(k)) ||
-    !["home", "shed", "mine", "pit", "smelt", "forge", "works", "field"].includes(k));
+    !["home", "shed", "mine", "pit", "smelt", "forge", "works", "field", "clay"].includes(k));
 
 /* the first tables are small. Whatever is not on them carries on the way it always has */
 export const onTable = (S, a, b) => !S.open || (S.ci === 1 ? a === 0 && b === 2 : S.ci === 2 ? a === 0 : true);
@@ -140,7 +140,7 @@ export const onTable = (S, a, b) => !S.open || (S.ci === 1 ? a === 0 && b === 2 
 export const inPlay = (S, k, g) => {
   if (!S.open || S.ci > 3) return true;
   if (S.ci === 1) return k === "hl_w" || k === "lh_f";
-  return "fwitmo".includes(g) || (S.ci === 3 && g === "c");
+  return "fwitmoyr".includes(g) || (S.ci === 3 && g === "c");
 };
 
 export function beat(S) {

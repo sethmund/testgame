@@ -6,7 +6,7 @@ import { bankAt, room } from "../sim/building.js";
 import { wet } from "../sim/calendar.js";
 import { DAM, FALLS, H, ROCK, W, WATER, alpine, at, fast, lake, lakeV, riv } from "../sim/land.js";
 import { STEPS } from "../sim/paths.js";
-import { chose } from "../sim/troubles.js";
+import { chose } from "../sim/schemes.js";
 import { clamp } from "../sim/util.js";
 import { hud } from "./hud.js";
 import { $, cv, ui } from "./state.js";

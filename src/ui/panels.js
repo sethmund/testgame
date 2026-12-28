@@ -3,37 +3,33 @@ import { asks } from "../data/asks.js";
 import { B } from "../data/buildings.js";
 import { AMT, CUST, FL, PAIR } from "../data/deals.js";
 import { brief, factsOf } from "../data/facts.js";
-import { REQ } from "../data/forks.js";
-import { GOALS } from "../data/goals.js";
-import { NM, THE } from "../data/levels.js";
+import { HARD } from "../data/hard.js";
+import { G, NM, THE } from "../data/levels.js";
 import { isOpen, knows, many } from "../data/opening.js";
-import { BEL, SK } from "../data/sicknesses.js";
-import { TROUBLES, WAYS } from "../data/troubles.js";
+import { SCHEMES, WAYS } from "../data/schemes.js";
+import { BEL, HABITS, SK } from "../data/sicknesses.js";
 import { artOf, portrait, url } from "../draw/looks.js";
 import { cant, drowns } from "../sim/building.js";
 import { now, wet } from "../sim/calendar.js";
-import { DO, can } from "../sim/choices.js";
-import { runs, silt } from "../sim/land.js";
+import { DO } from "../sim/choices.js";
+import { TAKES } from "../sim/hard.js";
+import { lie, runs, silt } from "../sim/land.js";
 import { grown, pop, ppl } from "../sim/people.js";
 import { pull } from "../sim/road.js";
+import { cantDo, openT, priceOf, readyBy } from "../sim/schemes.js";
 import { beds, heldBack, live, sleeps, spare } from "../sim/stores.js";
 import { legal, pk } from "../sim/table.js";
-import { cantDo, openT, readyBy } from "../sim/troubles.js";
 import { belief } from "../sim/trust.js";
 import { and, cap } from "../sim/util.js";
 import { driven } from "../sim/work.js";
-import { goalDays } from "./hud.js";
 import { ui } from "./state.js";
 import { bookH, chainH, factL, today } from "./watch.js";
-import { D2, awSay, cnt, price, rg, tags, tcol, tword } from "./words.js";
+import { D2, awSay, cnt, price, rg, tcol, tword } from "./words.js";
 
 /* what pulling it down would mean, once they have tapped it the first time */
 const RIP = {
   gate: "There would be nobody to turn anyone away, or to look at them first.",
   graves: "People are in there. Nobody would forgive it quickly.",
-  engine: "It will not go back together.",
-  pump: "The Lowlands would be asking for water again.",
-  lord: "The riders will not leave empty-handed.",
   wheel: "Whatever it turns will stop.",
 };
 const ripB = (b, l) => {
@@ -75,10 +71,10 @@ export function buildH() {
     pic = (k) => `<img alt="" src="${url(artOf({ k, id: 1, z }))}">`,
     card = ({ k, why }) => {
       const no = cant(S, k, z);
-      return `<button data-put="${k}" class="want ${no ? "no" : ""}">${pic(k)}<span><b>${B[k].n}</b><span>${why}</span>${k === "dam" ? sinks() : ""}<em>${brief(S, k, z)}</em><small>${/first|walls/.test(no) ? no : price(k)}${no && !/first|walls/.test(no) ? ". Tap to see what is missing" : ""}</small></span></button>`;
+      return `<button data-put="${k}" class="want ${no ? "no" : ""}">${pic(k)}<span><b>${B[k].n}</b><span>${why}</span>${k === "dam" ? sinks() : ""}<em>${brief(S, k, z)}</em><small>${/walls/.test(no) ? no : price(k)}${no && !/walls/.test(no) ? ". Tap to see what is missing" : ""}</small></span></button>`;
     },
     open = ui.more || !want.length;
-  return `<div class="tabs t3" ${isOpen(S, "levels") ? "" : "hidden"}>${NM.map((n, q) => `<button data-tab="${q}" aria-pressed="${z === q}">${n}</button>`).join("")}</div><p class="yard">They have <b>${s.t | 0}</b> timber and <b>${s.i | 0}</b> good iron${wood(S, z)}</p>${want.length ? `<div class="picks">${want.map(card).join("")}</div>` : ""}${
+  return `<div class="tabs t3" ${isOpen(S, "levels") ? "" : "hidden"}>${NM.map((n, q) => `<button data-tab="${q}" aria-pressed="${z === q}">${n}</button>`).join("")}</div><p class="yard">They have <b>${s.t | 0}</b> timber, <b>${s.y | 0}</b> clay and <b>${s.i | 0}</b> iron${wood(S, z)}</p>${want.length ? `<div class="picks">${want.map(card).join("")}</div>` : ""}${
     !rest.length
       ? ""
       : open
@@ -118,7 +114,7 @@ export function workH() {
   // at first there is only the one job anybody is talking about
   if (!isOpen(ui.S, "levels"))
     return `<h2>Whose job is it?</h2>${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("clean", "Clearing the streets", "every level")}`;
-  return `<h2>Who does what</h2>${row("care", "With the sick", ill ? `${ill} ill now` : "nobody ill")}${row("clean", "Clearing the streets", "every level")}${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("wood", "Lowland hands", "in the woods, not the fields", ["few", "some", "most"])}<h3>Just do it</h3><div class="picks">${Object.entries(
+  return `<h2>Who does what</h2>${row("care", "With the sick", ill ? `${ill} ill now` : "nobody ill")}${row("clean", "Clearing the streets", "every level")}${row("night", "Emptying the pits", ["nobody has to", "whoever came last", "Highlands too"][ui.S.jobs.night], ["no one", "new\u00adcomers", "all, in turn"])}${row("wood", "Lowland hands", "in the woods, not the fields", ["few", "some", "most"])}${habitsH()}<h3>Just do it</h3><div class="picks">${Object.entries(
     DO,
   )
     .map(
@@ -146,7 +142,7 @@ export function dealsH() {
               )
               .join("")
               .replace(
-                /(Keep the reservoir low for the flood|Open the high hall when it floods|Keep their waste out of the river|Take in families they have no beds for) to the \w+/g,
+                /(Keep the reservoir low for the flood|Open their homes when it floods|Keep their waste out of the river|Keep the steps open, sick or not|Keep the pits off the food|Take in families they have no beds for) to the \w+/g,
                 "$1",
               )
           : `<p class="dim">Nothing agreed.</p>`
@@ -157,24 +153,9 @@ export function dealsH() {
   )}<button data-act="rush" style="width:100%;margin:4px 0">Ask a neighbor for help now</button><button data-act="recall" style="width:100%;margin:4px 0" ${ui.S.recalled === ui.S.ci ? "disabled" : ""}>${ui.S.recalled === ui.S.ci ? "You already called them back this season" : "Call them back to the table"}</button><p class="dim" style="font-size:14px">Once a season. It costs you a little trust, unless somebody is about to run out of food or water.</p><h3>What the Highlands believe</h3><p>${awSay()}</p><div class="res"><i style="width:${Math.round(ui.S.aware)}%;background:var(--f0)"></i></div><p class="dim">The less they know, the less they give, and the sooner they shut the sluice. Right now they would shut it with ${heldBack(ui.S) | 0} still behind it. It fades every season. Marriages, shared tables, visits and floods bring it back.</p>${cu.length ? `<h3>Customs</h3><p class="dim">Kept three years. They hold even when a level walks out.</p>${cu.map((k) => `<p>${k === "dump" ? "The river takes the Midlands' waste." : (CUST[k] || FL[k][3] + ", every year.").split(". ")[0].replace(/\.?$/, ".")}</p>`).join("")}` : `<p class="dim">Any deal kept for three years becomes custom, and holds even when they are not speaking.</p>`}<p class="dim">They sit down again when the ${wet(ui.S) ? "rain stops" : "rain comes"}, in ${Math.ceil(now(ui.S).left)} days.</p>`;
 }
 
-export function forkH() {
-  const R = ui.S.req;
-  if (!R) return `<p>They have gone.</p>`;
-  const q = REQ[R.k],
-    p = ui.S.ppl.find((p) => p.id === R.id);
-  return `<h1 style="font-size:25px">${q.big}</h1>${p ? `<div class="asker"><img alt="" src="${portrait(p)}"><div><b class="f${p.z}">${p.n}</b>, ${NM[p.z]}<p>“${q.q}”</p></div></div>` : `<p>${q.q}</p>`}<div class="picks">${q.o
-    .map((o, i) => {
-      const ok = can(ui.S, o);
-      return `<button data-ans="${i}" ${ok ? "" : "disabled"}><b>${o[0]}</b><span class="dim">${ok ? o[1] : "They do not have enough for that."}</span>${tags(o[2].t)}</button>`;
-    })
-    .join(
-      "",
-    )}</div><p class="dim" style="margin:9px 0 0;font-size:14px">This comes once. You can close it and think for ${Math.max(1, Math.ceil(R.t + 45 - ui.S.day))} days.</p>`;
-}
-
 export function roadH() {
   const p = pull(ui.S),
-    need = 60 + ui.S.ppl.length * 3.4,
+    need = (90 + ui.S.ppl.length * 3.2) / 1.7,
     d = p.rate > 0 ? Math.ceil((100 - ui.S.draw) / ((p.rate * 100) / need)) : 0,
     pt = ui.S.party,
     ok = !pt && ui.S.st[2].f >= 8;
@@ -189,19 +170,35 @@ export function roadH() {
     )}${!ui.S.b.some((b) => b.k === "fire") ? `<p class="dim" style="margin-top:8px">A signal fire in the Lowlands would be seen for thirty miles.</p>` : ""}<h3>Send three over the rim</h3><p class="dim">${pt ? `${and(ui.S.ppl.filter((q) => pt.ids.includes(q.id)).map((q) => q.n))} went looking for ${pt.k === "scrap" ? "iron" : "people"}. Back in about ${Math.max(1, Math.ceil(pt.t - ui.S.day))} days.` : "Eighteen days away, 6 food from the Lowlands. About one trip in nine, somebody does not come back."}</p>${pt ? "" : `<div class="deal"><button data-party="people" ${ok ? "" : "disabled"}>To find people</button><button data-party="scrap" ${ok ? "" : "disabled"}>To find iron</button></div>`}`;
 }
 
-export const ticks = (Q) =>
-  Q.g(ui.S)
-    .map(
-      ([t, ok, d]) =>
-        `<div class="tick ${ok ? "ok" : ""}"><i>${ok ? "✓" : ""}</i><div><b>${t}</b><small>${d}</small></div></div>`,
-    )
-    .join("");
+/* what people have started doing because somebody swears by it. It costs a little, all the time */
+const habitsH = () => {
+  const S = ui.S,
+    l = S.sk.filter((d) => HABITS[d.k] && (d.had > 2 || S.habit[d.k]));
+  if (!l.length) return "";
+  return `<h3>What people swear by</h3>${l
+    .map((d) => {
+      const h = HABITS[d.k],
+        on = !!S.habit[d.k],
+        n = (h.v * S.ppl.length).toFixed(1).replace(".0", "");
+      return `<div class="job h2"><div>${h.n}<small>${h.d} ${n} ${G[h.g]} every ten days, from everyone.${on && (S.kept0[d.k] || 0) < 0.6 ? ` <span class="lo">There is not enough ${G[h.g]} to go round.</span>` : ""}</small></div><button data-habit="${d.k}" aria-pressed="${on}">${on ? "yes" : "no"}</button></div>`;
+    })
+    .join("")}`;
+};
 
-export function goalH() {
-  const Q = GOALS[ui.S.ch];
-  return Q
-    ? `<h2>${Q.n}</h2><p>${Q.why}</p>${ticks(Q)}<p class="dim" style="margin-top:9px">${goalDays(Q)} days. Do it and every level thinks better of you, and the crew works faster. Miss it and they all think worse.</p>`
-    : "";
+/* the great work, while it is going on */
+export function workpH() {
+  const W = ui.S.work,
+    p = HARD.work.plans[W.k];
+  return `<h2>${p.n}</h2><p>${p.d}</p><div class="res"><i style="width:${Math.round(W.p * 100)}%;background:var(--gold)"></i></div><p class="dim">${Math.round(W.p * 100)}% done. It is worth something before it is finished, but not all of it.</p>${Object.entries(
+    TAKES[W.k],
+  )
+    .map(
+      ([g, n]) =>
+        `<div class="rl"><span>${cap(G[g])}</span><b class="${W.got[g] < n * W.p * 0.98 ? "lo" : ""}">${W.got[g] | 0} of ${n}</b></div>`,
+    )
+    .join(
+      "",
+    )}<p class="dim" style="margin-top:8px">It takes from whoever has the most, and an eighth of everybody's day.</p>`;
 }
 
 const facesOf = (l) =>
@@ -215,11 +212,11 @@ export function levelH(z) {
     m = ui.S.muck[z],
     q = belief(ui.S, z),
     oth = [0, 1, 2].filter((x) => x !== z);
-  return `<h2>${cap(THE[z])}</h2><p>They ${tword(ui.S.tr[z])}. ${z === 0 ? awSay() : ""}</p><div class="facts"><div><b>${l.length}</b>people, ${bd} beds</div><div><b style="color:${D2(z, "f") < 10 ? "var(--bad)" : "inherit"}">${D2(z, "f")}</b>days of food</div><div><b style="color:${D2(z, "w") < 8 ? "var(--bad)" : "inherit"}">${D2(z, "w")}</b>days of water</div><div><b>${s.t | 0}</b>timber</div><div><b>${s.i | 0}</b>iron</div><div><b style="color:${ui.S.tool[z] < 0.8 ? "var(--bad)" : "inherit"}">${s.m | 0}</b>tools</div>${z ? "" : `<div><b>${s.o | 0}</b>ore</div>`}<div><b>${ill}</b>in bed</div></div>${ui.S.tool[z] < 0.75 ? `<p>Their tools are ${ui.S.tool[z] > 0.5 ? "wearing out" : "mostly handles"}.</p>` : ""}${ui.S.hz[z] > 0.15 ? `<p style="color:var(--bad)">They are going hungry.</p>` : ""}${ui.S.th[z] > 0.15 ? `<p style="color:var(--bad)">There is nothing to drink.</p>` : ""}<p>${m > 0.6 ? "You can smell it from the bridge." : m > 0.35 ? "Muck in the street, and flies on it." : m > 0.15 ? "A bit of a mess outside." : "Clean enough."}${z === 2 ? (ui.S.foul[2] > 0.5 ? " The river is foul." : ui.S.foul[2] > 0.22 ? " The river is cloudy." : " The river runs clear.") : ""}${z === 2 && ui.S.pools > 0.3 ? " The flood left pools standing, and gnats on them." : ""}</p><p><b>Mostly ${BEL[q][2]}.</b> ${BEL[q][1]}</p>${z === 1 ? chainH() : ""}${bookH(z)}<button data-act="rush" class="slim">Ask a neighbor for help now</button><p class="dim">${oth.map((o) => `They ${rg(ui.S.reg[z][o])} ${THE[o]}.`).join(" ")}</p>${facesOf(l)}`;
+  return `<h2>${cap(THE[z])}</h2><p>They ${tword(ui.S.tr[z])}. ${z === 0 ? awSay() : ""}</p><div class="facts"><div><b>${l.length}</b>people, ${bd} beds</div><div><b style="color:${D2(z, "f") < 10 ? "var(--bad)" : "inherit"}">${D2(z, "f")}</b>days of food</div><div><b style="color:${D2(z, "w") < 8 ? "var(--bad)" : "inherit"}">${D2(z, "w")}</b>days of water</div><div><b>${s.t | 0}</b>timber</div><div><b>${s.y | 0}</b>clay</div><div><b>${s.i | 0}</b>iron</div><div><b style="color:${ui.S.tool[z] < 0.8 ? "var(--bad)" : "inherit"}">${s.m | 0}</b>tools</div>${z ? "" : `<div><b>${s.o | 0}</b>ore</div>`}<div><b>${ill}</b>in bed</div></div>${ui.S.tool[z] < 0.75 ? `<p>Their tools are ${ui.S.tool[z] > 0.5 ? "wearing out" : "mostly handles"}.</p>` : ""}${ui.S.hz[z] > 0.15 ? `<p style="color:var(--bad)">They are going hungry.</p>` : ""}${ui.S.th[z] > 0.15 ? `<p style="color:var(--bad)">There is nothing to drink.</p>` : ""}<p>${m > 0.6 ? "You can smell it from the bridge." : m > 0.35 ? "Muck in the street, and flies on it." : m > 0.15 ? "A bit of a mess outside." : "Clean enough."}${z === 2 ? (ui.S.foul[2] > 0.5 ? " The river is foul." : ui.S.foul[2] > 0.22 ? " The river is cloudy." : " The river runs clear.") : ""}${z === 2 && ui.S.pools > 0.3 ? " The flood left pools standing, and gnats on them." : ""}</p><p><b>Mostly ${BEL[q][2]}.</b> ${BEL[q][1]}</p>${z === 1 ? chainH() : ""}${bookH(z)}<button data-act="rush" class="slim">Ask a neighbor for help now</button><p class="dim">${oth.map((o) => `They ${rg(ui.S.reg[z][o])} ${THE[o]}.`).join(" ")}</p>${facesOf(l)}`;
 }
 
 export function peopleH() {
-  return `<h2>${ui.S.ppl.length} people</h2><p class="dim">${ui.S.born} born here, ${ui.S.came} came up the road, ${ui.S.dead.length} buried.</p><button data-act="story" class="slim">Read the story so far</button>${NM.map((n, z) => `<div class="fam"><header><b class="f${z}">${n}</b><span class="bar"><i style="width:${ui.S.tr[z]}%;background:${tcol(ui.S.tr[z])}"></i></span></header>${facesOf(ppl(ui.S, z).sort((a, b) => b.age - a.age))}</div>`).join("")}`;
+  return `<h2>${ui.S.ppl.length} people</h2><p class="dim">${ui.S.born} born here, ${ui.S.came} came up the road, ${ui.S.dead.length} buried.</p><div class="deal three"><button data-act="census">Census</button><button data-act="stores">Stores</button><button data-act="story">Story so far</button></div>${NM.map((n, z) => `<div class="fam"><header><b class="f${z}">${n}</b><span class="bar"><i style="width:${ui.S.tr[z]}%;background:${tcol(ui.S.tr[z])}"></i></span></header>${facesOf(ppl(ui.S, z).sort((a, b) => b.age - a.age))}</div>`).join("")}`;
 }
 
 export function whoH(id) {
@@ -255,16 +252,18 @@ export function bH(id) {
   // the gate is where you ask about the road
   if (b.k === "gate" && isOpen(ui.S, "road")) return (ui.S.waiting ? gateH() : roadH()) + ripB(b, l);
   let t = bd.d;
-  if (b.work > 0) t = "Being built.";
+  if (b.wreck > 0) t = `In pieces. It wants ${Math.ceil(b.wreck)} more timber before anybody can start on it.`;
+  else if (b.work > 0) t = b.wreck === 0 ? "Being put back together." : "Being built.";
   else if (bd.beds)
     t = `${l.length} of ${sleeps(ui.S, b)} beds taken.${b.busy > 0.45 ? " Everyone walks past this door." : ""}${l.some((p) => p.ill && p.ill.up) ? " Somebody is in bed, and it is not morning." : ""}`;
   else if (b.k === "wheel" && !ui.S.turn) t = "It has stopped. There is not enough water coming down.";
   else if (b.k === "field") {
-    t = wet(ui.S)
-      ? `${Math.round(ui.S.crop)} food standing in the fields. It comes in when the rain stops, unless the river takes it.`
-      : ui.S.irr > 0.4
-        ? "Watered, and still giving a little."
-        : "Dust. It needs more water than they were given.";
+    t =
+      b.c > 0.5
+        ? `${Math.round(b.c)} food standing in it. A little comes in every day.`
+        : "Nothing much standing in it.";
+    if (ui.S.under > ui.S.day && lie(b.x, b.y) < ui.S.lastFlood) t = "Under water. Whatever was in it is gone.";
+    else if (!wet(ui.S)) t += ui.S.irr > 0.4 ? " It is getting water." : " It needs more water than they were given.";
     const pd = Math.min(99, ...live(ui.S, "pit").map((p) => Math.hypot(p.x - b.x, p.y - b.y)));
     t += pd < 5.5 ? "" : pd > 60 ? " There is no pit anywhere." : " The nearest pit is back by the houses.";
   } else if (b.k === "pit") {
@@ -284,11 +283,9 @@ export function bH(id) {
     t += ui.S.jobs.night ? "" : " Emptying it is nobody's job.";
   } else if (b.k === "graves") t = ui.S.dead.length ? `${cap(cnt(ui.S.dead.length))} so far.` : "Nobody yet.";
   else if (b.k === "gate" && ui.S.waiting) t = "There are people waiting.";
-  if (["smelt", "works", "forge", "saw"].includes(b.k) && !(b.work > 0))
+  if (["smelt", "works", "forge"].includes(b.k) && !(b.work > 0))
     t += driven(ui.S, b)
-      ? b.by
-        ? " The wheel is turning it."
-        : " The kiln keeps it hot."
+      ? " The wheel is turning it."
       : b.by
         ? " The wheel has stopped. There is not enough water coming down."
         : " Everything is done by hand.";
@@ -297,7 +294,18 @@ export function bH(id) {
     t += l.length ? ` It ${ui.S.turn ? "turns" : "would turn"} ${and(l)}.` : " Nothing is near enough for it to turn.";
   }
   if (b.k === "field" && silt(b.x, b.y))
-    t += " Black mud. It grows twice what a dry field does. The gnats like it too.";
+    t += ui.S.salted
+      ? " It was black mud, before the slag."
+      : " Black mud. It grows twice what a dry field does. The gnats like it too.";
+  if (b.z === 2 && !bd.no && b.k !== "clay") {
+    const h = lie(b.x, b.y);
+    t +=
+      h < 0.25
+        ? " Any flood at all reaches here."
+        : h < 0.55
+          ? " A deep flood reaches here."
+          : " Only the worst flood there is would reach here.";
+  }
   if (b.near && !(b.work > 0))
     t +=
       b.near < 0.6
@@ -344,57 +352,62 @@ export const wks = (d) => (d < 12 ? `${Math.max(1, Math.ceil(d))} days` : `${Mat
 /* "five weeks" says more than "34 days" */
 const wk = (d) => (d < 12 ? `${Math.max(1, Math.ceil(d))} days` : `${many(Math.round(d / 7)).toLowerCase()} weeks`);
 
-const ON = () => {
-  const o = ui.S.ideas.on,
+const ON = (z) => {
+  const o = ui.S.sch.on[z],
     w = WAYS[o.k];
-  return `<div class="tr1 busy"><b>${w.n}</b><div class="res"><i style="width:${Math.round((1 - Math.max(0, o.left) / o.all) * 100)}%;background:var(--gold)"></i></div><span class="dim">About ${wk(o.left)} left. The ${NM[w.z]} are short of hands until it is done.</span></div>`;
+  return `<div class="tr1 busy z${z}"><b>${w.n}</b><div class="res"><i style="width:${Math.round((1 - Math.max(0, o.left) / o.all) * 100)}%;background:var(--gold)"></i></div><span class="dim">About ${wk(o.left)} left. They are a little short of hands until it is done.</span></div>`;
 };
 
-/* everything that is wrong, and the one thing being done about it */
+/* three levels, three crews, and what each of them would like to be getting on with */
 export function ideasH() {
   const S = ui.S,
-    l = openT(S),
-    did = Object.keys(S.ideas.who);
-  return `<h2>Troubles</h2>${S.ideas.on ? ON() : `<p class="dim">${l.length ? "The crew has nothing on. It can only take one of these at a time." : "Nothing anybody has brought to you."}</p>`}${l
-    .map((id) => {
-      const t = TROUBLES[id];
-      return `<button class="tr1 z${t.z}" data-trouble="${id}"><b class="f${t.z}">${t.n}</b><span>${t.cost(S)}</span></button>`;
-    })
-    .join("")}${
-    did.length
-      ? `<h3>What you settled</h3>${did
-          .reverse()
-          .map((id) => {
-            const w = S.ideas.who[id];
-            return `<div class="rl"><span><b>${WAYS[w.k].n}</b><br><span class="dim">Not: ${TROUBLES[id].ways
-              .filter((q) => q.k !== w.k)
-              .map((q) => q.n.toLowerCase())
-              .join(", or ")}</span></span><span class="dim" style="white-space:nowrap">Year ${w.y}</span></div>`;
-          })
-          .join("")}`
-      : ""
-  }`;
+    l = openT(S);
+  return `<h2>Schemes</h2><p class="dim">Each level has its own crew. One thing at a time.</p>${NM.map((n, z) => {
+    const mine = l.filter((id) => SCHEMES[id].z === z),
+      did = Object.keys(S.sch.way).filter((id) => SCHEMES[id].z === z),
+      on = S.sch.on[z];
+    return `<h3 class="f${z}">${n}</h3>${on ? ON(z) : ""}${mine
+      .map(
+        (id) =>
+          `<button class="tr1 z${z}" data-trouble="${id}"><b>${SCHEMES[id].n}</b><span>${SCHEMES[id].cost(S)}</span></button>`,
+      )
+      .join("")}${did
+      .map((id) => {
+        const w = WAYS[S.sch.way[id]];
+        return `<div class="rl"><span><b>${w.n}</b><br><span class="dim">Since year ${S.sch.when[id]}</span></span>${w.quick && !(on && WAYS[on.k].id === id) ? `<button class="mini" data-trouble="${id}">Change it</button>` : ""}</div>`;
+      })
+      .join("")}${!on && !mine.length && !did.length ? `<p class="dim">Nothing they have brought to you.</p>` : ""}`;
+  }).join("")}`;
 }
 
-/* one trouble, and the people who disagree about it */
+const costLine = (c) =>
+  ["t", "y", "i"]
+    .filter((g) => c[g])
+    .map((g) => `${c[g]} ${G[g]}`)
+    .join(", ") || "Nothing";
+
+/* one thing to be done, and the two people who disagree about how */
 export function troubleH(id) {
   const S = ui.S,
-    t = TROUBLES[id];
-  return `<h2>${t.n}</h2><p class="dim">${t.q}</p><p class="cost">${t.cost(S)}</p>${t.ways
+    t = SCHEMES[id],
+    was = S.sch.way[id];
+  return `<h2>${t.n}</h2><p class="dim">${was ? `They did it the quick way. The slow way is still there. It costs half as much again, now.` : t.q}</p><p class="cost">${t.cost(S)}</p>${t.ways
+    .filter((w) => w.k !== was)
     .map((w, i) => {
       const l = ppl(S, w.by).filter(grown),
         p = l.length ? l[(i * 5 + id.length) % l.length] : null,
         on = ui.way === w.k,
         no = cantDo(S, w.k),
-        by = readyBy(S, w.d);
-      return `<div class="way ${on ? "on" : ""}" data-way="${w.k}" role="button" tabindex="0">${p ? `<img alt="" src="${portrait(p)}">` : ""}<div><b>${w.n}</b><small><span class="f${w.by}">${p ? p.n + ", " : ""}${NM[w.by]}.</span> “${w.say}”</small></div><ul>${w.get.map((x) => `<li class="up">${x}</li>`).join("")}${w.pay.map((x) => `<li class="dn">${x}</li>`).join("")}</ul>${on ? `<p class="dim">${w.t} timber${w.i ? ` and ${w.i} iron` : ""} from the ${NM[w.z]}, and ${wk(w.d)}. ${by ? `Ready ${by.charAt(0).toLowerCase() + by.slice(1)}.` : ""}</p><button class="go" data-settle="${w.k}" ${no ? "disabled" : ""}>${no || `Do this. ${t.ways.length > 2 ? "The other ways are" : "The other way is"} gone`}</button>` : ""}</div>`;
+        by = readyBy(S, w.d),
+        hurts = (w.harms || []).map((z) => `<span class="f${z}">${NM[z]}</span>`);
+      return `<div class="way ${on ? "on" : ""}" data-way="${w.k}" role="button" tabindex="0">${p ? `<img alt="" src="${portrait(p)}">` : ""}<div><b>${w.n}</b><i class="chip ${WAYS[w.k].quick ? "b" : "g"}">${WAYS[w.k].quick ? "quick, does harm" : "slow, does no harm"}</i><small><span class="f${w.by}">${p ? p.n + ", " : ""}${NM[w.by]}.</span> “${w.say}”</small></div><ul>${w.get.map((x) => `<li class="up">${x}</li>`).join("")}${w.pay.map((x) => `<li class="dn">${x}</li>`).join("")}</ul>${hurts.length ? `<p class="tight">Lands on the ${hurts.join(" and the ")}. They can ask for it to stop, or for something to make up for it.</p>` : ""}<p class="dim tight">${costLine(priceOf(S, w.k))} from the ${NM[t.z]}, and ${wk(w.d)}.${on && by ? ` Ready ${by.charAt(0).toLowerCase() + by.slice(1)}.` : ""}</p>${on ? `<button class="go" data-settle="${w.k}" ${no ? "disabled" : ""}>${no || "Do this"}</button>` : ""}</div>`;
     })
     .join("")}`;
 }
 
 /* the first anybody tells you of it */
 export const pitchH = (id) => {
-  const t = TROUBLES[id];
+  const t = SCHEMES[id];
   return `<div class="box pitch"><p class="tag"><b class="f${t.z}">${NM[t.z]}</b></p><h2>${t.n}</h2><p>${t.q}</p><p class="cost">${t.cost(ui.S)}</p><div class="deal"><button data-act="later" style="background:var(--deep);color:var(--ink)">Later</button><button class="go" data-trouble="${id}">Hear them out</button></div></div>`;
 };
 

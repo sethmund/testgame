@@ -1,12 +1,15 @@
-// Every sickness, and the three things people believe about it.
+// Every sickness, what people do to keep the mild ones off, and the three things they believe about all of it.
+
+// hard: it comes for everybody, and only one thing stops it. That is in data/hard.js. The rest mostly cost work.
 
 export const SK = {
   glass: {
     n: "Glasswater",
     s: "w",
-    inf: 1,
-    cfr: 0.24,
+    hard: 1,
+    cfr: 0.44,
     days: 7,
+    lag: 2,
     sign: "drank and drank, and went tight as a drum",
     how: "A dry season's filth, washed into the water by the first rain.",
     bel: 2,
@@ -14,8 +17,7 @@ export const SK = {
   quick: {
     n: "Quickhand",
     s: "w",
-    inf: 1,
-    cfr: 0.13,
+    cfr: 0.016,
     days: 6,
     weak: 1,
     sign: "was up all night, then too weak to stand",
@@ -25,9 +27,9 @@ export const SK = {
   rye: {
     n: "Crow Rye",
     s: "w",
-    inf: 1,
-    cfr: 0.16,
+    cfr: 0.014,
     days: 8,
+    weak: 1,
     sign: "said the walls were breathing",
     how: "It was the grain, gone damp in the rains.",
     bel: 1,
@@ -35,9 +37,10 @@ export const SK = {
   kneel: {
     n: "The Kneeling",
     s: "w",
-    inf: 1,
-    cfr: 0.32,
-    days: 7,
+    hard: 1,
+    cfr: 0.46,
+    days: 8,
+    lag: 3,
     sign: "had a black sore that did not hurt",
     how: "The flood dug up old cattle ground.",
     bel: 0,
@@ -45,9 +48,9 @@ export const SK = {
   bell: {
     n: "Bellringer",
     s: "w",
-    inf: 1,
-    cfr: 0.09,
+    cfr: 0.02,
     days: 7,
+    weak: 1,
     air: 1,
     sign: "took to bed the same day as the neighbors",
     how: "Everyone shut in from the rain, breathing each other.",
@@ -56,9 +59,9 @@ export const SK = {
   dregs: {
     n: "Dregs",
     s: "d",
-    inf: 1,
-    cfr: 0.2,
+    cfr: 0.02,
     days: 8,
+    weak: 1,
     sign: "could keep nothing down",
     how: "The last few inches of the barrel.",
     bel: 2,
@@ -66,9 +69,10 @@ export const SK = {
   thorn: {
     n: "Thornface",
     s: "d",
-    inf: 1,
-    cfr: 0.22,
+    hard: 1,
+    cfr: 0.38,
     days: 12,
+    lag: 6,
     touch: 1,
     sign: "had marks all over the face",
     how: "Skin and bedding, once there was no water to wash with.",
@@ -77,8 +81,7 @@ export const SK = {
   gold: {
     n: "Ditch Gold",
     s: "d",
-    inf: 1,
-    cfr: 0.24,
+    cfr: 0.026,
     days: 10,
     weak: 1,
     sign: "had amber eyes by morning",
@@ -88,8 +91,7 @@ export const SK = {
   third: {
     n: "Thirdnight",
     s: "d",
-    inf: 1,
-    cfr: 0.1,
+    cfr: 0.014,
     days: 18,
     weak: 1,
     sign: "shook every third night",
@@ -99,9 +101,10 @@ export const SK = {
   lodger: {
     n: "The Lodger",
     s: "",
-    inf: 1,
-    cfr: 0.38,
-    days: 70,
+    hard: 1,
+    cfr: 0.4,
+    days: 42,
+    lag: 26,
     air: 1,
     sign: "got thinner every week",
     how: "It slept in people for years, and woke when they went hungry or were packed too close.",
@@ -110,9 +113,10 @@ export const SK = {
   ember: {
     n: "Slow Ember",
     s: "",
-    inf: 1,
-    cfr: 0.17,
+    hard: 1,
+    cfr: 0.36,
     days: 18,
+    lag: 6,
     carry: 1,
     sign: "talked all night to nobody",
     how: "Food and water, by way of people who felt perfectly well.",
@@ -121,15 +125,40 @@ export const SK = {
   moth: {
     n: "Pale Moth",
     s: "",
-    inf: 1.4,
-    cfr: 0.13,
+    hard: 1,
+    cfr: 0.42,
     days: 10,
+    lag: 5,
     air: 1,
     once: 1,
-    road: 1,
     sign: "came out in pale marks",
     how: "On the breath, to anyone who had never had it. It left when it ran out of them, and came back when there were more.",
     bel: 1,
+  },
+};
+
+/* g is what it uses up, v how much for ten people a day */
+export const HABITS = {
+  quick: {
+    n: "Lids on the pits, ash down them",
+    d: "Nobody can say what it does. The flies stop, anyway.",
+    g: "t",
+    v: 0.045,
+  },
+  rye: { n: "A fire under the grain", d: "It smells like bread. People stop seeing things.", g: "t", v: 0.055 },
+  dregs: {
+    n: "Clay jars, and wash them out",
+    d: "The last of the water does not taste of the barrel.",
+    g: "y",
+    v: 0.03,
+  },
+  gold: { n: "Iron hoops on the barrels", d: "Nothing gets in that was not poured in.", g: "i", v: 0.018 },
+  third: { n: "Something damp on the fire at night", d: "Everybody coughs. Everybody sleeps.", g: "t", v: 0.055 },
+  bell: {
+    n: "Shutters open, bigger fires",
+    d: "It is like sleeping outside, except you are paying for it.",
+    g: "t",
+    v: 0.065,
   },
 };
 

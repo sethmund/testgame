@@ -1,5 +1,6 @@
 // The line list: every infection, how it was caught, who from, and how it ended. Only read at the end.
 import { SK } from "../data/sicknesses.js";
+import { houseOf } from "./book.js";
 import { year } from "./calendar.js";
 import { pops } from "./stores.js";
 import { clamp } from "./util.js";
@@ -23,6 +24,9 @@ export function infect(S, p, k, how, by = -1, t = -2) {
     died: 0,
     how,
     by,
+    h: houseOf(S, p),
+    lent: p.lent ? 1 : 0,
+    ref: S.ref > S.day && p.z !== 1 ? 1 : 0,
   });
 }
 
@@ -92,8 +96,12 @@ export function report(S, d) {
     // per thousand person-days
     rate: by.map((v, z) => (pt[z] ? (v / pt[z]) * 1000 : 0)),
     cfr: shut.length ? dead / shut.length : 0,
-    base: 1 - (1 - (d.cfr * 1.5) / s.days) ** s.days,
-    pow: d.pow * s.inf,
+    base: 1 - (1 - (d.cfr * (s.hard ? 1.35 : 1.5)) / s.days) ** s.days,
+    pow: d.pow,
+    hard: !!s.hard,
+    cured: d.cured || 0,
+    cap: d.cap || 0,
+    lived: (d.lived || []).length,
     drawn: d.pow,
     wake: d.wake,
     ill,
@@ -124,7 +132,7 @@ export function report(S, d) {
 
 export const lineList = (S) =>
   [
-    "case,person_id,name,sickness,level,age,exposed_day,onset_day,end_day,outcome,route,infector_case",
+    "case,person_id,name,sickness,level,housing,lent_out,during_shelter,age,exposed_day,onset_day,end_day,outcome,route,infector_case",
     ...book(S).cases.map((c, i) =>
       [
         i,
@@ -132,6 +140,9 @@ export const lineList = (S) =>
         `"${c.n}"`,
         `"${SK[c.k].n}"`,
         ["Highlands", "Midlands", "Lowlands"][c.z],
+        c.h || "",
+        c.lent || 0,
+        c.ref || 0,
         c.age,
         c.e,
         c.on < 0 ? "" : c.on,

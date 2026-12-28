@@ -1,26 +1,22 @@
 // The bars, the buttons, and which panel is open.
 import { B } from "../data/buildings.js";
-import { REQ } from "../data/forks.js";
-import { GOALS } from "../data/goals.js";
+import { HARD } from "../data/hard.js";
 import { NM } from "../data/levels.js";
 import { WALK, isOpen } from "../data/opening.js";
-import { TROUBLES, WAYS } from "../data/troubles.js";
 import { badHere } from "../draw/frame.js";
 import { ICON, portrait, url } from "../draw/looks.js";
 import { alarms } from "../sim/alarm.js";
 import { room } from "../sim/building.js";
 import { CAL, now, year } from "../sim/calendar.js";
+import { openT } from "../sim/schemes.js";
 import { stays } from "../sim/trade.js";
-import { openT } from "../sim/troubles.js";
 import { cap } from "../sim/util.js";
 import {
   bH,
   buildH,
   damH,
   dealsH,
-  forkH,
   gateH,
-  goalH,
   ideasH,
   levelH,
   peopleH,
@@ -32,9 +28,11 @@ import {
   wks,
   workH,
   workedH,
+  workpH,
 } from "./panels.js";
 import { $, snap, ui } from "./state.js";
 import { alarmH, alarmsH, factL, infoH, plainly, rushH, tradeH } from "./watch.js";
+import { afterH, pitchHard, tollOf } from "./weigh.js";
 import { D2, cnt, outlook, price, speaker, tcol } from "./words.js";
 
 export function set(id, h) {
@@ -45,7 +43,8 @@ export function set(id, h) {
 }
 
 /* somebody has said something and is standing there. The days can wait */
-export const waitingOn = (S) => !!(S.voice || S.ideas.fresh.length || S.ideas.pitch);
+export const waitingOn = (S) =>
+  !!(S.voice || S.sch.fresh.length || S.sch.pitch || S.after || S.last0 || (S.hard && !S.hard.hush));
 
 export function hud() {
   const C = now(ui.S),
@@ -80,34 +79,25 @@ export function hud() {
           )
           .join(""),
   );
-  const c = [],
-    rp = ui.S.req && ui.S.ppl.find((p) => p.id === ui.S.req.id);
+  const c = [];
   if (ui.placing) {
     const no = ui.spot && badHere();
     c.push(
       `<div class="box" style="padding:9px 11px"><b>${B[ui.placing.k].n}</b> <span class="dim" style="font-weight:500">${ui.spot ? no || `${price(ui.placing.k)}. Tap any green ground to move it.` : room(ui.S, ui.placing.k, ui.placing.z).length ? (ui.placing.k === "field" ? "Gold is black river mud. It grows twice as much, and the river comes back for it." : "Tap the green ground.") : ui.placing.k === "wheel" ? "Every good stretch of the river is taken." : B[ui.placing.k].turned ? "No free ground near a wheel with push to spare. Something would have to come down." : "There is no ground left for one. Something would have to come down."}</span>${factL(ui.placing.k, ui.placing.z)}<div class="deal"><button data-act="noplace" style="background:var(--deep);color:var(--ink)">Cancel</button><button class="go" data-act="place" ${!ui.spot || no ? "disabled" : ""}>Build it here</button></div></div>`,
     );
   } else if (!ui.sheet) {
-    const Q = GOALS[ui.S.ch];
     if (ui.S.sit) c.push(`<button data-act="sit">They are waiting at the table</button>`);
     else {
-      if (Q && isOpen(ui.S, "levels")) {
-        const l = Q.g(ui.S),
-          k = l.filter((a) => a[1]).length,
-          dl = goalDays(Q);
+      const W = ui.S.work;
+      if (W && W.on)
         c.push(
-          `<button data-act="goal" class="aim ${dl < 15 && k < l.length ? "soon" : ""}"><b>${Q.n}</b><span>${k} of ${l.length}, ${dl} days left</span></button>`,
+          `<button data-act="workp" class="aim"><b>${{ wall: "The high wall", cut: "The cut", town: "The new town" }[W.k]}</b><span>${Math.round(W.p * 100)}% done</span></button>`,
         );
-      }
       if (ui.S.waiting && isOpen(ui.S, "road") && !ui.S.voice)
         c.push(`<button data-act="gate">${cap(cnt(ui.S.waiting.n))} people at the gate</button>`);
       if (ui.S.trader && !ui.S.trader.hush)
         c.push(
           `<button data-act="trade" class="aim"><b>A trader at the gate</b><span>${stays(ui.S) === 1 ? "last day" : `${stays(ui.S)} days`}</span></button>`,
-        );
-      if (rp)
-        c.push(
-          `<button data-act="fork" class="ask z${rp.z}"><img alt="" src="${portrait(rp)}"><span>${REQ[ui.S.req.k].big}</span></button>`,
         );
     }
   }
@@ -134,25 +124,20 @@ export function hud() {
       `<div class="box voice"><img alt="" src="${portrait(p)}"><div><b class="f${V.z}">${p.n}</b> <span class="dim">${NM[V.z]}</span><p>${V.text}</p></div><button class="go" data-act="heard">${V.go[2]}</button></div>`,
     );
   }
-  // or something is wrong, or something is done
-  const I = ui.S.ideas;
+  // or something has to be decided, or something is done
+  const I = ui.S.sch,
+    H = ui.S.hard;
   if (!V && !ui.sheet && !ui.placing && !ui.S.sit) {
-    if (I.fresh.length) c.unshift(workedH(I.fresh[0]));
+    if (ui.S.after) c.unshift(afterH());
+    else if (H && !H.hush) c.unshift(pitchHard());
+    else if (I.fresh.length) c.unshift(workedH(I.fresh[0]));
     else if (I.pitch) c.unshift(pitchH(I.pitch));
-    else if (isOpen(ui.S, "ideas")) {
-      // it stays where you can see it, and so does what it is costing
-      const l = openT(ui.S);
-      if (I.on)
-        c.unshift(
-          `<button data-act="ideas" class="aim"><b>${WAYS[I.on.k].n}</b><span>${wks(I.on.left)} left</span></button>`,
-        );
-      else if (l.length)
-        c.unshift(
-          `<button data-trouble="${l[0]}" class="aim soon z${TROUBLES[l[0]].z}"><b>${TROUBLES[l[0]].n}</b><span>${TROUBLES[l[0]].cost(ui.S)}</span></button>`,
-        );
-    }
+    if (H && H.hush)
+      c.unshift(
+        `<button data-act="hopen" class="aim alarm hot"><b>${HARD[H.k].n}</b><span>${tollOf(ui.S, H.k)}</span></button>`,
+      );
   }
-  const quiet = ui.tour != null || !ui.S.on;
+  const quiet = ui.tour != null || !ui.S.on || !!ui.S.last0;
   set(
     "call",
     ui.tour != null && ui.S.on
@@ -173,7 +158,7 @@ export function hud() {
       ? ""
       : b("build", "Build") +
           b("work", "Work") +
-          b("ideas", free ? `Troubles<i class="dot">${free}</i>` : "Troubles") +
+          b("ideas", free ? `Schemes<i class="dot">${free}</i>` : "Schemes") +
           b("deals", "Deals"),
   );
   const f = ui.sheet;
@@ -182,8 +167,7 @@ export function hud() {
   else if (f === "work") h = workH();
   else if (f === "ideas") h = ideasH();
   else if (f === "deals") h = dealsH();
-  else if (f === "goal") h = goalH();
-  else if (f === "fork") h = forkH();
+  else if (f === "workp") h = workpH();
   else if (f === "road") h = roadH();
   else if (f === "people") h = peopleH();
   else if (f === "gate") h = gateH();
@@ -211,8 +195,3 @@ export function hud() {
   $("sheet").hidden = !h;
   set("sheet", h);
 }
-
-export const goalDays = (Q) => {
-  const c = CAL[Q.ci];
-  return Math.max(0, Math.ceil(c.s + c.n - ui.S.day));
-};

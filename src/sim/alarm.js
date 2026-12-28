@@ -2,10 +2,13 @@
 import { FL } from "../data/deals.js";
 import { isOpen } from "../data/opening.js";
 import { now } from "./calendar.js";
-import { silt } from "./land.js";
+import { burstOf, coming, depthOf } from "./flood.js";
+import { lie } from "./land.js";
 import { barred } from "./paths.js";
 import { pop } from "./people.js";
-import { SEEP, beds, capF, days, heldBack, live, needF, needW, step } from "./stores.js";
+import { doorway } from "./rush.js";
+import { SEEP, TRICKLE, beds, capF, days, heldBack, live, needF, needW, step } from "./stores.js";
+import { clamp } from "./util.js";
 import { TRADES } from "./work.js";
 
 const r1 = (v) => (v < 9.5 ? Math.round(v * 10) / 10 : Math.round(v));
@@ -26,17 +29,8 @@ export function foodDay(S, z) {
   return { eat, sent, got, grew, rot, net: got + grew - eat - sent - rot };
 }
 
-/* what is standing in the fields now, and what it should come to if the river leaves it alone */
-export const harvest = (S) => {
-  const n = now(S);
-  return n.wet ? S.crop + (S.cropDay || 0) * Math.max(0, n.left - 1) : 0;
-};
-
-/* days until food comes off the fields again */
-const tillHarvest = (S) => {
-  const n = now(S);
-  return n.wet ? n.left : n.left + n.rain;
-};
+/* what is standing in the fields now */
+export const standing = (S) => live(S, "field").reduce((a, b) => a + (b.c || 0), 0);
 
 /* days of food at the rate it is going now, or 999 */
 export const foodLeft = (S, z) => {
@@ -54,7 +48,7 @@ const waterLeft = (S, z) => {
   const k = z === 1 ? "hm_w" : "hl_w",
     inn = S.terms[k] ? step(S, k, S.terms[k]) : 0,
     lasts = inn ? Math.max(0, S.R - keep) / Math.max(0.05, own + out) : 0,
-    use = Math.max(0.05, needW(S, z) - (z === 2 && S.spring ? 0.9 : 0)),
+    use = Math.max(0.05, needW(S, z) * (1 - TRICKLE)),
     a = use - inn;
   // what they have, while the sluice is open, and then what is left without it
   if (a <= 0) return lasts > n.left ? 999 : lasts + Math.max(0, S.st[z].w - a * lasts) / use;
@@ -69,13 +63,10 @@ function hungryWhy(S, z) {
   if (z === 2) {
     const fl = live(S, "field"),
       idle = fl.filter((b) => (b.at || 0) < 1).length;
-    why.push(
-      n.wet
-        ? `Nothing comes off a field until the rain stops, in ${plural(Math.ceil(n.left), "day")}. They live on the store until then.`
-        : `The next harvest is ${plural(Math.ceil(tillHarvest(S)), "day")} away.`,
-    );
-    if (f.sent > f.eat * 0.25)
-      why.push(`They eat ${r1(f.eat * 10)} food every ten days and send ${r1(f.sent * 10)} up the steps.`);
+    why.push(`The fields give ${r1(f.grew * 10)} food every ten days, and they eat ${r1(f.eat * 10)}.`);
+    if (S.under > S.day) why.push("Some of them are still under water.");
+    else if (n.wet) why.push("Nobody works fast in the rain.");
+    if (f.sent > f.eat * 0.25) why.push(`They send ${r1(f.sent * 10)} of it up the steps.`);
     if (idle)
       why.push(
         `${idle} of their ${plural(fl.length, "field")} ${idle > 1 ? "have" : "has"} nobody working in ${idle > 1 ? "them" : "it"}.`,
@@ -86,8 +77,6 @@ function hungryWhy(S, z) {
       );
     if (!n.wet && fl.length && (S.irr ?? 1) < 0.35)
       why.push("There is no water to spare for the fields, so they give almost nothing.");
-    if (S.drownt && S.day - S.drownt.d < 70)
-      why.push(`The last flood took ${Math.round(S.drownt.v * 100)}% of what was growing.`);
   } else {
     const k = z ? "lm_f" : "lh_f";
     why.push(
@@ -121,8 +110,7 @@ export function alarms(S) {
   for (let z = 0; z < 3; z++) {
     const P = pop(S, z);
     if (!P) continue;
-    const f = foodLeft(S, z),
-      till = tillHarvest(S);
+    const f = foodLeft(S, z);
     if (S.hz[z] > 0.15)
       add(
         "food",
@@ -133,7 +121,7 @@ export function alarms(S) {
         hungryWhy(S, z),
         z === 2 ? ["rush", "work", "recall", "field"] : [barred(S, 2, z) ? "open" : "rush", "recall"],
       );
-    else if (z === 2 ? f < Math.min(till, 45) : f < 24)
+    else if (f < (z === 2 ? 28 : 24))
       add(
         "food",
         z,
@@ -204,8 +192,7 @@ export function alarms(S) {
         ],
         ["work", "pit"],
       );
-    const c = capF(S, z),
-      due = z === 2 ? harvest(S) : 0;
+    const c = capF(S, z);
     if (S.st[z].f > c * 1.15)
       add(
         "full",
@@ -216,43 +203,39 @@ export function alarms(S) {
         [`They have room for ${Math.round(c)} and there is ${Math.round(S.st[z].f)}. What does not fit goes bad.`],
         ["gran", "shed"],
       );
-    else if (due && n.left < 14 && S.st[2].f * 0.8 + due > c * 1.35)
-      add(
-        "full",
-        z,
-        1,
-        "The harvest will not fit",
-        `room for ${Math.round(c)}`,
-        [
-          `About ${Math.round(due)} is coming in, on top of the ${Math.round(S.st[2].f)} in store. What does not fit goes bad.`,
-        ],
-        ["gran", "shed"],
-      );
   }
   // you can hear a storm on the rim before the river comes up
-  const s = S.storms.find((s) => s.d > S.day && s.d - S.day < 7);
+  const s = coming(S);
   if (s && n.wet) {
-    const left = s.v - Math.max(0, S.cap - S.R) * 0.75;
-    if (left > 5) {
-      const low = S.ppl.filter((p) => p.z === 2 && lowBed(S, p)).length;
-      add(
-        "flood",
-        2,
-        2,
-        "The river is coming up",
-        `${plural(Math.ceil(s.d - S.day), "day")}`,
-        [
-          "It is black over the rim, and there is no room left behind the dam for all of it.",
+    const e = depthOf(S, s);
+    if (e > 0) {
+      const low = S.ppl.filter((p) => p.z === 2 && sleepsLow(S, p, e)).length,
+        fl = live(S, "field"),
+        wetF = fl.filter((b) => lie(b.x, b.y) < e).length,
+        p = burstOf(S, e, s.great),
+        d = doorway(S);
+      out.push({
+        id: "flood2",
+        z: 2,
+        hot: 4,
+        t: s.great ? "All of it is coming" : e > 0.5 ? "The river is coming up, a long way" : "The river is coming up",
+        s: plural(Math.ceil(s.d - S.day), "day"),
+        why: [
+          s.great
+            ? "It has been black over the rim for three days, and the birds have gone. This is the one with the mark."
+            : `It is black over the rim. It would cover about ${Math.round(clamp(e, 0.1, 1) * 100)}% of the Lowlands.`,
           low
-            ? `${plural(low, "person", "people")} sleep on the ground it comes back to.`
-            : "Nobody sleeps on the ground it comes back to.",
-          `It takes part of what is growing${S.lowCrop > 0.4 ? ", and most of that is on the black mud" : ""}.`,
-          live(S, "gran", 2).length
-            ? "What is in the granary should be all right."
-            : "What is stored on the floor goes with it.",
-        ],
-        ["stilt"],
-      );
+            ? `${plural(low, "person", "people")} would be asleep under it${d.set ? ", but the Highlands will take them in" : ""}.`
+            : "Nobody sleeps low enough to drown.",
+          wetF
+            ? `${wetF} of ${plural(fl.length, "field")} would go under, with ${Math.round(standing(S))} food standing in them all.`
+            : "The fields are high enough.",
+          p > 0.005 ? `The wall might not hold: about ${Math.max(1, Math.round(p * 100))} in 100.` : "",
+          live(S, "wheel").length ? "It will push twice as hard on the wheels, and it might keep one." : "",
+        ].filter(Boolean),
+        go: [],
+        storm: 1,
+      });
     }
   }
   // tools: who is short, and which link in the chain it is
@@ -300,10 +283,32 @@ export function alarms(S) {
       [
         "What the fires in the Midlands leave behind comes down the river and into the ground.",
         "The black mud gets the worst of it. Fields up the slope hardly notice, unless they are watered from the river.",
-        `${plural(TRADES.reduce((a, k) => a + live(S, k).length, 0) + live(S, "kiln").length, "fire")} burning up there.`,
+        `${plural(
+          TRADES.reduce((a, k) => a + live(S, k).length, 0),
+          "fire",
+        )} burning up there.`,
       ],
       ["ideas", "heap", "field"],
     );
+  // something they rely on is not being looked after
+  for (let z = 0; z < 3; z++)
+    if (S.short0[z] > 0.45)
+      add(
+        "mend",
+        z,
+        1,
+        "Things are falling to bits",
+        "nothing to mend them with",
+        [
+          `They are ${Math.round(S.short0[z] * 22)}% slower at everything for it.`,
+          [
+            "Mine props, the sluice gate and the wall",
+            "Furnace linings, brick and wheels",
+            "Roofs, and legs under houses",
+          ][z] + ` want ${["timber, iron and clay", "clay and iron", "timber"][z]}, and more of it the more you build.`,
+        ],
+        ["recall", S.trader ? "trade" : ""],
+      );
   if (S.st[2].t > 62)
     add(
       "wood",
@@ -321,8 +326,8 @@ export function alarms(S) {
   return out.sort((a, b) => b.hot - a.hot);
 }
 
-/* do they sleep where the river goes */
-export const lowBed = (S, p) => {
+/* do they sleep where the river would get to */
+const sleepsLow = (S, p, e) => {
   const h = S.b.find((b) => b.id === p.home);
-  return !h || (h.k !== "stilt" && silt(h.x, h.y));
+  return !h || (h.k !== "stilt" && !(h.hill && S.work && S.work.k === "town") && lie(h.x, h.y) < e);
 };

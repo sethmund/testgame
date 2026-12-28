@@ -1,30 +1,35 @@
 // Buttons, saving, and the loop that runs it all.
 import { B } from "../data/buildings.js";
+import { HARD } from "../data/hard.js";
 import { WALK, beat } from "../data/opening.js";
-import { WAYS } from "../data/troubles.js";
+import { WAYS } from "../data/schemes.js";
 import { badHere, frame } from "../draw/frame.js";
 import { paint, scorch } from "../draw/ground.js";
 import { alarms } from "../sim/alarm.js";
 import { build, cant, lower, putNear, raze, room } from "../sim/building.js";
-import { DO, answer, walk } from "../sim/choices.js";
+import { DO, walk } from "../sim/choices.js";
 import { newGame, tick } from "../sim/day.js";
 import { dailyList, lineList } from "../sim/epi.js";
+import { ready } from "../sim/flood.js";
+import { decide, standBy, wait0 } from "../sim/hard.js";
 import { CAN } from "../sim/index.js";
 import { DAM, riv } from "../sim/land.js";
+import { signOff } from "../sim/last.js";
 import { closeSteps } from "../sim/paths.js";
 import { admit, party } from "../sim/road.js";
-import { rush } from "../sim/rush.js";
+import { borrow, rush, shelter } from "../sim/rush.js";
+import { later, settle } from "../sim/schemes.js";
 import { carryOn, goOn, pairs, plead, recall, shake, skip } from "../sim/table.js";
 import { sendOff, swap } from "../sim/trade.js";
-import { later, settle } from "../sim/troubles.js";
 import { clamp } from "../sim/util.js";
 import { hud, waitingOn } from "./hud.js";
 import { keep, look, mark } from "./input.js";
-import { copyOut, readChart, reportH } from "./report.js";
-import { ending, full, seasonH, title, turnH } from "./screens.js";
+import { copyOut, readChart } from "./report.js";
+import { ending, full, recordH, seasonH, title } from "./screens.js";
 import { $, BUILD, KEY, cv, ui } from "./state.js";
 import { openTable, propose, tableH } from "./table.js";
 import { walkers } from "./walkers.js";
+import { lastH, lastIntro, weighH } from "./weigh.js";
 
 function endTour() {
   ui.tour = null;
@@ -70,7 +75,7 @@ document.addEventListener("click", (e) => {
   const d = e.target.closest("button")?.dataset;
   if (!d) return;
   const a = d.act;
-  if (a !== "restart" && !d.raze) ui.rip = 0;
+  if (a !== "restart" && !d.raze && a !== "hforce" && a !== "lastsign") ui.rip = 0;
   if (a === "new") return begin(newGame((Math.random() * 1e9) | 0));
   if (a === "resume") {
     try {
@@ -114,19 +119,99 @@ document.addEventListener("click", (e) => {
         return hud();
       }
     }
-    ui.sheet = open === "gate" && !ui.S.waiting ? null : open;
+    ui.sheet = /^lv/.test(open) ? { lv: +open[2] } : open === "gate" && !ui.S.waiting ? null : open;
     return hud();
   }
   if (a === "onward") {
     if (++ui.tour >= WALK.length) endTour();
     return hud();
   }
-  if (a === "report") {
-    full(reportH(), 1);
+  if (d.rec || a === "census" || a === "stores") {
+    ui.sheet = null;
+    recordH(d.rec || (a === "census" ? "people" : "goods"), !!ui.S.over);
     $("full").firstElementChild.scrollTop = 0;
     return;
   }
-  if (a === "unreport") return ending();
+  if (d.good) {
+    ui.good = d.good;
+    return recordH("goods", ui.whole);
+  }
+  if (a === "unreport") return ui.S.over ? ending() : full("");
+  // the hard ones
+  if (a === "hopen") {
+    ui.sheet = null;
+    ui.hs = 0;
+    if (ui.S.hard) ui.S.hard.hush = 1;
+    full(weighH(), 1);
+    $("full").firstElementChild.scrollTop = 0;
+    return hud();
+  }
+  if (a === "hhide") {
+    if (ui.S.hard) ui.S.hard.hush = 1;
+    full("");
+    return hud();
+  }
+  if (a === "hnext" || a === "hback") {
+    const at = Math.max(ui.hs || 0, HARD[ui.S.hard.k].who ? 0 : 1);
+    ui.hs = at + (a === "hnext" ? 1 : -1);
+    full(weighH(), 1);
+    $("full").firstElementChild.scrollTop = 0;
+    return;
+  }
+  if (d.pick || d.arg || d.pro) {
+    const H = ui.S.hard;
+    if (d.pick) {
+      const to = /^\d+$/.test(d.pick) ? +d.pick : d.pick;
+      if (to !== H.pick) {
+        H.args = [];
+        H.pro = {};
+      }
+      H.pick = to;
+    } else if (d.arg) standBy(ui.S, +d.arg);
+    else {
+      const [k, v] = d.pro.split(",");
+      H.pro[k] = +v;
+    }
+    return full(weighH(), 1);
+  }
+  if (a === "hforce" && ui.rip !== "force") {
+    ui.rip = "force";
+    return full(weighH(), 1);
+  }
+  if (a === "hdo" || a === "hforce") {
+    if (decide(ui.S, a === "hforce")) full("");
+    ui.rip = 0;
+    ui.pondK = "";
+    hud();
+    return save();
+  }
+  if (a === "hwait" || a === "hslow") {
+    wait0(ui.S, a === "hslow");
+    full("");
+    return hud();
+  }
+  if (a === "hafter") {
+    ui.S.after = null;
+    return hud();
+  }
+  // the last one
+  if (a === "lastgo" || d.last) {
+    if (d.last) {
+      const [k, v] = d.last.split(",");
+      ui.S.last0.on[k] = +v;
+    }
+    ui.lastOn = 1;
+    return full(lastH(), 1);
+  }
+  if (a === "lastsign") {
+    if (ui.rip !== "last") {
+      ui.rip = "last";
+      return full(lastH(), 1);
+    }
+    ui.rip = 0;
+    signOff(ui.S);
+    return;
+  }
   if (a === "copylines") return copyOut(lineList(ui.S));
   if (a === "copydays") return copyOut(dailyList(ui.S));
   if (a === "later") {
@@ -134,7 +219,7 @@ document.addEventListener("click", (e) => {
     return hud();
   }
   if (a === "worked" || a === "workedb") {
-    const k = ui.S.ideas.fresh.shift(),
+    const k = ui.S.sch.fresh.shift(),
       b = k && (WAYS[k].gives || [])[0];
     if (a === "workedb" && b) {
       ui.tab = B[b].z != null ? B[b].z : WAYS[k].z;
@@ -192,25 +277,10 @@ document.addEventListener("click", (e) => {
   }
   if (a === "pause") ui.speed = ui.speed ? 0 : 1;
   else if (a === "fast") ui.speed = ui.speed === 1 ? 2 : ui.speed === 2 ? 4 : 1;
-  else if (a === "turned") {
-    ui.S.turnc = null;
-    full("");
-  } else if (
-    [
-      "build",
-      "work",
-      "ideas",
-      "deals",
-      "road",
-      "people",
-      "goal",
-      "gate",
-      "fork",
-      "story",
-      "trade",
-      "alarms",
-      "rush",
-    ].includes(a)
+  else if (
+    ["build", "work", "ideas", "deals", "road", "people", "gate", "workp", "story", "trade", "alarms", "rush"].includes(
+      a,
+    )
   ) {
     ui.sheet = ui.sheet === a ? null : a;
     if (a === "build") {
@@ -261,9 +331,16 @@ document.addEventListener("click", (e) => {
   } else if (d.party) {
     party(ui.S, d.party);
     ui.sheet = null;
-  } else if (d.ans) {
-    answer(ui.S, +d.ans);
-    ui.sheet = null;
+  } else if (d.ready) {
+    ready(ui.S, d.ready);
+    ui.pondK = "";
+  } else if (d.shelter) {
+    shelter(ui.S, +d.shelter);
+  } else if (d.borrow) {
+    const [q, w] = d.borrow.split(",");
+    borrow(ui.S, ui.ask, +q, +w);
+  } else if (d.habit) {
+    ui.S.habit[d.habit] = ui.S.habit[d.habit] ? 0 : 1;
   } else if (d.lv) {
     look(+d.lv);
     ui.tab = +d.lv;
@@ -347,7 +424,7 @@ document.addEventListener("click", (e) => {
     ui.sheet = null;
   }
   hud();
-  if (a || d.tab || d.who) $("sheet").scrollTop = 0;
+  if ((a && a !== "more") || d.tab || d.who) $("sheet").scrollTop = 0;
 });
 
 document.addEventListener("pointerdown", readChart);
@@ -411,10 +488,7 @@ function loop(t) {
     if (++ui.fails === 3) {
       ui.sheet = null;
       ui.placing = null;
-      if (ui.S && !ui.S.over) {
-        ui.S.turnc = null;
-        full("");
-      }
+      if (ui.S && !ui.S.over) full("");
     }
   }
 }
@@ -452,12 +526,12 @@ function turn(t) {
         ui.sheet !== "people");
   if (ui.S.on && !ui.S.over && shut) {
     if (beat(ui.S)) hud();
-    // the first goal just gives way to the second
-    if (ui.S.turnc && ui.S.ch === 1) ui.S.turnc = null;
-    if (ui.S.turnc) {
+    if (ui.S.last0) {
       ui.sheet = null;
       ui.placing = null;
-      turnH(ui.S.turnc);
+      full(lastIntro());
+      hud();
+      save();
     } else if (ui.S.sit && ui.S.shown !== ui.S.ci) {
       ui.S.shown = ui.S.ci;
       ui.sheet = null;
@@ -472,9 +546,8 @@ function turn(t) {
   if (!stop && ui.speed && !ui.S.over && ui.S.on) {
     tick(ui.S, dt * ui.speed * 0.125);
     const now =
-      (ui.S.req ? ui.S.req.k : "") +
       (ui.S.waiting ? "g" : "") +
-      (ui.S.ideas.pitch ? "i" : "") +
+      (ui.S.sch.pitch ? "i" : "") +
       (ui.S.trader && !ui.S.trader.hush ? "t" : "") +
       "!".repeat(alarms(ui.S).filter((q) => q.hot > 1).length);
     if (now.length > ui.held.length && ui.speed > 1) ui.speed = 1;

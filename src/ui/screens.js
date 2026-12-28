@@ -1,15 +1,15 @@
-// Full-screen moments: title, new season, new goal, ending.
+// Full-screen moments: title, new season, ending.
 import { CUST, FL } from "../data/deals.js";
-import { REQ } from "../data/forks.js";
-import { GOALS } from "../data/goals.js";
 import { NM, THE } from "../data/levels.js";
 import { SK } from "../data/sicknesses.js";
 import { CAL, now, year } from "../sim/calendar.js";
+import { ENDS, TERMS } from "../sim/last.js";
 import { pop } from "../sim/people.js";
 import { days } from "../sim/stores.js";
 import { and, cap } from "../sim/util.js";
-import { goalDays, set } from "./hud.js";
-import { ticks } from "./panels.js";
+import { set } from "./hud.js";
+import { censusH, storesH } from "./record.js";
+import { reportH } from "./report.js";
 import { $, BUILD, KEY, ui } from "./state.js";
 import { cnt } from "./words.js";
 
@@ -41,10 +41,10 @@ export function seasonH() {
     R = S.rep,
     prev = CAL[S.ci - 2],
     moved = R ? NM.map((n, z) => [n, R.tr[z] - R.was[z]]).filter((a) => Math.abs(a[1]) > 3) : [];
-  const head = C.wet ? "Rain" : C.y === 11 ? "The rain has stopped early" : "The rain has stopped";
+  const head = C.wet ? "Rain" : "The rain has stopped";
   let line;
   if (S.ci === 1 && S.open) {
-    line = `The Lowlands have ${Math.floor(days(S, 2, "w"))} days of water in their barrels. It will not rain for ${C.n}. The Highlands have a lake.`;
+    line = `It will not rain for ${C.n} days. The Lowlands have ${Math.floor(days(S, 2, "w"))} days of water in their barrels, as long as nobody waters a field. The Highlands have a lake.`;
     // last year's terms never said anything about water
     if (S.sit) Object.assign(S.sit.terms, { hl_w: 0, lh_f: 1 });
   } else if (S.ci === 2 && S.open)
@@ -79,13 +79,6 @@ export function seasonH() {
   );
 }
 
-export function turnH(t) {
-  const Q = GOALS[ui.S.ch];
-  full(
-    `<h2 style="color:${t.ok ? "var(--good)" : "var(--bad)"}">${t.was}: ${t.ok ? "done" : "not in time"}</h2>${Q ? `<h1 style="font-size:25px;margin-top:14px">${Q.n}</h1><p>${Q.why}</p>${ticks(Q)}<p class="dim">${goalDays(Q)} days.</p>` : `<p>What is stored is stored. The rest is waiting.</p>`}<button class="go big" data-act="turned">Get to it</button>`,
-  );
-}
-
 /* where it went, at the end, when it can be said out loud */
 function wentH() {
   const d = ui.S.pitDays;
@@ -95,47 +88,71 @@ function wentH() {
   return `<h3>Where it went</h3><p>${share > 5 ? `A pit you walked past was full ${share} days in every hundred.` : "The pits hardly ever stood full."} ${["Mostly nobody emptied them, because nobody was asked to.", "Mostly the newcomers emptied them.", "Mostly everyone took a turn, and never forgave you."][by]} ${ui.S.soil > 0.35 ? "In the fields they went where they stood. That went on the food, and the food went up the ramps." : ""} Nobody once brought any of it up at the table as the thing that was killing them.</p>`;
 }
 
+const uncap = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+
+/* everything that was put to the three of them, and how it went */
+function hardH() {
+  const S = ui.S,
+    l = S.hard0 || [];
+  if (!l.length) return "";
+  return `<h3>What you asked of them</h3>${l
+    .map(
+      (h) =>
+        `<div class="set"><b>${h.act}</b><p>${h.forced ? `Year ${h.y}. ${cap(and(h.l.map((v, z) => (v <= 0 ? THE[z] : "")).filter(Boolean)))} never agreed to it.` : `Year ${h.y}.`}${h.k !== "work" && SK[h.k] ? ` It was ${SK[h.k].n}, and that was what stopped it.` : ""}</p></div>`,
+    )
+    .join(
+      "",
+    )}${(S.prom || []).length ? `<h3>What you promised</h3>${S.prom.map((p) => `<div class="rl"><span>${p.n}</span><b class="${p.bad ? "lo" : "hi"}">${p.bad ? "broken" : "kept"}</b></div>`).join("")}` : ""}`;
+}
+
 export function ending() {
-  const o = ui.S.over,
+  const S = ui.S,
+    o = S.over,
+    E = S.last0 && S.last0.end,
     D = {};
-  for (const d of ui.S.dead) D[d.k] = (D[d.k] || 0) + 1;
+  for (const d of S.dead) D[d.k] = (D[d.k] || 0) + 1;
   if (o !== "stood")
     try {
       localStorage.removeItem(KEY);
     } catch (e) {}
-  const aw = ui.S.away.map((v, z) => (v ? THE[z] : 0)).filter(Boolean),
-    T0 = {
-      stood: "The rain came",
-      table: "Nobody came to the table",
-      empty: "Too few to carry on",
-    }[o],
-    lines = {
-      stood: `${ui.S.ppl.length} people live here, and ${ui.S.born} were born here. The oldest of those sat at the last table. ${ui.S.aware > 60 ? "The Highlands know what it costs to live below them, and mostly act like it." : "The Highlands still think it was easy."}`,
-      table: `Year ${year(ui.S)}. ${cap(and(aw))} did not come. A canyon where only one level will sit down does not need someone to go between.`,
-      empty: "The ones who were left took the road.",
-    }[o],
-    bl = ui.S.said,
+  const aw = S.away.map((v, z) => (v ? THE[z] : 0)).filter(Boolean),
+    [T0, text] = E
+      ? [ENDS[E][0], ENDS[E][1](S)]
+      : o === "table"
+        ? [
+            "It empties",
+            `Year ${year(S)}. ${cap(and(aw))} did not come to the table. A canyon where only one level will sit down does not need someone to go between.`,
+          ]
+        : ["It empties", "The ones who were left took the road."],
+    bl = S.said,
     hit = bl.filter((s) => SK[s.k].bel === s.b).length,
-    cu = Object.keys(ui.S.custom);
+    cu = Object.keys(S.custom),
+    on = E ? TERMS.filter((t) => S.last0.done.includes(t.k)) : [];
   full(
-    `<h1>${T0}</h1><p>${lines}</p><p>${ui.S.dead.length} died. ${[
+    `<h1>${T0}</h1><p>${text}</p>${
+      E
+        ? `${on.length ? `<p>${on.map((t) => `<b>${t.n}:</b> ${uncap(t.o[1])}.`).join(" ")}</p>` : ""}<p class="dim">${S.last0.in1.map((v, z) => `${cap(THE[z])} ${v ? "signed" : "did not sign"}.`).join(" ")}</p>`
+        : ""
+    }<p>${S.ppl.length} people live here. ${S.dead.length} died. ${[
       ["hunger", "of hunger"],
       ["thirst", "of thirst"],
       ["flood", "in floods"],
+      ["mine", "in the mine"],
       ["sand", "beyond the gate"],
+      ["birth", "before they were two"],
       ["age", "of old age"],
     ]
       .map(([k, t]) => (D[k] ? `${D[k]} ${t}. ` : ""))
       .join(
         "",
-      )}${ui.S.turned ? `${ui.S.turned} were turned away. ` : ""}</p>${o === "stood" ? `<button class="go big" data-act="on" style="margin-bottom:8px">Keep going</button>` : ""}<h3>What it was</h3><button data-act="report" class="big" style="margin-bottom:10px">Show me the numbers</button>${ui.S.sk
+      )}${D.given ? `${D.given === 1 ? "One was" : `${D.given} were`} asked to. ` : ""}${S.turned ? `${S.turned} were turned away. ` : ""}${S.sentOff ? `${S.sentOff} were sent out. ` : ""}</p>${o === "stood" ? `<button class="go big" data-act="on" style="margin-bottom:8px">Keep going</button>` : ""}<h3>The full record</h3><div class="deal three" style="margin-bottom:10px"><button data-rec="people">Census</button><button data-rec="goods">Stores</button><button data-rec="sick">What went round</button></div>${S.sk
       .map((d) => {
         const k = SK[d.k],
           b = d.byz || [0, 0, 0],
           h = b.indexOf(Math.max(...b));
-        return `<div class="was"><b>${k.n}</b><p>${d.had ? `${k.how} ${d.first.n} had it first, in ${THE[d.first.z]}, in year ${d.first.y}. ${d.had > 4 ? `It was worst in ${THE[h]}. ` : ""}${d.had} fell ill and ${d.took || "nobody"} died.` : "It was here the whole time, and never got anyone."}</p></div>`;
+        return `<div class="was"><b>${k.n}</b><p>${d.had ? `${k.how} ${d.first.n} had it first, in ${THE[d.first.z]}, in year ${d.first.y}. ${d.had > 4 ? `It was worst in ${THE[h]}. ` : ""}${d.had} fell ill and ${d.took || "nobody"} died.` : "It never got anyone."}</p></div>`;
       })
-      .join("")}${
+      .join("")}${hardH()}${
       bl.length
         ? `<h3>What they said it was</h3><p>${bl
             .slice(0, 4)
@@ -149,24 +166,30 @@ export function ending() {
         : ""
     }${wentH()}${
       cu.length
-        ? `<h3>What became custom</h3>${ui.S.hist
-            .filter((h, i) => h.k && ui.S.custom[h.k] && !ui.S.hist.some((q, j) => j < i && q.k === h.k))
+        ? `<h3>What became custom</h3>${S.hist
+            .filter((h, i) => h.k && S.custom[h.k] && !S.hist.some((q, j) => j < i && q.k === h.k))
             .map(
               (h) =>
                 `<div class="set"><p>${h.k === "dump" ? "The river takes the Midlands' waste." : (CUST[h.k] || FL[h.k][3] + ".").split(". ")[0].replace(/\.?$/, ".")} <span class="dim">Since year ${h.y}.</span></p></div>`,
             )
             .join("")}`
         : ""
-    }${
-      ui.S.hist.some((h) => h.r)
-        ? `<h3>The roads you took</h3>${ui.S.hist
-            .filter((h) => h.r)
-            .map(
-              (h) =>
-                `<div class="set"><b>${REQ[h.r].big}</b><p>${REQ[h.r].o[h.i][0]}. <span class="dim">Year ${h.y}.</span></p></div>`,
-            )
-            .join("")}`
-        : ""
     }<button class="${o === "stood" ? "" : "go"} big" data-act="new" style="margin-top:12px">Another canyon</button>`,
+    1,
+  );
+}
+
+/* the whole record, one page of it at a time */
+export function recordH(at, whole) {
+  const l = [
+    ["people", "Census"],
+    ["goods", "Stores"],
+    ["sick", "What went round"],
+  ].filter(([k]) => whole || k !== "sick");
+  ui.rec = at;
+  ui.whole = whole;
+  full(
+    `<div class="tabs t${l.length}">${l.map(([k, n]) => `<button data-rec="${k}" aria-pressed="${k === at}">${n}</button>`).join("")}</div>${at === "people" ? censusH() : at === "goods" ? storesH() : reportH()}<button class="go big" data-act="unreport">Back</button>`,
+    1,
   );
 }

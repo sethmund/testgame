@@ -1,9 +1,8 @@
 // What a building does, in numbers. The numbers come from the rules, so change them there.
 import { B } from "./buildings.js";
-import { now, wet } from "../sim/calendar.js";
 import { pop } from "../sim/people.js";
+import { chose } from "../sim/schemes.js";
 import { needF } from "../sim/stores.js";
-import { chose } from "../sim/troubles.js";
 
 /* [1, text] is a gain, [-1, text] is what it costs you. The first one is the short version */
 export function factsOf(S, k, z) {
@@ -12,25 +11,24 @@ export function factsOf(S, k, z) {
     fed = (perDay) => Math.max(1, Math.round(perDay / eat));
   switch (k) {
     case "home":
-      return z === 1 && chose(S, "shifts")
-        ? [
-            [1, "10 beds"],
-            [-1, "Shared beds spread sickness 40% more"],
-          ]
-        : [[1, "6 beds"]];
+      return [
+        [1, "6 beds"],
+        [-1, z === 2 ? "A flood that reaches it can bring the roof down" : "One roof, one room"],
+      ];
     case "stilt":
       return [
         [1, "12 beds"],
         [1, "Floods go under it. Nobody in it drowns"],
         [1, "60% fewer gnat bites for everyone who sleeps there"],
         [1, "Dry floors: coughs spread a third less inside"],
-        [1, "The Lowlands trust you 3 more for each one"],
+        [-1, "The legs rot: a little timber, for good"],
       ];
     case "row":
       return [
         [1, "10 beds"],
-        [1, "Nearly twice a home, on the same ground"],
-        [-1, "Coughs spread faster on the whole level"],
+        [1, "Half as many of the very young die as in a home"],
+        [1, "Coughs hardly spread more than in a home"],
+        [-1, "The brick wants a little clay, for good"],
       ];
     case "tall":
       return [
@@ -48,20 +46,20 @@ export function factsOf(S, k, z) {
       return [
         [1, "Stores 22 water"],
         [1, "Catches 2 more a day while it rains"],
+        [-1, "Covers part of a dry season, not all of one"],
         [-1, "Gnats breed in it in the dry"],
       ];
     case "shed":
       return [
         [1, "Stores 30 food"],
-        [1, "A third less spoils in the rain"],
-        [-1, "Floods and rats still get in"],
+        [1, "A third less goes bad"],
+        [-1, "A flood can take it"],
       ];
     case "gran":
       return [
         [1, "Stores 90 food"],
-        [1, "Nothing spoils in the rain, in any store on this level"],
+        [1, "Four fifths less goes bad, in every store on this level"],
         [1, "Floods take 60% less food"],
-        [1, "No rye sickness from damp grain"],
       ];
     case "sick":
       return [
@@ -71,7 +69,10 @@ export function factsOf(S, k, z) {
       ];
     case "mine":
       return [
-        [1, `Work for 6, about ${(6 * 0.2 * 10 * (S.m.i || 1)).toFixed(0)} iron every ten days`],
+        [
+          1,
+          `Work for 6, about ${(6 * 0.2 * 10 * (chose(S, "fset") ? 1.7 : chose(S, "prop") ? 1.25 : 1)).toFixed(0)} ore every ten days`,
+        ],
         [-1, "Empty places dig nothing"],
       ];
     case "terr":
@@ -82,19 +83,14 @@ export function factsOf(S, k, z) {
     case "dam":
       return [
         [1, "Reservoir holds 60 more"],
-        [1, "Swallows bigger storms before they reach the Lowlands"],
+        [1, "Swallows more of a storm before it reaches the Lowlands"],
+        [-1, chose(S, "earth") ? "Heaped earth: it can burst" : "Wants a little clay every year"],
         [-1, "Puts Highland ground under water"],
-      ];
-    case "hall":
-      return [
-        [1, "In a flood the whole of the Lowlands can shelter here, and nobody drowns"],
-        [-1, "Only if the Highlands agree to open it"],
-        [-1, "Coughs spread while they are in it"],
       ];
     case "smelt":
       return [
         [1, "6 places. Each turns 2.6 ore into 1.6 crude iron every ten days"],
-        [1, "Nearly twice that on a wheel, or with a kiln going"],
+        [1, "Half as much again on a wheel"],
         [-1, "Burns timber: about 3.4 every ten days when it is full"],
         [-1, "Its waste scorches Lowland crops"],
       ];
@@ -124,49 +120,26 @@ export function factsOf(S, k, z) {
     case "wheel":
       return [
         [1, "Drives the 2 nearest works"],
-        [1, "They make nearly twice as much"],
+        [1, "They make half as much again, for less timber and half the waste"],
+        [1, "In a flood it pushes twice as hard"],
+        [-1, "A flood can take it, unless it is lifted out"],
         [-1, "Stops in the dry unless the Highlands send plenty of water"],
-      ];
-    case "saw":
-      return [
-        [1, "50% more timber from every Lowland load"],
-        [-1, "Only while something is driving it"],
       ];
     case "clay":
       return [
-        [1, "Clay for the kiln: brick rows, tenements"],
-        [-1, "Goes up with the timber, so the Midlands need a timber deal"],
-      ];
-    case "kiln":
-      return [
-        chose(S, "hearth") ? [1, "Drives every workshop and forge"] : [1, "Lets the Midlands build in brick"],
-        [-1, "Burns 5 timber every hundred days"],
-      ];
-    case "drain":
-      return [
-        [1, "Clears the waste of about 6 people a day off the Midlands' streets"],
-        [-1, "Puts it in the river when it rains"],
-      ];
-    case "wash":
-      return [
-        [1, "70% less passes by touch in the Midlands"],
-        [-1, "Drinks as much as six people"],
+        [1, "Work for 3. About 4 clay every ten days"],
+        [1, "Brick, furnace linings, the heart of a dam"],
+        [-1, "The river fills it in for a few weeks after every flood"],
       ];
     case "field": {
-      const v = 4 * 0.7 * (S.m.f || 1) * (wet(S) ? now(S).n : now(S).rain) * 0.85;
+      const v = 4 * 0.31 * 0.85 * 10;
       return [
-        [1, `Work for 4. About ${Math.round(v)} food at harvest`],
+        [1, `Work for 4. About ${Math.round(v)} food every ten days, all year`],
         [1, "Double that on black mud by the river"],
-        [-1, "Nothing until the rain stops, and a flood takes part of it"],
-        [-1, "In the dry it needs water to give anything"],
+        [-1, "Rain slows it down, and dry weather does unless there is water to spare"],
+        [-1, "Whatever is standing in it when the river comes up is gone"],
       ];
     }
-    case "cart":
-      return [
-        [1, "Up to 20% more from every field"],
-        [-1, "Only if somebody empties the pits"],
-        [-1, "It gets on the food"],
-      ];
     case "fire":
       return [
         [1, "Far more people find the canyon"],
