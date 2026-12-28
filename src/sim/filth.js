@@ -1,7 +1,6 @@
 // Where it goes. A pit is only a hole: it holds a while, then somebody has to empty it, and nobody wants to be them.
 import { B } from "../data/buildings.js";
 import { THE } from "../data/levels.js";
-import { knowsIdea } from "./ideas.js";
 import { lake, lakeV, runs } from "./land.js";
 import { grown, pop } from "./people.js";
 import { beds, live } from "./stores.js";
@@ -53,7 +52,6 @@ export function filth(S, clean, wet, seasonDay) {
     return { x: l[m].x, y: l[m].y, f: f.reduce((a, b) => a + b, 0) / l.length };
   };
   const yards = [0, 1, 2].map(doors);
-  const lidded = knowsIdea(S, "lid") ? 0.5 : 1;
 
   S.pitDays = S.pitDays || { all: 0, full: 0, by: [0, 0, 0] };
   S.pitDays.by[S.jobs.night]++;
@@ -96,7 +94,7 @@ export function filth(S, clean, wet, seasonDay) {
       } else if (b.fill < 0.6) b.told = 0;
       // the first rain lifts whatever is in it
       if (wet && seasonDay < 5 && b.fill > 0.5) {
-        const v = b.fill * 0.09 * lidded;
+        const v = b.fill * 0.09;
         b.fill -= v;
         spill += v;
         if (z) into("p" + b.id, b.x, b.y, v * (z === 1 ? 0.65 : 0.33) * f, `a full pit in ${THE[z]}`);
@@ -107,7 +105,13 @@ export function filth(S, clean, wet, seasonDay) {
           if (Math.hypot(w.x - b.x, w.y - b.y) < 6)
             into("p" + b.id, b.x, b.y, b.fill * 0.004, "a pit dug too near a well");
     }
-    const loose = home - caught + caught * 0.12 * lidded;
+    // works leave ash, scale and scraps, and in a gorge there is nowhere to put any of it down
+    const trade =
+        z === 1
+          ? 1.2 * ["works", "forge", "kiln", "saw"].reduce((a, k) => a + live(S, k, 1).length, 0) +
+            Math.max(0, home - 9) * 0.4
+          : 0,
+      loose = home - caught + caught * 0.12 + trade;
     S.muck[z] = clamp(
       S.muck[z] +
         loose * 0.00125 * [0.6, 1.25, 0.6][z] * S.m.muck * (beds(S, z) < P[z] ? 1.25 : 1) +

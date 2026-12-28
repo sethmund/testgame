@@ -3,7 +3,6 @@ import { B } from "../data/buildings.js";
 import { FL, PAIR } from "../data/deals.js";
 import { THE } from "../data/levels.js";
 import { wet } from "./calendar.js";
-import { knowsIdea } from "./ideas.js";
 import { BRIDGE, CLIFF, FALL, H, L, MARSH, ROAD, ROCK, W, WATER, lake, lakeV } from "./land.js";
 import { pk } from "./table.js";
 import { say } from "./trust.js";
@@ -274,7 +273,7 @@ export function traffic(S) {
     // a tile of open ground is three times the work of a tile of good track
     let q = 0;
     for (const i of e.p) q += 1 - 0.7 * Math.min(1, w[i] / 180);
-    S.haul[pk(a, b)] = clamp((1.16 - q / 62) * (wet(S) && !knowsIdea(S, "logs") ? 0.88 : 1), 0.35, 1.1);
+    S.haul[pk(a, b)] = clamp((1.16 - q / 62) * (wet(S) ? 0.9 : 1), 0.35, 1.1);
   }
 }
 

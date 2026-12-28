@@ -1,7 +1,6 @@
 // Where things can go, what they cost, putting them up and pulling them down.
 import { B } from "../data/buildings.js";
 import { THE } from "../data/levels.js";
-import { known } from "./ideas.js";
 import {
   BRIDGE,
   DAM,
@@ -29,6 +28,7 @@ import {
 } from "./land.js";
 import { pop, settleHomes } from "./people.js";
 import { beds, live } from "./stores.js";
+import { chose, known } from "./troubles.js";
 import { T, say } from "./trust.js";
 import { and, cap } from "./util.js";
 
@@ -93,6 +93,7 @@ export function bad(S, k, x, y) {
   if (d.clay && !clay(x, y)) return "There is no clay here. It is in the red ground by the marsh";
   if (
     d.turned &&
+    !chose(S, "hearth") &&
     !S.b.some(
       (w) =>
         w.k === "wheel" && Math.hypot(w.x - x, w.y - y) < REACH - 0.2 && S.b.filter((b) => b.by === w.id).length < 2,
@@ -126,7 +127,7 @@ export const cant = (S, k, z) => {
   if (k === "dam" && S.cap >= 420) return "The water is up to the walls";
   return !known(S, k)
     ? "Not yet"
-    : d.turned && !S.b.some((b) => b.k === "wheel")
+    : d.turned && !chose(S, "hearth") && !S.b.some((b) => b.k === "wheel")
       ? "Needs a water wheel first"
       : d.need && !live(S, d.need).length
         ? `Needs a ${B[d.need].n.toLowerCase()} first`

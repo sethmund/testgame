@@ -3,15 +3,14 @@ import { B } from "../data/buildings.js";
 import { AMT, CUST, FL, PAIR } from "../data/deals.js";
 import { REQ } from "../data/forks.js";
 import { GOALS } from "../data/goals.js";
-import { IDEAS } from "../data/ideas.js";
 import { G, NM, THE } from "../data/levels.js";
 import { BEL, SK } from "../data/sicknesses.js";
+import { TROUBLES, WAYS } from "../data/troubles.js";
 import { bad, build, cant, lower, lvOf, raze, room } from "./building.js";
 import { CAL, END, YEARS, now, wet, year } from "./calendar.js";
 import { DO, answer, can, walk } from "./choices.js";
 import { newGame, tick } from "./day.js";
 import { dailyList, lineList, report } from "./epi.js";
-import { cantTry, known, notNow, ready, tryIdea, wondering } from "./ideas.js";
 import {
   BANK,
   BRIDGE,
@@ -46,25 +45,26 @@ import { grown, pop, ppl } from "./people.js";
 import { admit, come, party, pull } from "./road.js";
 import { beds, capF, capW, days, heldBack, live, needF, needW, spare, step } from "./stores.js";
 import { both, dry, goOn, hurt, legal, pairs, pk, plead, recall, rise, shake, skip, view, want } from "./table.js";
+import { cantDo, known, later, openT, settle } from "./troubles.js";
 import { belief } from "./trust.js";
 import { and, cap, clamp, far } from "./util.js";
 
 export const CAN = {
-  wondering,
-  tryIdea,
-  notNow,
-  ready,
   room,
+  openT,
+  cantDo,
+  settle,
+  later,
+  TROUBLES,
+  WAYS,
   runs,
   lower,
   silt,
   report,
   lineList,
   dailyList,
-  cantTry,
   closeSteps,
   known,
-  IDEAS,
   W,
   H,
   NM,

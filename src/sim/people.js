@@ -4,7 +4,7 @@ import { FIRST } from "../data/names.js";
 import { putNear } from "./building.js";
 import { year } from "./calendar.js";
 import { over } from "./epi.js";
-import { beds } from "./stores.js";
+import { beds, sleeps } from "./stores.js";
 import { T, belief, reg, say, see, witness } from "./trust.js";
 import { pick, rnd } from "./util.js";
 
@@ -55,7 +55,15 @@ export function settleHomes(S) {
     for (const h of hs) n[h.id] = 0;
     const l = ppl(S, z);
     for (const p of l)
-      if (n[p.home] != null && n[p.home] < B[hs.find((h) => h.id === p.home).k].beds) n[p.home]++;
+      if (
+        n[p.home] != null &&
+        n[p.home] <
+          sleeps(
+            S,
+            hs.find((h) => h.id === p.home),
+          )
+      )
+        n[p.home]++;
       else p.home = 0;
     for (const p of l)
       if (!p.home) {
@@ -63,11 +71,15 @@ export function settleHomes(S) {
             (q) =>
               q.home &&
               (q.id === p.sp || q.id === p.ma || q.id === p.pa) &&
-              n[q.home] < B[hs.find((h) => h.id === q.home).k].beds,
+              n[q.home] <
+                sleeps(
+                  S,
+                  hs.find((h) => h.id === q.home),
+                ),
           ),
           h = kin
             ? hs.find((h) => h.id === kin.home)
-            : hs.slice().sort((a, b) => n[a.id] / B[a.k].beds - n[b.id] / B[b.k].beds)[0];
+            : hs.slice().sort((a, b) => n[a.id] / sleeps(S, a) - n[b.id] / sleeps(S, b))[0];
         if (h) {
           p.home = h.id;
           n[h.id]++;

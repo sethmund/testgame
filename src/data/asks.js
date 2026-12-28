@@ -3,9 +3,9 @@ import { B } from "./buildings.js";
 import { GOALS } from "./goals.js";
 import { knows, many } from "./opening.js";
 import { wet, year } from "../sim/calendar.js";
-import { known } from "../sim/ideas.js";
 import { pop } from "../sim/people.js";
 import { beds, days, live } from "../sim/stores.js";
+import { chose, known } from "../sim/troubles.js";
 
 export function asks(S, z) {
   const out = [],
@@ -31,9 +31,9 @@ export function asks(S, z) {
   if (z === 1 && !live(S, "works").length) add("works", "Nowhere to mend anything but the ground.");
   if (z === 1 && known(S, "wheel") && !S.b.some((b) => b.k === "wheel")) add("wheel", "All that push, going past.");
   if (z === 1 && S.idle > 3) add("works", `${many(Math.round(S.idle))} of us with no bench to stand at.`);
-  if (z === 1 && !live(S, "kiln").length) add("kiln", "No brick without one.");
-  if (z === 2 && live(S, "kiln").length && !live(S, "clay").length)
-    add("clay", "The Midlands have kilns and nothing to put in them.");
+  if (z === 1 && !live(S, "kiln").length)
+    add("kiln", chose(S, "hearth") ? "Nothing gets hot without one." : "No brick without one.");
+  if (z === 2 && !live(S, "clay").length) add("clay", "The Midlands want clay, and it is all down here.");
   const Q = GOALS[S.ch];
   if (Q)
     for (const g of Q.g(S))
@@ -44,6 +44,11 @@ export function asks(S, z) {
   if (!wet(S) && z && days(S, z, "w") < 9) add(z === 2 ? "well" : "cist", "The barrels are nearly dry.");
   if (z === 2 && hands * 0.65 > live(S, "field").length * 4) add("field", "More hands than ground to work.");
   if (z === 0 && hands > live(S, "mine").length * 7) add("mine", "More hands than room in the mine.");
+  if (known(S, "gran") && !live(S, "gran", z).length) add("gran", "Ours is still on the floor with the rats.");
+  if (known(S, "cist") && z && live(S, "cist", z).length < 3) add("cist", "Somewhere to keep our own.");
+  if (z === 1 && !live(S, "drain").length) add("drain", "You said there would be drains.");
+  if (z === 1 && !live(S, "wash").length) add("wash", "You said there would be a washhouse.");
+  if (z === 2 && !live(S, "cart").length) add("cart", "The cart is no good in pieces.");
   if (z === 0 && !wet(S) && S.R < S.cap * 0.25) add("dam", "You can see the bottom.");
   if (ill > 2 && !live(S, "sick", z).length) add("sick", `${many(ill)} in bed, in the same rooms as everyone else.`);
   if (z === 2 && year(S) > 1 && !live(S, "fire").length && S.ppl.length < 45)
