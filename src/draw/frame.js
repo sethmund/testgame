@@ -316,6 +316,16 @@ export function frame() {
         },
       ]),
     );
+  // the trader, and everything they carry
+  if (ui.S.trader)
+    D.push([
+      78.6,
+      () => {
+        shade(36, 78.6, 0.6);
+        put(person(ui.S.trader.look, "i", false, 3), 35.4, 78.6, 1.05);
+        put(artOf({ k: "cart", id: 1, z: 2 }), 36.5, 78.6, 1.1);
+      },
+    ]);
   for (const p of ui.S.ppl) {
     const a = ui.act[p.id];
     if (!a || a.in || p.held || a.y < y0 - 1 || a.y > y1 + 2) continue;

@@ -4,6 +4,7 @@ import { WALK, beat } from "../data/opening.js";
 import { WAYS } from "../data/troubles.js";
 import { badHere, frame } from "../draw/frame.js";
 import { paint, scorch } from "../draw/ground.js";
+import { alarms } from "../sim/alarm.js";
 import { build, cant, lower, putNear, raze, room } from "../sim/building.js";
 import { DO, answer, walk } from "../sim/choices.js";
 import { newGame, tick } from "../sim/day.js";
@@ -13,6 +14,7 @@ import { DAM, riv } from "../sim/land.js";
 import { closeSteps } from "../sim/paths.js";
 import { admit, party } from "../sim/road.js";
 import { carryOn, goOn, pairs, plead, recall, shake, skip } from "../sim/table.js";
+import { swap } from "../sim/trade.js";
 import { later, settle } from "../sim/troubles.js";
 import { clamp } from "../sim/util.js";
 import { hud, waitingOn } from "./hud.js";
@@ -20,7 +22,7 @@ import { keep, look, mark } from "./input.js";
 import { copyOut, readChart, reportH } from "./report.js";
 import { ending, full, seasonH, title, turnH } from "./screens.js";
 import { $, BUILD, KEY, cv, ui } from "./state.js";
-import { openTable, tableH } from "./table.js";
+import { openTable, propose, tableH } from "./table.js";
 import { walkers } from "./walkers.js";
 
 function endTour() {
@@ -148,7 +150,17 @@ document.addEventListener("click", (e) => {
     hud();
     return;
   }
+  if (a === "unbar") {
+    ui.S.shutR.forEach((v, n) => v && closeSteps(ui.S, n));
+    ui.sheet = null;
+    return hud();
+  }
+  if (a === "propose") {
+    propose();
+    return full(tableH(), 1);
+  }
   if (d.pair) {
+    ui.tried = 0;
     ui.pairAt = d.pair.split(",").map(Number);
     $("full").firstElementChild.scrollTop = 0;
     return full(tableH(), 1);
@@ -156,10 +168,12 @@ document.addEventListener("click", (e) => {
   if (d.term) {
     const [k, v] = d.term.split(",");
     ui.S.sit.terms[k] = +v;
+    ui.tried = 0;
     return full(tableH(), 1);
   }
   if (a === "shake" || a === "leave") {
     const [x, y] = ui.pairAt;
+    ui.tried = 0;
     if (a === "shake") {
       if (!shake(ui.S, x, y)) return;
     } else skip(ui.S, x, y);
@@ -174,7 +188,11 @@ document.addEventListener("click", (e) => {
   else if (a === "turned") {
     ui.S.turnc = null;
     full("");
-  } else if (["build", "work", "ideas", "deals", "road", "people", "goal", "gate", "fork", "story"].includes(a)) {
+  } else if (
+    ["build", "work", "ideas", "deals", "road", "people", "goal", "gate", "fork", "story", "trade", "alarms"].includes(
+      a,
+    )
+  ) {
     ui.sheet = ui.sheet === a ? null : a;
     if (a === "build") {
       ui.more = 0;
@@ -193,6 +211,20 @@ document.addEventListener("click", (e) => {
     ui.sheet = { tr: d.trouble };
   } else if (d.settle) {
     if (settle(ui.S, d.settle)) ui.sheet = null;
+  } else if (d.al) {
+    const al = alarms(ui.S).find((q) => q.id === d.al);
+    if (al) look(al.z);
+    if (al) ui.tab = al.z;
+    ui.sheet = { al: d.al };
+  } else if (d.swap) {
+    swap(ui.S, +d.swap, ui.to ?? 1);
+  } else if (d.to) {
+    ui.to = +d.to;
+  } else if (d.info) {
+    ui.sheet = { info: d.info };
+  } else if (d.goput) {
+    ui.tab = B[d.goput].z != null ? B[d.goput].z : ui.tab;
+    ui.sheet = { info: d.goput };
   } else if (d.steps) {
     closeSteps(ui.S, +d.steps);
   } else if (d.plead) {
@@ -227,9 +259,7 @@ document.addEventListener("click", (e) => {
   else if (d.put) {
     const no = cant(ui.S, d.put, ui.tab);
     if (no) {
-      ui.S.news.push({ text: `${B[d.put].n}: ${no}.`, kind: "bad", t: ui.S.day });
-      ui.sheet = null;
-      ui.more = 0;
+      ui.sheet = { info: d.put };
       return hud();
     }
     ui.more = 0;
@@ -413,7 +443,12 @@ function turn(t) {
   }
   if (!stop && ui.speed && !ui.S.over && ui.S.on) {
     tick(ui.S, dt * ui.speed * 0.125);
-    const now = (ui.S.req ? ui.S.req.k : "") + (ui.S.waiting ? "g" : "") + (ui.S.ideas.pitch ? "i" : "");
+    const now =
+      (ui.S.req ? ui.S.req.k : "") +
+      (ui.S.waiting ? "g" : "") +
+      (ui.S.ideas.pitch ? "i" : "") +
+      (ui.S.trader ? "t" : "") +
+      "!".repeat(alarms(ui.S).filter((q) => q.hot > 1).length);
     if (now.length > ui.held.length && ui.speed > 1) ui.speed = 1;
     ui.held = now;
   }

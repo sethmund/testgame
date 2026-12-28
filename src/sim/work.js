@@ -22,6 +22,7 @@ const mending = (S) => {
   for (const b of [...live(S, "forge"), ...live(S, "works")]) {
     const n = Math.min(left, B[b.k].jobs);
     left -= n;
+    b.at = n;
     done += n * (b.k === "forge" ? (driven(S, b) ? 4.4 : 1.2) : driven(S, b) ? 2.8 : 1.5) * (b.near ?? 1);
   }
   S.idle = left;
@@ -38,14 +39,23 @@ const afterWalk = (S, k) => {
 };
 
 /* the Lowlands have two trades and one lot of hands */
-const inWoods = (S) => S.hands[2] * [0.15, 0.35, 0.55][S.jobs.wood];
+const inWoods = (S) =>
+  // nobody goes on cutting for a yard that is full
+  S.hands[2] * [0.1, 0.32, 0.55][S.jobs.wood] * clamp((80 - S.st[2].t) / 25, 0.15, 1);
 
 export function work(S) {
   const h = S.hands,
     st = S.st,
     P = pops(S);
   const cut = inWoods(S) * crew(S, 2) * 0.5 * S.m.t,
-    dug = Math.min(h[0], live(S, "mine").length * 6) * 0.066 * crew(S, 0) * S.m.i * afterWalk(S, "mine");
+    dug = Math.min(h[0], live(S, "mine").length * 6) * 0.1 * crew(S, 0) * S.m.i * afterWalk(S, "mine");
+  {
+    let m = h[0];
+    for (const b of live(S, "mine")) {
+      b.at = Math.min(6, Math.max(0, m));
+      m -= 6;
+    }
+  }
   st[2].t += cut;
   st[0].i += dug;
   for (const z of [1, 2]) {
@@ -59,10 +69,12 @@ export function work(S) {
 
   const can = mending(S),
     saved = live(S, "forge").length ? 0.6 : 1;
+  let used = 0;
   for (let z = 0; z < 3; z++) {
     const deal = ["mh_m", "", "ml_m"][z];
     let share = z === 1 ? 1 : Math.min(1, (S.terms[deal] || 0) * 0.5);
-    const iron = h[z] * 0.0045 * saved * share;
+    const iron = h[z] * 0.0038 * saved * share;
+    used += iron;
     if (iron > st[1].i) {
       if (share && deal) broke(S, deal);
       share = 0;
@@ -72,6 +84,7 @@ export function work(S) {
     // what tools drift toward, if this is how well they are looked after
     S.tool[z] += (0.12 + 0.88 * share * can - S.tool[z]) * 0.018;
   }
+  S.ironDay = used;
   return { cut, dug };
 }
 
@@ -89,6 +102,7 @@ export function farm(S, wet, left) {
   for (const b of live(S, "field").sort((p, q) => silt(q.x, q.y) - silt(p.x, p.y))) {
     const n = Math.min(4, Math.max(0, left1)) * (b.near ?? 1),
       good = silt(b.x, b.y) ? (chose(S, "bank") ? 1.2 : 2) : 1;
+    b.at = Math.min(4, Math.max(0, left1));
     left1 -= 4;
     fw += n * good;
     if (good > 1) low += n;
@@ -97,14 +111,15 @@ export function farm(S, wet, left) {
   S.lowWork = hands > 0 ? Math.min(1, low / hands) : 0;
   S.lowCrop = fw ? Math.min(1, (low * 2) / fw) : 0;
   if (wet) {
-    S.crop += fw * 0.37 * S.m.f * rot * clamp(S.rain + 0.15, 0.5, 1.1);
+    S.cropDay = fw * 0.62 * S.m.f * rot * clamp(S.rain + 0.15, 0.5, 1.1);
+    S.crop += S.cropDay;
     if (left1 > 0) grew += left1 * 0.05;
   } else {
     const drink = S.needW2,
       use = Math.min(Math.max(0, st[2].w - drink * 9), fl * 0.09),
       f = use / Math.max(0.01, fl * 0.09);
     st[2].w -= use;
-    grew += fw * (0.03 + 0.28 * f) * S.m.f * rot;
+    grew += fw * (0.05 + 0.44 * f) * S.m.f * rot;
     S.irr = f;
   }
   st[2].f += grew;

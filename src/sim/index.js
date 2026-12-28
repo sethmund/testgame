@@ -1,11 +1,14 @@
 // Everything the test players need, in one object. The interface imports from the modules directly.
 import { B } from "../data/buildings.js";
 import { AMT, CUST, FL, PAIR } from "../data/deals.js";
+import { factsOf } from "../data/facts.js";
 import { REQ } from "../data/forks.js";
 import { GOALS } from "../data/goals.js";
 import { G, NM, THE } from "../data/levels.js";
 import { BEL, SK } from "../data/sicknesses.js";
 import { TROUBLES, WAYS } from "../data/troubles.js";
+import { suits } from "./advise.js";
+import { alarms } from "./alarm.js";
 import { bad, build, cant, lower, lvOf, raze, room } from "./building.js";
 import { CAL, END, YEARS, now, wet, year } from "./calendar.js";
 import { DO, answer, can, walk } from "./choices.js";
@@ -45,6 +48,7 @@ import { grown, pop, ppl } from "./people.js";
 import { admit, come, party, pull } from "./road.js";
 import { beds, capF, capW, days, heldBack, live, needF, needW, spare, step } from "./stores.js";
 import { both, dry, goOn, hurt, legal, pairs, pk, plead, recall, rise, shake, skip, view, want } from "./table.js";
+import { swap } from "./trade.js";
 import { cantDo, known, later, openT, settle } from "./troubles.js";
 import { belief } from "./trust.js";
 import { and, cap, clamp, far } from "./util.js";
@@ -52,6 +56,10 @@ import { and, cap, clamp, far } from "./util.js";
 export const CAN = {
   room,
   openT,
+  alarms,
+  swap,
+  suits,
+  factsOf,
   cantDo,
   settle,
   later,

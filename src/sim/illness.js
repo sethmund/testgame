@@ -39,7 +39,11 @@ function risk(S, d, p, c) {
     z = p.z,
     w = c.w,
     // somebody is always sitting with them, or getting into the bed they left
-    near = (c.home[p.home] || 0) * (chose(S, "nurse") ? 1.45 : 1) * (z === 1 && chose(S, "shifts") ? 1.4 : 1),
+    near =
+      (c.up && c.up[p.home] ? 0.66 : 1) *
+      (c.home[p.home] || 0) *
+      (chose(S, "nurse") ? 1.45 : 1) *
+      (z === 1 && chose(S, "shifts") ? 1.4 : 1),
     inz = c.z[z],
     all = c.all,
     crowd = c.crowd[z];
@@ -174,12 +178,13 @@ export function illness(S, care, sickn, P) {
       }),
       gran: at3((z) => live(S, "gran", z).length),
       cist: at3((z) => live(S, "cist", z).length),
+      up: Object.fromEntries(live(S, "stilt").map((b) => [b.id, 1])),
       pond: live(S, "pond").length,
       wash: live(S, "wash").length,
       busy: Object.fromEntries(S.b.filter((b) => b.busy).map((b) => [b.id, b.busy])),
     },
     house = at3((z) => live(S, "sick", z).length),
-    ramp = [0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7][Math.min(11, y - 1)],
+    ramp = [0.22, 0.32, 0.42, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92, 1, 1.08, 1.15][Math.min(11, y - 1)],
     // sickness walks. What two levels carry to each other is most of what they share
     mix = (a, b) =>
       barred(S, a, b)
@@ -200,12 +205,14 @@ export function illness(S, care, sickn, P) {
         carr: [0, 0, 0],
       };
     for (const p of S.ppl) {
-      if (p.carry) c.carr[p.z]++;
+      if (p.carry) c.carr[p.z] += Math.min(1, 13 / Math.max(1, P[p.z]));
       if (p.ill && p.ill.k === d.k && p.ill.up) {
         c.home[p.home] = (c.home[p.home] || 0) + 1;
         c.z[p.z] += house[p.z] && owns(p) ? 0.6 : 1;
       }
     }
+    // you meet about as many people a day in a big place as in a small one. It is the share of them who are ill that counts
+    for (let z = 0; z < 3; z++) c.z[z] *= Math.min(1, 13 / Math.max(1, P[z]));
     c.all = c.z[0] + c.z[1] + c.z[2];
     const z0 = [...c.z];
     for (let z = 0; z < 3; z++)
@@ -245,7 +252,7 @@ export function illness(S, care, sickn, P) {
         };
       if (!d.told || S.day > d.told + 9) {
         d.told = S.day;
-        say(S, `${p.n} ${s.sign}.`, "bad");
+        say(S, `${p.n} ${s.sign}.`, "bad", p.z);
       }
       witness(S, p, d, 0.5);
     }

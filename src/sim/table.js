@@ -1,6 +1,7 @@
 // The bargaining table: what each level wants, what it hurts to give, deals and customs.
 import { CUST, FL, PAIR, cst, up } from "../data/deals.js";
 import { G, THE } from "../data/levels.js";
+import { alarms } from "./alarm.js";
 import { now, wet, year } from "./calendar.js";
 import { storms } from "./flood.js";
 import { pop } from "./people.js";
@@ -33,8 +34,8 @@ export function hurt(S, z, g) {
       far = 2.35 - S.aware / 48;
     return (S.R / S.cap < 0.3 ? 1.9 : left < 2.5 ? 1.35 : 0.8) * far;
   }
-  if (g === "i") return (S.st[0].i < 4 ? 1.7 : S.st[0].i < 14 ? 0.9 : 0.45) * (1.6 - S.aware / 85);
-  if (g === "t") return S.st[2].t < 14 ? 1.5 : S.st[2].t < 45 ? 0.8 : 0.4;
+  if (g === "i") return (S.st[0].i < 3 ? 1.5 : S.st[0].i < 9 ? 0.8 : 0.4) * (1.6 - S.aware / 85);
+  if (g === "t") return S.st[2].t < 14 ? 1.5 : S.st[2].t < 40 ? 0.8 : 0.25;
   if (g === "m") return S.st[1].i < 2 ? 1.5 : 0.7;
   if (g === "k") return 0.9 * (1.7 - S.aware / 90);
   if (g === "r") return 1.7 * (1.7 - S.aware / 80);
@@ -217,7 +218,9 @@ export function dry(S, z, g, t) {
 export function recall(S) {
   if (S.sit || S.recalled === S.ci) return false;
   S.recalled = S.ci;
-  for (let z = 0; z < 3; z++) T(S, z, -2.5);
+  // nobody minds being called back because somebody is about to starve. They mind it for less
+  const bad = alarms(S).some((q) => q.hot > 1 && /^(food|water)/.test(q.id));
+  for (let z = 0; z < 3; z++) T(S, z, bad ? 0.5 : -2);
   const t = {
     ...S.terms,
   };

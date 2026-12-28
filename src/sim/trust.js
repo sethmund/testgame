@@ -1,4 +1,5 @@
 // Trust, grudges, beliefs and the story log.
+import { NM } from "../data/levels.js";
 import { SK } from "../data/sicknesses.js";
 import { wet, year } from "./calendar.js";
 import { beds, days } from "./stores.js";
@@ -9,18 +10,28 @@ export const belief = (S, z) => {
   return b[0] >= b[1] && b[0] >= b[2] ? 0 : b[1] >= b[2] ? 1 : 2;
 };
 
-export function say(S, text, kind = "") {
+/* whose news it is: the level somebody names first, unless they say */
+const whose = (text) => {
+  const l = NM.map((n, z) => [text.indexOf(n), z])
+    .filter((a) => a[0] >= 0)
+    .sort((a, b) => a[0] - b[0]);
+  return l.length && l.length < 3 ? l[0][1] : -1;
+};
+
+export function say(S, text, kind = "", z = whose(text)) {
   S.log.unshift({
     d: S.day | 0,
     ci: S.ci,
     text,
     kind,
+    z,
   });
   if (S.log.length > 160) S.log.pop();
   if (kind !== "quiet") {
     S.news.push({
       text,
       kind,
+      z,
       t: S.day,
     });
     if (S.news.length > 4) S.news.shift();
@@ -54,7 +65,7 @@ export function moods(S, P, sickn) {
     let g = (51 - S.tr[z]) * 0.0068;
     if (S.hz[z] > 0.1) g -= 0.5 * S.hz[z];
     if (S.th[z] > 0.1) g -= 0.65 * S.th[z];
-    g -= Math.min(0.2, (sickn[z] / Math.max(6, P[z])) * 0.8);
+    g -= Math.min(0.15, (sickn[z] / Math.max(6, P[z])) * 0.55);
     if (beds(S, z) < P[z]) g -= Math.min(0.12, (P[z] - beds(S, z)) * 0.018);
     if (z && S.th[z] > 0.12 && S.shutAt === S.ci) {
       g -= 0.55;

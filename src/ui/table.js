@@ -3,9 +3,10 @@ import { AMT, FL, PAIR } from "../data/deals.js";
 import { NM, THE } from "../data/levels.js";
 import { inPlay, onTable } from "../data/opening.js";
 import { portrait } from "../draw/looks.js";
+import { ledger, suits, takes } from "../sim/advise.js";
 import { now } from "../sim/calendar.js";
 import { heldBack, step } from "../sim/stores.js";
-import { carryOn, dry, legal, pairs, pk, rise, view } from "../sim/table.js";
+import { carryOn, legal, pairs, pk, rise, view } from "../sim/table.js";
 import { cap } from "../sim/util.js";
 import { full } from "./screens.js";
 import { ui } from "./state.js";
@@ -50,6 +51,40 @@ function voice(z, o, t) {
   return [v.give > v.get * 0.8 && w ? no[w] : b ? yes[b] : "Not like that.", v];
 }
 
+/* where they stand: the middle is where they would just about shake */
+const meter = (v) => {
+  const at = Math.round(50 + Math.max(-1, Math.min(1, (v.v + 0.05) / 2.4)) * 48),
+    ok = v.ok;
+  return `<div class="meter" role="img" aria-label="${ok ? "would shake" : "would not shake"}"><i style="${ok ? `left:50%;width:${Math.max(4, at - 50)}%;background:var(--good)` : `left:${Math.min(46, at)}%;width:${50 - Math.min(46, at)}%;background:var(--bad)`}"></i><u></u></div><div class="mk"><span>no</span><span>yes</span></div>`;
+};
+
+/* what each side has now, and what it will have when the season ends */
+const LAB = { f: "Food", w: "Water", t: "Timber", i: "Iron" };
+const sums = (a, b, t) => {
+  const S = ui.S,
+    A = ledger(S, a, t),
+    B2 = Object.fromEntries(ledger(S, b, t)),
+    cell = (x) =>
+      x.out != null
+        ? `<td class="lo">${x.now | 0} → 0<small>gone in ${x.out < 1 ? "a day" : `${x.out} days`}</small></td>`
+        : `<td class="${x.end > x.now * 1.05 ? "hi" : ""}">${x.now | 0} → ${Math.round(x.end)}</td>`;
+  return `<table class="sum"><tr><th>By the end of the ${now(S).wet ? "rain" : "dry"}</th><th class="f${a}">${NM[a]}</th><th class="f${b}">${NM[b]}</th></tr>${A.map(([g, x]) => `<tr><th>${LAB[g]}${g === "f" && now(S).wet && b === 2 ? "<small>before the harvest</small>" : ""}</th>${cell(x)}${cell(B2[g])}</tr>`).join("")}</table>`;
+};
+
+/* the ones who are not in the room */
+const third = (a, b) => {
+  const z = 3 - a - b;
+  return `Nobody asked ${THE[z]}.`;
+};
+
+/* terms they would both take, tried once for each pair */
+export function propose() {
+  const [a, b] = ui.pairAt,
+    t = suits(ui.S, a, b);
+  if (t) Object.assign(ui.S.sit.terms, t);
+  ui.tried = t ? 1 : 2;
+}
+
 const nextPair = () => pairs(ui.S).find(([a, b]) => !ui.S.sit.done[pk(a, b)]);
 
 /* what the water on offer comes to. The first time round it says less */
@@ -77,19 +112,13 @@ export function tableH() {
       const [q, v] = voice(z, z === a ? b : a, t),
         p = speaker(z);
       return [
-        `<div class="say ${v.ok ? "y" : "n"}"><header><img alt="" src="${portrait(p)}"><span>${NM[z]}<br><span class="dim" style="font-weight:500">${p.n}</span></span></header><p>“${q}”</p></div>`,
+        `<div class="say ${v.ok ? "y" : "n"}"><header><img alt="" src="${portrait(p)}"><span>${NM[z]}<br><span class="dim" style="font-weight:500">${p.n}</span></span></header>${meter(v)}<p>“${q}”</p></div>`,
         v.ok,
       ];
     },
     [A, ao] = say(a),
     [B1, bo] = say(b),
     o = outlook(t);
-  const has = [
-      `${ui.S.st[0].i | 0} iron. Reservoir ${ui.S.R | 0} of ${ui.S.cap}`,
-      `${ui.S.st[1].i | 0} iron, ${ui.S.st[1].t | 0} timber`,
-      `${ui.S.st[2].f | 0} food, ${ui.S.st[2].t | 0} timber`,
-    ],
-    stk = (z) => ((z === 2 && b === 2 && a === 0) || z ? has[z] : has[0]);
   const row = (k) => {
     const [x, y, q, n, , mx] = FL[k],
       u = t[k] || 0,
@@ -109,7 +138,7 @@ export function tableH() {
         length: m + 1,
       },
       (_, i) =>
-        `<button data-term="${k},${i}" aria-pressed="${u === i}">${m === 1 ? ["No", "Yes"][i] : cap(AMT[i])}</button>`,
+        `<button data-term="${k},${i}" class="${u !== i && takes(ui.S, a, b, t, k, i) ? "ok" : ""}" aria-pressed="${u === i}">${m === 1 ? ["No", "Yes"][i] : cap(AMT[i])}</button>`,
     ).join(
       "",
     )}</div>${cu && !u ? `<em style="color:var(--bad)">This ends a custom.</em>` : cov && (cu || kp >= 1) ? `<em>${cov}</em>` : ""}</div>`;
@@ -118,9 +147,7 @@ export function tableH() {
     const l = Object.keys(FL).filter(
       (k) => FL[k][0] === z && FL[k][1] === o && legal(ui.S, k) && inPlay(ui.S, k, FL[k][2]),
     );
-    return l.length
-      ? `<div class="gv"><h3>${cap(THE[z])} give<span>${stk(z)}</span></h3>${l.map(row).join("")}</div>`
-      : "";
+    return l.length ? `<div class="gv"><h3 class="f${z}">${cap(THE[z])} give</h3>${l.map(row).join("")}</div>` : "";
   };
   const open = PAIR.filter(([x, y]) => onTable(ui.S, x, y));
   const tabs = open
@@ -131,21 +158,7 @@ export function tableH() {
       })
       .join(""),
     wat = !C.wet && a === 0;
-  return `${open.length > 1 ? `<div class="tabs t3" style="grid-template-columns:repeat(${open.length},1fr)">${tabs}</div>` : ""}<div class="two">${A}${B1}</div>${wat ? waterLine(o, t) : ""}${[
-    a,
-    b,
-  ]
-    .flatMap((z) =>
-      ["w", "f"].map((g) => {
-        const d = dry(ui.S, z, g, t);
-        return d == null
-          ? ""
-          : `<p style="color:var(--bad);margin-bottom:5px;font-size:14.5px">${cap(THE[z])} ${d < 1 ? "have no" : "run out of"} ${NEED[g]}${d < 1 ? "" : ` in ${d} days`}${z ? "" : ""}.</p>`;
-      }),
-    )
-    .join(
-      "",
-    )}${give(a, b)}${give(b, a)}<div class="stick"><div class="deal"><button data-act="leave">Leave it</button><button class="go" data-act="shake" style="background:var(--gold)" ${ao && bo ? "" : "disabled"}>${ao && bo ? "Shake on it" : `${!ao && !bo ? "Neither side" : "The " + NM[ao ? b : a]} will not`}</button></div><button class="slim" data-act="peek">Look at the canyon first</button></div>`;
+  return `${open.length > 1 ? `<div class="tabs t3" style="grid-template-columns:repeat(${open.length},1fr)">${tabs}</div>` : ""}<div class="two">${A}${B1}</div>${wat ? waterLine(o, t) : ""}${sums(a, b, t)}<button data-act="propose" class="slim">Ask what they would both take</button>${ui.tried ? `<p class="dim tip">${ui.tried > 1 ? "There is nothing on this table they would both shake on today." : `Fair to these two. ${third(a, b)}`}</p>` : `<p class="dim tip">A green edge means they would both still shake on it.</p>`}${give(a, b)}${give(b, a)}<div class="stick"><div class="deal"><button data-act="leave">Leave it</button><button class="go" data-act="shake" style="background:var(--gold)" ${ao && bo ? "" : "disabled"}>${ao && bo ? "Shake on it" : `${!ao && !bo ? "Neither side" : "The " + NM[ao ? b : a]} will not`}</button></div><button class="slim" data-act="peek">Look at the canyon first</button></div>`;
 }
 
 export function openTable() {

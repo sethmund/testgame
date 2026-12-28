@@ -14,8 +14,9 @@ import { deal, illness } from "./illness.js";
 import { barred, oldWays, traffic } from "./paths.js";
 import { folk, grown, pop, ppl, settleHomes, soul } from "./people.js";
 import { road } from "./road.js";
-import { capF, capW, heldBack, live, needF, needW, step } from "./stores.js";
+import { SEEP, capF, capW, heldBack, live, needF, needW, step } from "./stores.js";
 import { broke, endSeason, openSit, rise } from "./table.js";
+import { traders } from "./trade.js";
 import { chose, thinking, upkeep } from "./troubles.js";
 import { T, belief, moods, say } from "./trust.js";
 import { at3, clamp, rnd } from "./util.js";
@@ -34,8 +35,8 @@ function start(seed) {
     b: [],
     cut: [],
     st: [
-      { f: 16, w: 0, t: 20, i: 5 },
-      { f: 14, w: 4, t: 24, i: 3 },
+      { f: 16, w: 0, t: 20, i: 9 },
+      { f: 14, w: 4, t: 24, i: 6 },
       { f: 92, w: 5, t: 20, i: 1 },
     ],
     R: 18,
@@ -55,6 +56,10 @@ function start(seed) {
     ],
     muck: [0.05, 0.1, 0.1],
     soil: 0.05,
+    rotZ: [0, 0, 0],
+    grewZ: [0, 0, 0],
+    trader: null,
+    nextTrade: 0,
     foul: [0, 0.05, 0.08],
     hz: [0, 0, 0],
     th: [0, 0, 0],
@@ -202,7 +207,8 @@ function daily(S) {
       sickn[p.z]++;
       continue;
     }
-    if (grown(p)) hd[p.z] += p.age > 55 ? 0.6 : 1;
+    // anybody over seven carries something
+    if (p.age > 6) hd[p.z] += p.age > 55 ? 0.6 : grown(p) ? 1 : 0.4;
   }
   const care = [0, 0, 0],
     clean = [0, 0, 0];
@@ -227,12 +233,13 @@ function daily(S) {
     if (b.work > 0) {
       b.work -= 0.5 + hd[b.z] / 9;
       if (b.work <= 0 && B[b.k].beds) settleHomes(S);
+      if (b.work <= 0 && b.k === "stilt") T(S, 2, 3);
     }
   // the reservoir
-  const inW = w ? 4.6 * S.rain : 0.2,
+  const inW = w ? 5.4 * S.rain : SEEP + 0.1,
     own = needW(S, 0);
   S.R += inW - own - (w ? 0 : 0.1 * S.m.evap);
-  const roof = S.cap * (w && S.terms.hl_k ? 0.6 : 1);
+  const roof = S.cap * (w && S.terms.hl_k ? 0.75 : 1);
   if (S.R > roof) S.R = roof;
   if (S.R < 0) {
     S.R = 0;
@@ -261,8 +268,8 @@ function daily(S) {
         S.moved[k] = m2;
       }
     } else {
-      const keep = g === "f" ? needF(S, a) * 4 : 0,
-        full = g === "f" ? capF(S, b) * 1.1 : 60,
+      const keep = g === "f" ? needF(S, a) * (n.wet ? 10 : 14) : 0,
+        full = g === "f" ? capF(S, b) * 1.1 : 90,
         h = Math.min(m, Math.max(0, st[a][g] - keep));
       if (h < m * 0.4) broke(S, k);
       if (st[b][g] < full) {
@@ -297,8 +304,10 @@ function daily(S) {
     S.crop = 0;
   }
   const tr = live(S, "terr").length;
-  st[0].f += tr * (w ? 0.11 : S.R > 20 ? 0.07 : 0);
+  st[0].f += tr * (w ? 0.14 : S.R > 20 ? 0.09 : 0);
   if (tr && !w) S.R = Math.max(0, S.R - tr * 0.04);
+  S.rotZ = [0, 0, 0];
+  S.grewZ = [tr * (w ? 0.14 : S.R > 20 ? 0.09 : 0), 0, grew];
   for (let z = 0; z < 3; z++) {
     st[z].f -= fn[z];
     const c = capF(S, z);
@@ -307,6 +316,7 @@ function daily(S) {
       const gone = st[z].f * (live(S, "shed", z).length ? 0.0042 : 0.0065) * (chose(S, "smoke") ? 0.3 : 1);
       st[z].f -= gone;
       S.lost.grain += gone;
+      S.rotZ[z] = gone;
     }
     if (st[z].f <= 0) {
       st[z].f = 0;
@@ -337,6 +347,7 @@ function daily(S) {
   folk(S);
   moods(S, P, sickn);
   road(S);
+  traders(S);
   traffic(S);
   upkeep(S);
   if (S.th.some((v) => v > 0.2)) S.lost.thirst++;

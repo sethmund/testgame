@@ -37,6 +37,10 @@ Edit `src/`, then:
 `src/sim/gnats.js` is the marsh: what breeds there and how far up the valley it comes.
 `src/sim/epi.js` logs every infection with its true source. `src/ui/report.js` turns that into the numbers at the end.
 `src/sim/filth.js` decides what leaks: only things near the water reach it (`runs` in `land.js`). It keeps a list of every place filth gets into the river (`S.src`). The map and the tap text read from it.
+`src/sim/alarm.js` looks ahead: what will run out, when, and why. The warnings and the food table read from it.
+`src/sim/advise.js` works out what each side ends a season with, and the terms both would take.
+`src/sim/trade.js` is the trader at the gate.
+`src/data/facts.js` is what every building is worth in numbers. If you change a rule, change the number there too.
 `src/data/asks.js` decides which one to three buildings a level asks for.
 `src/sim/land.js` is the shape of the canyon: the spring, the levels, the clay banks.
 Every top-level name in `src/` has to be unique. The build stops if one is not.

@@ -36,7 +36,7 @@ const kd = (a, b) =>
     return (f[0] === a && f[1] === b) || (f[0] === b && f[1] === a);
   });
 function sit(S, st) {
-  if (st === "careful") for (let z = 0; z < 3; z++) if (S.away[z]) C.plead(S, z);
+  if (st === "careful" || st === "advised") for (let z = 0; z < 3; z++) if (S.away[z]) C.plead(S, z);
   for (const [a, b] of C.pairs(S)) {
     if (!S.sit) break;
     const t = S.sit.terms,
@@ -60,6 +60,13 @@ function sit(S, st) {
         }
         C.shake(S, a, b);
       }
+      continue;
+    }
+    // takes whatever the table suggests
+    if (st === "advised") {
+      const w = C.suits(S, a, b);
+      if (w) Object.assign(t, w);
+      C.shake(S, a, b);
       continue;
     }
     if (st === "random") {
@@ -148,7 +155,7 @@ function play(seed, st) {
   const fixed = /^careful(\d)$/.exec(st);
   if (fixed) st = "careful";
   const S = C.start(seed),
-    smart = st === "careful";
+    smart = st === "careful" || st === "advised";
   let stat = { hun: [0, 0, 0], th: [0, 0, 0], n: 0, forks: 0, absent: 0, flood: [] },
     tl = [];
   let ci = -1,
@@ -158,6 +165,7 @@ function play(seed, st) {
     if (S.over) break;
     if (S.sit) C.rise(S);
     C.tick(S, 1);
+    if (play.look) play.look(S);
     const d = S.day | 0;
     stat.n++;
     for (let z = 0; z < 3; z++) {
@@ -197,11 +205,21 @@ function play(seed, st) {
     }
     if (S.waiting && d > S.waiting.t + 1) {
       const sp = C.spare(S),
-        z = [2, 1, 0].sort((a, b) => sp[b] - sp[a])[0];
+        z = [2, 1, 0].sort((a, b) => (sp[b] > 2 ? 9 : sp[b]) - C.pop(S, b) * 0.2 - (sp[a] > 2 ? 9 : sp[a]) + C.pop(S, a) * 0.2)[0];
       C.admit(S, sp[z] >= S.waiting.n - (smart ? 0 : 2) ? z : -1);
     }
     if (smart && !S.party && d > 50 && d > (S.lastParty || 0) + 70 && S.st[2].f > 25)
       C.party(S, S.st[2].i < 2 ? "scrap" : "people");
+    if (S.trader && (smart || Math.random() < 0.1)) {
+      if (S.st[2].t > 34) C.swap(S, C.days(S, 2, "f") < 15 ? 1 : 0, C.days(S, 2, "f") < 15 ? 2 : 1);
+    }
+    // reads the warnings, and does the obvious thing about them
+    if (st === "advised")
+      for (const al of C.alarms(S))
+        if (al.hot > 1 && /food|water/.test(al.id) && S.recalled !== S.ci && !S.sit) {
+          C.recall(S);
+          sit(S, st);
+        }
     if (smart) C.walk(S);
     if (S.fed === undefined || d > S.fed + 60) if (C.DO.feast.can(S) && S.st[2].f > 45) C.DO.feast.go(S);
     if (smart && Math.max(...S.muck) > 0.5 && C.DO.muck.can(S) && !C.wet(S)) C.DO.muck.go(S);
@@ -241,13 +259,11 @@ function play(seed, st) {
         }
         if (z === 2) {
           if (c("field") * 4 < P * 0.62) L.push("field");
-          if (c("well") < 4) L.push("well");
           if (!c("shed") && !c("gran")) L.push("shed");
           if (!c("gran")) L.push("gran");
           if (!c("fire")) L.push("fire");
           if (!c("clay")) L.push("clay");
           if (!c("cart")) L.push("cart");
-          if (smart && !c("pond")) L.push("pond");
           if (c("gran") < Math.floor(P / 9)) L.push("gran");
         }
         if (!c("sick")) L.push("sick");
