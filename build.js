@@ -1,46 +1,36 @@
-// Joins src/ into one playable file: index.html. No dependencies.
-// Works because every top-level name in src/ is unique. It stops and says so if one is not.
-import { createHash } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
-import vm from "node:vm";
+// Joins src/ into what the page loads: index.html and engine.js. No dependencies.
+// The files in src/sim and src/ui are joined in the order of their numbers, into one script.
+const fs = require("node:fs"),
+  path = require("node:path"),
+  vm = require("node:vm"),
+  { createHash } = require("node:crypto");
 
-const order = [];
-const seen = new Set();
-const names = new Map();
+process.chdir(__dirname);
+const read = (f) => fs.readFileSync(f, "utf8"),
+  join = (dir) =>
+    fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".js"))
+      .sort()
+      .map((f) => `/* ${path.basename(dir)}/${f} */\n${read(path.join(dir, f)).trim()}\n`)
+      .join("\n");
 
-function visit(file) {
-  if (seen.has(file)) return;
-  seen.add(file);
-  const code = fs.readFileSync(file, "utf8");
-  for (const m of code.matchAll(/^import [^;]*? from "([^"]+)";$/gm)) visit(path.join(path.dirname(file), m[1]));
-  for (const m of code.matchAll(/^(?:export )?(?:const|let|function) ([\w$]+)/gm)) {
-    if (names.has(m[1])) throw new Error(`"${m[1]}" is in both ${names.get(m[1])} and ${file}. Rename one.`);
-    names.set(m[1], file);
-  }
-  const body = code
-    .replace(/^import [^;]*? from "[^"]+";\n/gm, "")
-    .replace(/^export (?=const|let|function)/gm, "");
-  order.push(`/* ${path.relative("src", file)} */\n${body.trim()}`);
-}
-
-process.chdir(import.meta.dirname);
-visit("src/ui/main.js");
-const raw = order.join("\n\n"),
-  // a short number that changes whenever the game does
-  id = createHash("sha1")
-    .update(raw + fs.readFileSync("src/style.css", "utf8") + fs.readFileSync("src/page.html", "utf8"))
-    .digest("hex")
-    .slice(0, 7),
-  js = raw.replace('BUILD = "0000000"', `BUILD = "${id}"`);
-if (js === raw) throw new Error("nowhere to put the version number");
-// catches a name used twice that the check above could not see. It only reads the code, it does not run it
-new vm.Script(`{\n${js}\n}`, { filename: "index.html" });
+const raw = `${join("src/sim")}\n${join("src/ui")}`,
+  style = read("src/style.css").trim(),
+  shell = read("src/page.html"),
+  engine = read("src/map/engine.js"),
+  hash = createHash("sha1").update(raw + style + shell + engine);
+for (const f of fs.readdirSync("map").sort()) hash.update(fs.readFileSync(path.join("map", f)));
+// a short number that changes whenever the game does
+const id = hash.digest("hex").slice(0, 7),
+  stamp = (s, what) => {
+    if (!s.includes("0000000")) throw new Error(`nowhere to put the version number in ${what}`);
+    return s.replaceAll("0000000", id);
+  },
+  js = stamp(raw, "src/ui");
+new vm.Script(js, { filename: "index.html" }); // catches a name used twice. It only reads the code, it does not run it
 if (js.includes("</script")) throw new Error("a closing script tag inside the code would end the page early");
-const page = fs
-  .readFileSync("src/page.html", "utf8")
-  .replace("/*STYLE*/", () => fs.readFileSync("src/style.css", "utf8").trim())
-  .replace("/*GAME*/", () => `{\n${js}\n}`);
-fs.writeFileSync("index.html", page);
+fs.writeFileSync("index.html", stamp(shell, "src/page.html").replace("/*STYLE*/", () => style).replace("/*GAME*/", () => js.trimEnd()));
+fs.writeFileSync("engine.js", stamp(engine, "src/map/engine.js"));
 fs.writeFileSync("version.txt", id + "\n");
-console.log(`index.html, version ${id}: ${order.length} modules, ${Math.round(page.length / 1024)} KB`);
+console.log(`version ${id}`);

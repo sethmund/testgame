@@ -1,9 +1,9 @@
 {
   "name": "foulground",
   "private": true,
-  "type": "module",
   "scripts": {
     "build": "node build.js",
+    "start": "python3 -m http.server 8000",
     "bots": "node test/bots.js"
   }
 }

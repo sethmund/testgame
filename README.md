@@ -2,50 +2,54 @@
 
 **[Play it in your browser](https://sethmund.github.io/testgame/)**, phone or computer, nothing to install.
 
-<img src="docs/canyon.png" width="300" alt="The canyon in the rains: the dam at the top, the river bending past the mills, farms below">
+<img src="docs/canyon.png" width="720" alt="The canyon in ink: the whole of it from the dam to the marsh, the works along the river in the Midlands, and the woods and streams of the Lowlands">
 
-A canyon under a desert, three levels that need each other, and a river that carries whatever is put in it.
-You own nothing. You broker what crosses between them, twice a year, when the rain starts and when it stops.
+Three levels of a canyon that need each other, one river, and whatever is in it.
+The Highlands have ore and water and nothing to eat. The Midlands have the works. The Lowlands have the food, the timber and the marsh.
+You place what gets built, settle what crosses between them, and have 120 years. Every canyon has five sicknesses out of fourteen, and one great flood, drought or sickness on its way.
 
-The number under the title says which version you are looking at. The page fetches a newer one by itself if there is one.
+The page is `index.html` on the `main` branch, served by GitHub Pages. It fetches a newer version by itself if there is one.
+It loads three.js and two typefaces from the web, so it needs a connection the first time.
 
-The page is `index.html` on the `main` branch, served by GitHub Pages. To play a copy you have changed, build it and open that file.
+The older versions are all still playable, each at its own address: **[older versions](https://sethmund.github.io/testgame/old/)**.
+They are finished pages in `old/`, kept as they were, and `build.js` does not touch them.
 
 ## Changing it
 
 Edit `src/`, then:
 
-    node build.js        # joins src/ into index.html
-    node test/bots.js    # scripted players: how often each kind of play survives
-    python3 test/tap.py  # plays whole games by tapping (needs playwright and Chrome)
+    node build.js               # joins src/ into index.html and engine.js
+    python3 -m http.server      # then open localhost:8000. Opening the file directly does not work
+    node test/bots.js expert 40 # scripted players: how often each kind of play survives
+    python3 test/play.py        # four whole games through the page (needs playwright and Chrome)
 
-`index.html` is built. Do not edit it by hand.
+`index.html`, `engine.js` and `version.txt` are built. Do not edit them by hand.
 
 | Folder | What is in it |
 |---|---|
-| `src/data` | Buildings, schemes, sicknesses, hard decisions, deals. Most changes start and end here. |
 | `src/sim` | The rules. No drawing and no page, so the scripted players can run it. |
-| `src/draw` | Pixel art, the land, one frame of the map. |
-| `src/ui` | Panels, the bargaining table, input, saving. |
+| `src/ui` | Menus, the bargaining table, placing things, the book, saving. |
+| `src/map` | The ink map, in three.js. It reads the state of the game and draws it. |
+| `map` | The shape of the ground, and three pictures of it, one for each height of the dam. |
 
-`src/sim/day.js` is one day in order, and the best place to start reading.
-`src/data/opening.js` is the first year: who speaks, when, and which buttons appear.
-`src/data/schemes.js` is what each level wants to get done: three schemes apiece, each with a quick way that does harm and a slow way that does not. `src/sim/schemes.js` runs the three crews. `src/sim/upkeep.js` is what it all costs to keep standing.
-`src/data/hard.js` is the decisions nobody wants: the six hard sicknesses, the great work, who argues what, and what can be promised for it. `src/sim/hard.js` puts it to the three levels and does whatever was decided.
-`src/sim/flood.js` is storms, how deep they stand (`depthOf`), and what can be done in the week before one. A spot in the Lowlands floods when the water is deeper than the ground is high (`lie` in `land.js`). The great flood comes in year 7, 8 or 9.
-`src/sim/last.js` is the last table, in year 12, and the four ways it can end.
-`src/sim/book.js` keeps the census and the stores, a page a year. `src/ui/record.js` shows them.
-`src/sim/land.js` holds the river's line as a short table (`LINE`), and the whole canyon is cut around it.
-`src/sim/paths.js` is who walks where, the tracks that wears in, and what a good or bad track does to work, trade and sickness.
-`src/sim/building.js` says where things fit, and which works each water wheel turns. Wheels only run in the Midlands. Anything can be pulled down again: `raze` and `lower` are in there too.
-`src/sim/gnats.js` is the marsh: what breeds there and how far up the valley it comes.
-`src/sim/epi.js` logs every infection with its true source. `src/ui/report.js` turns that into the numbers at the end.
-`src/sim/filth.js` decides what leaks: only things near the water reach it (`runs` in `land.js`). Every house and pit makes its own. It keeps a list of every place filth gets into the river (`S.src`), and another for what the fires leave behind (`S.ash`), which nobody catches but which burns the crops. The map and the tap text read from it.
-`src/sim/alarm.js` looks ahead: what will run out, when, and why. The warnings and the food table read from it.
-`src/sim/advise.js` works out what each side ends a season with, and the terms both would take.
-`src/sim/work.js` is what each level does all day. `CHAIN` is the whole of the metal trade: ore to crude iron to good iron to tools, with what each step uses and how fast it goes.
-`src/sim/trade.js` is the trader at the gate. `src/sim/rush.js` is one level asking another for help in the middle of a season: goods, hands, or a floor to sleep on when it floods.
-`src/data/facts.js` is what every building is worth in numbers. If you change a rule, change the number there too.
-`src/data/asks.js` decides which one to three buildings a level asks for.
-`src/sim/land.js` is the shape of the canyon: the streams, the levels, the bridges (`SPANNED`), the clay banks.
-Every top-level name in `src/` has to be unique. The build stops if one is not.
+The files in `src/sim` and `src/ui` are joined in the order of their numbers into one script, so every top-level name has to be unique. The build stops if one is not.
+
+## Where to look
+
+| To change | Go to |
+|---|---|
+| Costs and overall balance | `TUNE` and `BUILD` in `src/sim/04-buildings.js` |
+| Sicknesses | `src/sim/02-sicknesses.js`, and how they come and spread in `29-outbreaks.js` and `27-step.js` |
+| Schemes, quick and slow | `src/sim/03-schemes.js` |
+| The great flood, drought and sickness, and what being ready means | `src/sim/14-disasters.js` |
+| Major builds | `src/sim/15-major.js`, and how they are paid for in `major8` in `11-crews.js` |
+| What gets built first | `kept9`, `first9` and `crews` in `src/sim/11-crews.js` |
+| Treaties, promises and the table | `src/sim/13-bargain.js`, `20-promises.js`, `21-table.js` |
+| Events and their answers | `src/sim/30-events.js` |
+| Newcomers | `src/sim/28-newcomers.js` |
+| What unlocks when, and why | `src/sim/18-unlocks.js` |
+| The words in the glossary | `src/ui/15-how.js` |
+
+`src/sim/27-step.js` is one step of time, in order, and the best place to start reading. There are 24 to a year.
+
+The aims for balance: a beginner wins about one game in three, and an expert about nine in ten.
