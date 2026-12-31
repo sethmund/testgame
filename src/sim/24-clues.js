@@ -35,7 +35,7 @@ function learn(S, O) {
   const n = Math.min(3, was + 1 + ((O.apart ?? 0) > 0.5 && S.r() < 0.4 ? 1 : 0));
   S.know[O.k] = n;
   for (let i = was; i < n; i++) {
-    const t = i < 2 ? (i ? CLUES[O.k][i] : `${CLUES[O.k][i]} ${noticed(S, O.k)}`) : `They have a name for it now. They call it ${HARD[O.k].n}. ${HARD[O.k].how}`;
+    const t = i < 2 ? CLUES[O.k][i] : `They have a name for it now. They call it ${HARD[O.k].n}. ${HARD[O.k].how}`;
     S.heard.push({ y: year(S), t, k: O.k });
     note(
       S,

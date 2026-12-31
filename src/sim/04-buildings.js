@@ -99,6 +99,9 @@ const TUNE = Object.assign(
     rust: 0.14,
     nag: 0.15,
     nagm: 0.8,
+    // whoever got up from one sickness, when the other one it opens the door to comes round
+    wake: 1.6,
+    wakecf: 1.3,
   },
   typeof process !== "undefined" && process.env.TUNE ? JSON.parse(process.env.TUNE) : {},
 );

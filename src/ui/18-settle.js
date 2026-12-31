@@ -42,7 +42,10 @@ const TURNUP = [
   ["acc", () => S.t >= TICKS * 0.5, "", "", ""],
 ];
 function begin(fresh) {
-  S = (!fresh && load()) || newGame((Math.random() * 1e9) | 0, 1);
+  S = (!fresh && load()) || newGame((Math.random() * 1e9) | 0, 1, KN.last);
+  // so that the next one is not this one again
+  KN.last = { fate: S.fate.k, hard: Object.keys(HARD).filter((k) => !S.never.includes(k)) };
+  keepK();
   document.body.classList.toggle("first", S.first != null);
   S.skies = S.skies || [];
   play = false;

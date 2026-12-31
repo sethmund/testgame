@@ -130,13 +130,6 @@ function needs(S, c = count(S), fk = S.fate.k) {
     big9(1, 0.14, "Pipes from the lake");
     big9(0, 0.08, "Iron stoves, to boil the water and the bedding");
   }
-  // the same things help, but not by the same amount in every canyon
-  if (fk === S.fate.k && S.fate.nw) {
-    const a = L.reduce((q, x) => q + x.w, 0);
-    L.forEach((x, i) => (x.w *= S.fate.nw[i]));
-    const b = L.reduce((q, x) => q + x.w, 0);
-    for (const x of L) x.w *= a / b;
-  }
   return L;
 }
 // how near they are to being ready for it, from nothing to one

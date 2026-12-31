@@ -90,7 +90,7 @@ function great(S, c, tk) {
   if (!F.on && tk === 5 && F.said < 4 && y >= F.at[F.said]) {
     const i = F.said++,
       wrong = !i && F.lie[0] ? FATE[F.lie[0]] : q,
-      t = i === 1 ? `${q.hint[1]} ${q.hint[2]}` : i === 2 ? `${q.near} ${shape(S).say}`.trim() : wrong.hint[i];
+      t = i === 1 ? `${q.hint[1]} ${q.hint[2]}` : i === 2 ? q.near : wrong.hint[i];
     S.heard.push({ y, t });
     note(
       S,
@@ -123,8 +123,8 @@ function great(S, c, tk) {
     p = (F.p = Math.max(ready(S, c), F.p * 0.98)),
     v = takes9(S, p);
   if (F.k === "flood" && tk === 10) {
-    const w = shape(S).yrs[i] ?? 0.3,
-      n = kill8(S, (x) => Math.min(0.97, w * v * shape(S).z[x.z] * (x.a < 6 || x.a > 55 ? 1.2 : 0.95)), "great");
+    const w = i ? 0.3 : 1,
+      n = kill8(S, (x) => Math.min(0.97, w * v * [0.45, 0.95, 1.1][x.z] * (x.a < 6 || x.a > 55 ? 1.2 : 0.95)), "great");
     let b = 0;
     for (const h of [...S.P])
       if (
@@ -153,8 +153,8 @@ function great(S, c, tk) {
     );
   }
   if (F.k === "drought" && tk === 20) {
-    const e = 1 - (1 - v) ** ((shape(S).yrs[i] ?? 1) / 2.6),
-      n = kill8(S, (x) => Math.min(0.95, e * (x.a < 6 || x.a > 55 ? 1.35 : 0.9) * shape(S).z[x.z]), "great");
+    const e = 1 - (1 - v) ** (1 / 2.6),
+      n = kill8(S, (x) => Math.min(0.95, e * (x.a < 6 || x.a > 55 ? 1.35 : 0.9) * [0.75, 1.05, 1.05][x.z]), "great");
     note(
       S,
       2,
@@ -171,7 +171,7 @@ function great(S, c, tk) {
     ])
       sore(S, a, b, 2, 14 * v);
   }
-  if (F.k === "plague" && (!S.out || !S.out.great) && F.waves < shape(S).yrs.length && tk === (F.waves ? 6 : 1) && i >= F.waves) {
+  if (F.k === "plague" && (!S.out || !S.out.great) && F.waves < 2 && tk === (F.waves ? 6 : 1) && i >= F.waves) {
     S.lastK = "";
     for (const x of S.ppl) {
       x.h = 0;
@@ -189,7 +189,7 @@ function great(S, c, tk) {
     F.waves++;
     c.ill = count(S).ill;
   }
-  if (i >= shape(S).yrs.length && tk === 0 && !S.out) {
+  if (i >= q.d && tk === 0 && !S.out) {
     F.done = 1;
     const left = c.n,
       ok = left >= Math.max(150, F.n0 * 0.6);
