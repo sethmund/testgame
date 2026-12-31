@@ -1,20 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Foulground</title>
+<html lang="en"><head><meta charset="utf-8"><title>Foulground</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Libre+Caslon+Text:wght@400;700&display=swap">
 <style>
 /*STYLE*/
 </style>
-</head>
-<body>
-<canvas id="view" tabindex="0" aria-label="The canyon. Drag to look around, tap a building or a person."></canvas>
-<div id="top"><div id="bar" class="box"></div><div id="lv"></div><div id="news" aria-live="polite"></div></div>
-<div id="foot"><div id="sheet" class="box" hidden></div><div id="call"></div><div id="acts"></div></div>
-<div id="full" role="dialog" aria-modal="true" hidden></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script></head>
+<body><h1 hidden>Foulground</h1><p id="wait">Unrolling the map</p><div id="dull"></div>
+<div id="top" class="sheet"><div id="yr"><b></b><span></span></div><button id="folk" type="button" aria-label="The count"><b></b><u>people</u></button><button class="tick" id="pause" type="button"></button><button class="tick" id="fast" type="button"></button></div>
+<div id="go"><button type="button" data-fly="all">All of it</button><button type="button" data-fly="high">Highlands</button><button type="button" data-fly="mid">Midlands</button><button type="button" data-fly="low">Lowlands</button></div>
+<div id="chips"><button id="dis" type="button" data-coming hidden></button><button id="owe" type="button" data-prom hidden></button></div>
+<p id="line" aria-live="polite"></p>
+<nav id="bar" class="sheet" aria-label="Menu"><button type="button" data-bar="build">Build</button><button type="button" data-bar="acc">Stores</button><button type="button" data-bar="deals">Trade</button><button type="button" data-bar="sch">Schemes</button><button type="button" data-bar="ways">Rules</button><button type="button" data-bar="book">Book</button></nav>
+<div id="book" hidden><main><div id="tabs"></div><section id="chart" class="sheet"></section><section id="know" class="sheet" style="padding:12px 14px;margin-bottom:10px"></section><div id="press" class="sheet"></div><div class="two"><section id="pyr" class="sheet"></section><section id="facts" class="sheet"></section></div><button id="say" class="sheet" type="button"></button><div id="pol" hidden></div><div id="foot"><button id="known9" type="button" data-kcat="sick">What is known</button><button id="again" type="button">Back to the front page</button></div></main><button type="button" id="shutbook" data-closebook>Back to the map</button></div>
+<div id="veil" hidden></div>
 <script>
 /*GAME*/
 </script>
-</body>
-</html>
+<script type="module" src="engine.js?v=0000000"></script>
+</body></html>

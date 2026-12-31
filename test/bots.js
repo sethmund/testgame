@@ -1,411 +1,545 @@
-import { CAN as C } from "../src/sim/index.js";
-const mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1),
-  med = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
-function place(S, k, z) {
-  const d = C.B[k];
-  if (k === "dam") return C.build(S, k, 28, 18);
-  if (z === 1 || d.z === 1) {
-    let l = C.room(S, k, 1);
-    // no ground left: a cabin comes down for something that sleeps more
-    if (!l.length && (k === "row" || k === "tall")) {
-      const h = S.b.find((b) => b.k === "home" && b.z === 1);
-      if (h) C.raze(S, h.id);
-      l = C.room(S, k, 1);
-    }
-    return l.length && C.build(S, k, ...l[(Math.random() * l.length) | 0]);
+// Scripted players: how often each kind of play survives. node test/bots.js beginner 40
+// (or expert, scramble, boma, greedy, nocity, noprep, shacks, neglect, noready, all), then how many games, then which to start from
+const G = require("./sim.js");
+const wait = (S, k) => S.q.filter((o) => o.k === k).length,
+  ri = (S, n) => ((S.b9 = (S.b9 * 1103515245 + 12345) & 0x7fffffff), (S.b9 >> 8) % n),
+  rf = (S) => ri(S, 10000) / 10000;
+const rf0 = (S) => ((S.t / 24) | 0) % 3 === 0;
+const near = (S, z, d) => {
+  const j = z === 1 ? S.P.find((p) => p.k === "works") : S.land[0],
+    k = G.HOME[z];
+  for (let t = 0; t < 60; t++) {
+    const a = rf(S) * 6.283,
+      x = j.x + Math.cos(a) * d,
+      y = j.y + Math.sin(a) * d,
+      at = { x, y, a: 0 };
+    if (!G.fit(S, k, at)) return at;
   }
-  if (d.z != null) z = d.z;
-  let best = null,
-    bs = 1e9;
-  for (let i = 0; i < 300; i++) {
-    const y = [7, 20, 40][z] + Math.random() * [24, 24, 34][z],
-      x = C.riv(y) + (Math.random() - 0.5) * (z === 2 ? 40 : 34);
-    if (C.zone(x, y) !== z || C.bad(S, k, x, y)) continue;
-    const s = Math.random() + (k === "field" && Math.random() < 0.6 && !C.silt(x, y) ? 1 : 0);
-    if (s < bs) {
-      bs = s;
-      best = [x, y];
-    }
-    if (i > 120 && best) break;
-  }
-  return best && C.build(S, k, ...best);
-}
-const kd = (a, b) =>
-  Object.keys(C.FL).filter((k) => {
-    const f = C.FL[k];
-    return (f[0] === a && f[1] === b) || (f[0] === b && f[1] === a);
-  });
-function sit(S, st) {
-  if (st === "careful" || st === "advised") for (let z = 0; z < 3; z++) if (S.away[z]) C.plead(S, z);
-  for (const [a, b] of C.pairs(S)) {
-    if (!S.sit) break;
-    const t = S.sit.terms,
-      ks = kd(a, b).filter((k) => C.legal(S, k));
-    if (st === "idle") continue;
-    if (st === "newbie") {
-      for (const z of [a, b])
-        for (const g of ["f", "w"])
-          if (C.dry(S, z, g, t) != null && Math.random() < 0.7) {
-            const k = ks.find((k) => C.FL[k][1] === z && C.FL[k][2] === g);
-            if (k) t[k] = Math.min(3, (t[k] || 0) + 1);
-          }
-      if (!C.shake(S, a, b)) {
-        for (let n = 0; n < 14; n++) {
-          const [x, y] = C.both(S, a, b, t);
-          if (x.ok && y.ok) break;
-          const v = !x.ok ? x : y,
-            z = !x.ok ? a : b;
-          if (v.best && Math.random() < 0.65) t[v.best] = Math.min(C.FL[v.best][5] || 3, (t[v.best] || 0) + 1);
-          else if (v.worst) t[v.worst] = Math.max(0, (t[v.worst] || 0) - 1);
-        }
-        C.shake(S, a, b);
-      }
-      continue;
-    }
-    // takes whatever the table suggests
-    if (st === "advised") {
-      const w = C.suits(S, a, b);
-      if (w) Object.assign(t, w);
-      C.shake(S, a, b);
-      continue;
-    }
-    if (st === "random") {
-      for (let i = 0; i < 12; i++) {
-        for (const k of ks) t[k] = (Math.random() * ((C.FL[k][5] || 3) + 1)) | 0;
-        if (C.shake(S, a, b)) break;
-      }
-      continue;
-    }
-    if (st === "greedy") {
-      for (const k of ks) t[k] = 0;
-      for (const k of ks)
-        for (let u = 1; u <= (C.FL[k][5] || 3); u++) {
-          const o = t[k];
-          t[k] = u;
-          const [x, y] = C.both(S, a, b, t);
-          if (!x.ok || !y.ok) t[k] = o;
-        }
-      C.shake(S, a, b);
-      continue;
-    }
-    // careful: score what each level really needs, search acceptable terms
-    const bud =
-      (S.R - C.held(S)) /
-      (([1, 2].reduce((a, z) => a + C.needW(S, z), 0) + C.needW(S, 0) + 0.2) * Math.max(8, C.now(S).left));
-    const val = () => {
-      let v = 0;
-      for (const k of ks) {
-        const u = t[k] || 0,
-          f = C.FL[k],
-          g = f[2],
-          w = C.wet(S);
-        if (!u) {
-          if (g === "w") v -= f[1] === 2 ? 5 : 6;
-          if (g === "f") v -= C.days(S, f[1], "f") < 30 ? 6 : 2;
-          if (g === "i") v -= S.st[f[1]].i < 3 ? 2.5 : 0.5;
-          if (g === "t") v -= S.st[f[1]].t < 14 ? 2.5 : 0.5;
-          if (g === "c") v -= 2.2;
-          if (g === "m") v -= S.tool[f[1]] < 0.6 ? 4 : 2;
-          if (g === "r") v -= C.year(S) > 5 ? 3.5 : 2;
-          if (g === "k") v -= S.lastFlood > 0.6 ? 1.2 : 0;
-          if (g === "y") v -= f[1] === 1 ? (S.st[1].y < 8 ? 1.6 : 0) : S.st[0].y < 12 && !C.chose(S, "earth") ? 0.8 : 0;
-          if (g === "h") v -= C.pop(S, 1) > C.beds(S, 1) ? 1.5 : 0;
-        } else {
-          const nd =
-            g === "w"
-              ? bud > 0.95
-                ? 2
-                : 1
-              : g === "f"
-                ? C.days(S, f[1], "f") < 25
-                  ? 3
-                  : 2
-                : g === "o"
-                  ? S.st[1].o < 12 ? 3 : 2
-                : g === "i" || g === "m"
-                  ? S.st[f[1]][g] < 4 ? 2 : 1
-                  : g === "t"
-                    ? S.st[f[1]].t < 26 && f[1] === 1
-                      ? 3
-                      : S.st[f[1]].t < 20 ? 2 : 1
-                    : 1;
-          v -= Math.abs(u - nd) * 0.8 + (g === "k" && !(S.lastFlood > 0.6) ? 1.5 : 0);
-        }
-      }
-      return v;
+  return G.auto(S, k);
+};
+const deal = (S, c, greedy) => {
+  for (let i = 0; i < 3; i++) {
+    const p = S.pact[i],
+      y = (S.t - p.last) / 24;
+    if (p.on && !p.open && y < 6) continue;
+    if (S.t % 12) continue;
+    const ks = Object.keys(S.terms).filter((k) => {
+      const [a, b] = G.FLOW[k];
+      return G.PAIRS[i].includes(a) && G.PAIRS[i].includes(b);
+    });
+    let best = null,
+      bv = -1;
+    const W = {
+      hm_o: 3,
+      lm_f: 2.5,
+      lh_f: 2,
+      ml_m: 1.5,
+      mh_m: 1.2,
+      ml_c: 1.4,
+      lm_t: 2,
+      mh_l: 1.7,
+      ml_l: 1.8,
+      hm_w: 0.5,
+      hl_w: 0.8,
     };
-    let bst = null,
-      bv = -1e9;
-    for (let r = 0; r < 260; r++) {
-      for (const k of ks) t[k] = (Math.random() * ((C.FL[k][5] || 3) + 1)) | 0;
-      const [x, y] = C.both(S, a, b, t);
-      if (!x.ok || !y.ok) continue;
-      const v = val();
-      if (v > bv) {
+    const n = 4 ** ks.length;
+    for (let m = 0; m < n; m++) {
+      const t = {};
+      let q = m,
+        v = 0;
+      for (const k of ks) {
+        t[k] = q % 4;
+        q >>= 2;
+        v += Math.min(t[k], 2.2) * W[k];
+      }
+      if (v <= bv) continue;
+      const w = G.weigh(S, c, i, t);
+      if (w[0] >= 0 && w[1] >= 0) {
+        best = t;
         bv = v;
-        bst = { ...t };
       }
     }
-    if (bst) {
-      Object.assign(t, bst);
-      C.shake(S, a, b);
-    }
+    if (best) G.strike(S, i, best);
+    else if (G.amends && S.t - (p.paid ?? -999) > 72) G.amends(S, i);
   }
-  if (S.sit) C.rise(S);
-}
-function play(seed, st) {
-  // "careful0", "careful1", "careful2" play carefully but settle the night work one way for good
-  const fixed = /^careful(\d)$/.exec(st);
-  if (fixed) st = "careful";
-  const S = C.start(seed),
-    smart = st === "careful" || st === "advised";
-  let stat = { hun: [0, 0, 0], th: [0, 0, 0], n: 0, forks: 0, absent: 0, flood: [] },
-    tl = [];
-  let ci = -1,
-    lf = 0;
+};
+const flags = (S, c) => ({
+  farm: c.w[2] > S.B.farm * 36,
+  ground: c.w[2] > S.B.farm * 36 && rf0(S),
+  works: (S.strain ?? 1) < 0.9,
+  mine: (S.ob ?? 1) < 0.85,
+  gran: S.spoilt && S.t - S.spoilt < 48,
+  far: c.n > 60 && S.far < c.n * 0.09,
+  bath: S.filth > 0.4 && c.z[1] > 120 && S.bathd < 0.5,
+  mkt: c.z[1] > 120 && S.mktd < 0.4,
+  hall: c.n > 200 && !S.B.hall,
+  camp: S.q.some((o) => o.wait === "lumber") && S.Rw[1] < 14 && S.B.camp < 2 + c.n / 60,
+  barr: S.shk[1] > c.z[1] * 0.3 + 8,
+});
+const P = {
+  // reads the red lines, does something about most of them, guesses at the rest
+  beginner(S, c) {
+    const f = flags(S, c),
+      P = S.pol;
+    if (S.t % 24 === 0) {
+      if (
+        (S.sawn ?? 1) > 0.85 &&
+        (S.Tz[1] < 14 || S.q.some((o) => o.wait === "lumber")) &&
+        !wait(S, "saw") &&
+        rf(S) < 0.5
+      )
+        G.order(S, "saw");
+      for (const k of ["farm", "works", "mine", "gran", "camp", "far", "bath", "mkt", "hall"])
+        if (f[k] && wait(S, k) < 1 && rf(S) < (k === "far" ? 0.25 : /bath|mkt|hall/.test(k) ? 0.2 : 0.6)) G.order(S, k);
+      if (f.ground && rf(S) < 0.4 && G.plots(S, "x") < 2) {
+        const at = G.auto(S, "clear");
+        if (at) G.fell(S, at);
+      }
+      if (f.barr && wait(S, "barr") < 2) G.order(S, "barr", near(S, 1, 40 + ri(S, 5) * 35));
+      if (rf(S) < 0.06) G.order(S, "stilt", near(S, 2, 40 + ri(S, 3) * 40));
+      if (rf(S) < 0.05) G.order(S, "w" + ri(S, 3));
+      if (rf(S) < 0.1) {
+        const id = Object.keys(G.SCHEMES)[ri(S, 10)];
+        if (G.SCHEMES[id].when(S, c)) G.begun(S, G.SCHEMES[id].w[ri(S, 2)][0]);
+      }
+    }
+    if (S.t === 24 * 8) {
+      P.pits = 1 + ri(S, 2);
+      P.grain = 1 + ri(S, 2);
+    }
+    if (S.un._sick && !P.sick && S.t % 24 === 5 && rf(S) < 0.3) P.sick = 2;
+    if (P.sick === 2 && S.far > 0) P.sick = 1;
+    if (S.pact.some((p) => !p.on || p.open) && rf(S) < 0.12) deal(S, c);
+  },
+  expert(S, c, o = {}) {
+    const f = flags(S, c),
+      P = S.pol,
+      cap = o.cap || 8;
+    P.pits = c.n > 90 ? 2 : 1;
+    P.grain = c.n > 120 ? 2 : 1;
+    P.sick = S.far > 0 ? 1 : S.un._sick ? 2 : 0;
+    if (S.un._court) P.court = 1;
+    P.forge = S.q.some((o) => o.wait === "iron") ? 2 : 1;
+    P.hands = S.B.farm >= cap ? 1 : 0;
+    deal(S, c);
+    if (S.t % 6) return;
+    if (c.w[2] > S.B.farm * 27 && wait(S, "farm") < 1 && S.B.farm < cap) {
+      const at = G.auto(S, "farm");
+      if (at && G.waterD(at.x, at.y) < 44) {
+        if (G.order(S, "farm", at) && S.q.length > 1 && !S.q[0].paid) S.q.unshift(S.q.pop());
+      } else if (!G.plots(S, "x")) {
+        const w = G.auto(S, "clear");
+        if (w) G.fell(S, w);
+      }
+    }
+    if ((S.strain ?? 1) < 0.95 && wait(S, "works") < 1 && (S.made1 ?? 1) > 0.6 && S.B.works < c.n / 70 + 1)
+      G.order(S, "works");
+    if (f.mine && wait(S, "mine") < 1) G.order(S, "mine");
+    if (G.dryRoom(S) + wait(S, "gran") * 190 < c.n * 1.0 && wait(S, "gran") < 1) G.order(S, "gran");
+    if (!o.nofar && G.year(S) > 9 && S.far + wait(S, "far") * 40 < c.n * 0.09) G.order(S, "far");
+    if (
+      (S.sawn ?? 1) > 0.8 &&
+      (S.Tz[1] < 20 || S.q.some((q) => q.wait === "lumber")) &&
+      !wait(S, "saw") &&
+      S.B.saw < 1 + c.n / 140
+    )
+      G.order(S, "saw");
+    if (!o.nocity)
+      for (const k of (process.env.CITY || "hall,bath,mkt").split(","))
+        if (f[k] && !wait(S, k) && S.q.length < 4) G.order(S, k);
+    if (S.Rw[2] < 20 && S.B.camp + wait(S, "camp") < 1 + c.n / 90) G.order(S, "camp");
+    for (const z of [1, 2, 0]) {
+      const h = G.HOME[z];
+      if ((z === 2 && o.boma) || (z === 0 && o.boma)) continue;
+      if (z === 1 && o.nohomes) continue;
+      if (wait(S, h) < 2 && S.shk[z] - wait(S, h) * G.BUILD[h].home > c.z[z] * (z === 1 ? 0.18 : 0.35) + 8)
+        G.order(S, h);
+      if (S.P.some((p) => p.k === h && !p.cv && p.w > 12) && !wait(S, "w" + z) && S.B["w" + z] * 4 < S.B[h] + 2)
+        G.order(S, "w" + z);
+    }
+    if (!o.noscheme && ((S.fd[0] + S.fd[1] + S.fd[2]) / (c.n * 0.9)) * 12 > 6)
+      for (const id of ["peace", "flood", "muck", "soil", "mine", "fur", "dam", "shack", "marsh", "slope"]) {
+        const q = G.SCHEMES[id];
+        if (!q.when(S, c)) continue;
+        const k = q.w[1][0];
+        if (!G.has(S, k)) G.begun(S, k);
+      }
+  },
+  /* same buildings as the expert, in no order at all */
+  scramble(S, c) {
+    const real = G.order,
+      bag = [
+        "farm",
+        "farm",
+        "camp",
+        "camp",
+        "camp",
+        "barr",
+        "barr",
+        "barr",
+        "cabin",
+        "stilt",
+        "stilt",
+        "gran",
+        "gran",
+        "mine",
+        "works",
+        "works",
+        "w1",
+        "w2",
+        "w0",
+        "far",
+        "bath",
+        "mkt",
+        "hall",
+      ].concat(G.BUILD.cist ? ["yard", "store", "cist", "hearth", "levee", "smoke"] : []);
+    if (S.t % 3 === 0 && S.q.length < 3) {
+      const k = bag[ri(S, bag.length)];
+      real(S, k);
+    }
+    G.order = () => null;
+    try {
+      P.expert(S, c);
+    } finally {
+      G.order = real;
+    }
+  },
+  boma(S, c) {
+    P.expert(S, c, { boma: 1 });
+  },
+  greedy(S, c) {
+    P.expert(S, c, { cap: 30 });
+  },
+  nocity(S, c) {
+    P.expert(S, c, { nocity: 1 });
+  },
+  noprep(S, c) {
+    P.expert(S, c, { nofar: 1 });
+  },
+  shacks(S, c) {
+    P.expert(S, c, { nohomes: 1 });
+  },
+  neglect() {},
+  noready(S, c) {
+    P.expert(S, c);
+  },
+};
+const A = {
+  dead1: 0,
+  dead2: 0,
+  ironw: 3,
+  smoke: 0,
+  graves: 1,
+  kids: 1,
+  bell: 1,
+  prophet: 1,
+  plenty: 0,
+  down: 0,
+  broken: 1,
+  marks: 0,
+  cure: 1,
+  help: 0,
+  carts: 0,
+  winter: 0,
+  seam: 1,
+  raid: 2,
+  gate: 0,
+  hungry: 2,
+  woods: 0,
+  sluice: 0,
+  elders: 1,
+  crowd: 0,
+};
+const med = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
+function run(n, seed, obs) {
+  const S = G.newGame(seed);
+  S.b9 = seed + 7;
   while (!S.over) {
-    if (S.sit) sit(S, st);
-    if (S.over) break;
-    if (S.sit) C.rise(S);
-    C.tick(S, 1);
-    if (play.look) play.look(S);
-    const d = S.day | 0;
-    stat.n++;
-    for (let z = 0; z < 3; z++) {
-      stat.hun[z] += S.hz[z] > 0.15;
-      stat.th[z] += S.th[z] > 0.15;
-    }
-    if (S.ci !== ci) {
-      ci = S.ci;
-      stat.absent += S.away.filter(Boolean).length;
-      tl.push(
-        [
-          C.wet(S) ? "W" : "D",
-          S.ppl.length,
-          S.R | 0,
-          S.tr.map((v) => v | 0).join("/"),
-          [0, 1, 2].map((z) => C.days(S, z, "f") | 0).join("/"),
-          S.aware | 0,
-          S.dead.length,
-        ].join(" "),
-      );
-    }
-    if (st === "idle") continue;
-    S.after = null;
-    S.sch.fresh = [];
-    if (S.sch.pitch) C.later(S);
-    if (S.hard && d > S.hard.t + (smart ? 1 : 3)) {
-      const H = S.hard,
-        h = C.HARD[H.k];
-      if (process.env.HARD === "0") C.wait0(S);
-      else {
-        let best = null;
-        const picks = h.who ? C.choices(S).map((c) => c.id) : [null];
-        if (process.env.WORK && H.k === "work") picks.splice(0, 9, ...(process.env.WORK === "none" ? [] : [process.env.WORK]));
-        for (const pick of picks) {
-          H.pick = pick;
-          for (let n = 0; n < (smart ? 60 : 4); n++) {
-            H.args = [];
-            const [f, a] = C.pleaded(S),
-              l = smart ? f : [...f, ...a];
-            for (let i = 0; i < 2 && l.length; i++) H.args.push(l.splice((Math.random() * l.length) | 0, 1)[0].i);
-            H.pro = {};
-            const C0 = C.facts0(S);
-            for (const p of C0.h.pro || []) if (Math.random() < 0.5) H.pro[p.k] = 1 + ((Math.random() * (p.o ? p.o.length - 1 : 1)) | 0);
-            const v = C.swayed(S),
-              sc = v.reduce((a, b) => a + Math.max(-6, Math.min(5, b)), 0) + (C.agreed(S) ? 20 : 0) - Object.keys(H.pro).length;
-            if (!best || sc > best.sc) best = { sc, pick, args: [...H.args], pro: { ...H.pro }, ok: C.agreed(S) };
+    const c = G.count(S);
+    if (S.wantG) {
+      let g = null,
+        bv = 9;
+      for (let i = 0; i < (n === "beginner" ? 1 : 8); i++) {
+        const a = G.auto(S, "grave");
+        if (a) {
+          const v = G.seep(S, a);
+          if (v < bv) {
+            bv = v;
+            g = a;
           }
         }
-        if (best) Object.assign(H, { pick: best.pick, args: best.args, pro: best.pro });
-        stat.hard = stat.hard || [];
-        stat.hard.push([H.k, best ? best.ok : "none", best && best.pick]);
-        if (!best || !C.decide(S, 0)) {
-          if (best && (smart ? S.sk.some((x) => x.k === H.k && x.took > 5) : Math.random() < 0.3)) C.decide(S, 1);
-          else C.wait0(S, smart);
+      }
+      if (g) G.dig(S, g);
+    }
+    if (S.t % 3 === 0) {
+      P[n](S, c);
+      if (n !== "neglect" && (n !== "beginner" ? S.t % 6 === 0 : S.t % 12 === 0 && rf(S) < 0.6)) {
+        house(S, c, n !== "beginner");
+        word(S, c, n !== "beginner");
+      }
+      if (
+        S.t % 12 === 0 &&
+        n !== "neglect" &&
+        n !== "noready" &&
+        n !== "scramble" &&
+        (n !== "beginner" || rf(S) < 0.22)
+      )
+        prep(S, c);
+    }
+    if (S.ask) {
+      const k = S.ask.k;
+      let a = n === "beginner" ? ri(S, S.ask.a.length) : (A[k] ?? 0);
+      if (n !== "beginner" && k === "gate") a = c.n < 700 ? 0 : 2;
+      if (k === "offer") {
+        const w = G.SCHEMES[S.ask.id].w.map((q) => !G.barred(S, q[0]));
+        a = n === "beginner" ? (rf(S) < 0.35 ? 2 : w[a] ? a : 2) : w[1] ? 1 : 2;
+      }
+      S.pop.length = 0;
+      if (k === "road") {
+        if (n === "beginner") a = ri(S, 8) === 0 ? 4 : ri(S, 4);
+        else {
+          const F = [0, 1, 2].map((z) => G.fits9(S, c, z)),
+            v = F.map(
+              (f, z) =>
+                Math.min(f.work, S.ask.n) +
+                0.7 * Math.min(f.bed, S.ask.n) -
+                (G.months(S, c, z) < 2 ? 15 : 0) -
+                (S.stand[z] < 40 ? 25 : 0),
+            );
+          a = v.indexOf(Math.max(...v));
         }
       }
-    }
-    if (S.last0) {
-      // tries every set of terms and takes the one the most of them would put a name to
-      let best = null;
-      for (let m = 0; m < 64; m++) {
-        S.last0.on = Object.fromEntries(C.TERMS.map((t, i) => [t.k, (m >> i) & 1]));
-        const n = [0, 1, 2].filter((z) => C.stand(S, z) >= 0).length,
-          sc = n * 10 + C.TERMS.filter((t) => S.last0.on[t.k]).length + (st === "newbie" ? Math.random() * 30 : 0);
-        if (!best || sc > best[0]) best = [sc, { ...S.last0.on }];
-      }
-      S.last0.on = best[1];
-      stat.end = C.signOff(S);
+      if (k === "table5") a = picks(S, c, n !== "beginner");
+      if (k === "habit") a = n === "beginner" ? ri(S, 2) : Object.keys(S.hab).length < 2 ? 0 : 1;
+      if (k === "cure") a = n === "beginner" ? (rf(S) < 0.5 ? 0 : 1) : S.know[S.out.k] > 2 ? 0 : 1;
+      G.answer(S, Array.isArray(a) ? a : Math.min(a, S.ask ? S.ask.a.length - 1 : 0));
+      if (n === "beginner" && S.table != null) deal(S, c);
+    } else G.step(S);
+    if (obs) obs(S);
+  }
+  return S;
+}
+/* somewhere to put things, and what the iron is for */
+const house = (S, c, good) => {
+  const lk = ["works", "barr", "far", "mine", "gran", "mkt", "hall", "hearth", "levee", "cist", "smoke"].map((k) =>
+    G.locked(S, k),
+  );
+  for (const z of [1, 2, 0]) {
+    const T = G.capT(S, z),
+      I = G.capI(S, z),
+      y = G.KY[z],
+      s = G.KS[z],
+      mine9 = [
+        "works",
+        "barr",
+        "far",
+        "mkt",
+        "hall",
+        "bath",
+        "mine",
+        "cabin",
+        "hearth",
+        "cist",
+        "gran",
+        "levee",
+        "smoke",
+        "stilt",
+        "farm",
+      ]
+        .filter(
+          (k) => G.BUILD[k].z === z && ((k !== "levee" && k !== "smoke" && k !== "hearth" && k !== "cist") || good),
+        )
+        .map((k) => G.locked(S, k));
+    if (
+      !wait(S, y) &&
+      (mine9.some((t) => /lumber yard/.test(t)) || (S.Tz[z] > T * 0.85 && S.B[y] < (z === 0 ? 1 : 1 + c.n / 500)))
+    )
+      G.order(S, y);
+    if (
+      !wait(S, s) &&
+      S.B.works &&
+      (mine9.some((t) => /iron store/.test(t)) || (S.Iz[z] > I * 0.85 && S.B[s] < (z === 1 ? 1 + c.n / 400 : 1)))
+    )
+      G.order(S, s);
+  }
+  for (const k of ["store", "yard", "yd1", "yd0", "st0", "st2"]) {
+    const i = S.q.findIndex((o) => o.k === k && !o.paid);
+    if (i > 0 && good) S.q.unshift(S.q.splice(i, 1)[0]);
+  }
+  if (good && G.year(S) >= 50 && S.pj.every((p) => !p.on) && S.fate.said >= 2) {
+    const z = { flood: 2, blight: 2, drought: 1, plague: 1, winter: 0 }[S.fate.k],
+      o = S.fate.said > 2 ? [z, 1, 2, 0] : [1, 2, 0];
+    const k = o.find((z) => S.pj[z].v < 1);
+    if (k != null) G.startPj(S, k);
+  }
+  for (const p of G.pleas(S, c))
+    if (
+      !p.rest &&
+      (good ? p.k === "food" || p.k === "timber" || p.k === "lumber" || p.k === "iron" || p.k === "ore" : rf(S) < 0.15)
+    ) {
+      G.rush(S, p.k, p.to, p.poor);
       break;
     }
-    if (C.coming(S) && C.wet(S)) {
-      const e = C.depthOf(S, C.coming(S));
-      if (smart) {
-        if (e > 0.12) C.ready(S, "cut");
-        if (e > 0.35) C.ready(S, "lift");
-        if (e > 0.4 && !S.terms.hl_r) C.shelter(S, C.doorway(S).g ? 0 : 1);
-      } else if (st === "newbie") {
-        if (Math.random() < 0.2) C.ready(S, "cut");
-        if (Math.random() < 0.15) C.shelter(S, Math.random() < 0.5);
-      }
+};
+/* the table, and what was promised at it */
+const picks = (S, c, good) =>
+  S.ask.d.map((q) => {
+    if (!good) {
+      const r = rf(S);
+      return r < 0.45 ? q.opts[0] : r < 0.7 ? q.opts[Math.min(1, q.opts.length - 1)] : "no";
     }
-    if (d % 12 === 0) for (const x of S.sk) if (!C.SK[x.k].hard && x.had > (smart ? 3 : 9)) S.habit[x.k] = process.env.HABIT === "0" ? 0 : 1;
-    if (S.waiting && d > S.waiting.t + 1) {
-      const sp = C.spare(S),
-        z = [2, 1, 0].sort((a, b) => (sp[b] > 2 ? 9 : sp[b]) - C.pop(S, b) * 0.2 - (sp[a] > 2 ? 9 : sp[a]) + C.pop(S, a) * 0.2)[0];
-      C.admit(S, sp[z] >= S.waiting.n - (smart ? 0 : 2) ? z : -1);
-    }
-    if (smart && !S.party && d > 50 && d > (S.lastParty || 0) + 70 && S.st[2].f > 25)
-      C.party(S, S.st[2].i < 2 ? "scrap" : "people");
-    if (S.trader && (smart || Math.random() < 0.1)) {
-      S.trader.offers.forEach((o, i) => {
-        const w = C.swapOf(S, i);
-        if (S.st[w.z][w.a] > w.n * 2 && w.left > 0) C.swap(S, i, [0, 1, 2].sort((a, b) => S.st[a][w.b] - S.st[b][w.b])[0]);
-      });
-    }
-    // reads the warnings, and does the obvious thing about them
-    if (st === "advised")
-      for (const al of C.alarms(S))
-        if (al.hot > 1 && /food|water/.test(al.id)) C.rush(S, al.z, al.id[0], 0);
-    if (st === "advised")
-      for (const al of C.alarms(S))
-        if (al.hot > 1 && /food|water/.test(al.id) && S.recalled !== S.ci && !S.sit) {
-          C.recall(S);
-          sit(S, st);
-        }
-    if (smart) C.walk(S);
-    if (S.fed === undefined || d > S.fed + 60) if (C.DO.feast.can(S) && S.st[2].f > 45) C.DO.feast.go(S);
-    if (smart && Math.max(...S.muck) > 0.5 && C.DO.muck.can(S) && !C.wet(S)) C.DO.muck.go(S);
-    if (d % 4 === 0)
-      for (let z = 0; z < 3; z++) {
-        if (S.b.some((b) => b.z === z && b.work > 0)) continue;
-        const c = (k) => S.b.filter((b) => b.k === k && (C.B[k].z != null || b.z === z)).length,
-          all = (k) => S.b.filter((b) => b.k === k).length,
-          P = C.pop(S, z),
-          L = [];
-        if (C.beds(S, z) < P + (z === 2 ? 3 : 1))
-          L.push(
-            z === 1 && C.known(S, "tall")
-              ? "tall"
-              : z === 1 && C.known(S, "row")
-                ? "row"
-                : z === 2 && C.known(S, "stilt")
-                  ? "stilt"
-                  : "home",
-          );
-        if (c("pit") * 12 < P) L.push("pit");
-        if (z === 0) {
-          if (C.grown && P > c("mine") * 8 + 4) L.push("mine");
-          if (S.cap < 60 + 60 * Math.floor(C.year(S) / 2.2)) L.push("dam");
-          if (c("terr") < 2) L.push("terr");
-        }
-        if (z === 1) {
-          if (!c("smelt")) L.push("smelt");
-          if (!c("forge")) L.push("forge");
-          if (!c("works")) L.push("works");
-          if (C.known(S, "wheel") && c("wheel") * 2 < c("works") + c("forge") + c("smelt") && c("wheel") < 3) L.push("wheel");
-          if (c("heap") * 3 < c("works") + c("forge") + c("smelt")) L.push("heap");
-          if (S.idle > 2.5) L.push(...C.asks(S, 1).map((a) => a.k).filter((k) => ["smelt", "forge", "works"].includes(k)));
-        }
-        if (z === 2) {
-          if (c("field") * 4 < P * 0.62) L.push("field");
-          if (!c("shed") && !c("gran")) L.push("shed");
-          if (!c("gran")) L.push("gran");
-          if (!c("fire")) L.push("fire");
-          if (!c("clay") && d > 60) L.push("clay");
-          if (c("gran") < Math.floor(P / 9)) L.push("gran");
-        }
-        if (!c("sick")) L.push("sick");
-        if (c("cist") < (z ? 2 + Math.floor(C.year(S) / 3) : 0)) L.push("cist");
-        if (c("shed") + c("gran") < 1) L.push("shed");
-        if (c("gran") < 1) L.push("gran");
-        const M = smart ? L : L.sort(() => Math.random() - 0.5);
-        for (const k of M) {
-          if (!C.cant(S, k, z)) {
-            if (place(S, k, z)) break;
-            continue;
-          }
-          if (smart && C.cant(S, k, z) !== "Not yet" && !/first/.test(C.cant(S, k, z))) break;
+    if (q.kind === "send") return G.held9(S, q.g, q.from) > q.n * (q.g === "food" ? 3 : 2) ? "now" : "word";
+    if (q.kind === "pol") return "now";
+    return S.prom.length < 5 ? "word" : "no";
+  });
+const word = (S, c, good) => {
+  for (const p of [...S.prom]) {
+    if (p.kind === "pay" && G.held9(S, p.g, p.from) >= p.n * (good ? 1 : 1.3)) G.payUp(S, p.id);
+    else if (p.kind === "build") {
+      if (G.got5(S, p) + wait(S, p.k) < p.n && wait(S, p.k) < 2 && (good || rf(S) < 0.35)) {
+        G.order(S, p.k);
+        if (good) {
+          const i = S.q.findIndex((o) => o.k === p.k && !o.paid);
+          if (i > 0) S.q.unshift(S.q.splice(i, 1)[0]);
         }
       }
-    if (st === "newbie" && Math.random() < 0.05) C.walk(S);
-    // each crew: take what there is material for, and take a side
-    if (d % 3 === 0 && (smart || Math.random() < 0.2))
-      for (const id of C.openT(S)) {
-        const say = process.env["S_" + id] ?? process.env.WAY,
-          f = S.pickW || (S.pickW = {});
-        f[id] = f[id] ?? (say ? +say : Math.random() < 0.5 ? 1 : 0);
-        C.settle(S, C.SCHEMES[id].ways[f[id]].k);
-      }
-    S.jobs.care = 2;
-    const f = Math.min(C.days(S, 1, "f"), C.days(S, 2, "f"));
-    if (smart) {
-      S.jobs.wood = f < 12 ? 0 : S.st[2].t < 22 && f > 25 ? 2 : S.st[2].t > 70 ? 0 : 1;
-      S.jobs.night = fixed
-        ? +fixed[1]
-        : S.b.some((b) => b.k === "pit" && b.fill > 0.6)
-          ? 2
-          : S.b.every((b) => b.k !== "pit" || b.fill < 0.2)
-            ? 0
-            : S.jobs.night;
-    } else if (st === "newbie") {
-      // notices when it smells
-      if (d % 10 === 0) S.jobs.night = S.muck[1] > 0.45 ? 1 + (Math.random() < 0.5) : S.jobs.night;
-      if (d % 10 === 0 && S.st[2].t < 6) S.jobs.wood = 2;
-    }
-    S.jobs.clean = smart ? (Math.max(...S.muck) > 0.35 ? 2 : 1) : 1;
+    } else if (p.kind === "turn" && G.year(S) >= 50 && (good || rf(S) < 0.3)) G.startPj(S, p.z);
   }
-  return { S, stat, tl };
-}
-if (process.argv[1] === import.meta.filename) {
-  const N = +process.argv[3] || 60;
-  for (const st of (process.argv[2] || "idle,random,greedy,careful").split(",")) {
+};
+/* getting ready for whatever is coming, once it has been said plainly enough */
+const prep = (S, c, sure) => {
+  const F = S.fate;
+  if (!F || F.done || F.said < 2) return;
+  let L = G.needs(S, c)
+    .filter((q) => q.v < 0.98)
+    .sort((a, b) => b.w * (1 - b.v) - a.w * (1 - a.v));
+  if (!sure) L = L.slice(0, 1 + ri(S, 2));
+  for (const q of L) {
+    let k = q.go;
+    if (k === "ways") {
+      S.pol.pits = 2;
+      if (sure) k = "bath";
+      else continue;
+    }
+    if (/^big/.test(k)) {
+      if (G.year(S) >= 50 && (sure || rf(S) < 0.3)) G.startPj(S, +k[3]);
+      continue;
+    }
+    if (k === "sch") {
+      for (const [a] of F.k === "flood" ? [["legs"], ["core"]] : [["core"]])
+        if (!G.has(S, a) && sure) G.begun(S, a);
+        else if (!sure && rf(S) < 0.3) G.begun(S, a);
+      continue;
+    }
+    if (k === "far" && S.far > 0) S.pol.sick = 1;
+    if (k === "build2") {
+      if (F.k === "drought" && sure) {
+        const at = G.auto(S, "farm");
+        if (at && G.waterD(at.x, at.y) < 44 && !wait(S, "farm")) G.order(S, "farm", at);
+      }
+      continue;
+    }
+    if (k === "w1") {
+      const z = [0, 1, 2].sort((a, b) => c.z[b] * (1 - S.served[b]) - c.z[a] * (1 - S.served[a]))[0];
+      k = "w" + z;
+    }
+    if (k === "barr") {
+      const z = [0, 1, 2].sort((a, b) => S.shk[b] - S.shk[a])[0];
+      k = G.HOME[z];
+    }
+    if (!G.BUILD[k]) continue;
+    for (const [b, m] of k === "hearth"
+      ? [["cabin", 2]]
+      : k === "smoke"
+        ? [
+            ["camp", 2],
+            ["gran", 2],
+          ]
+        : k === "cist"
+          ? [
+              ["mine", 2],
+              ["cabin", 1],
+            ]
+          : k === "levee"
+            ? [["farm", 3]]
+            : k === "far"
+              ? [
+                  ["works", 2],
+                  ["w1", 1],
+                ]
+              : [])
+      if (S.B[b] < m && !wait(S, b)) G.order(S, b);
+    if (wait(S, k) < (sure ? 2 : 1)) {
+      G.order(S, k);
+      if (sure && q.w > 0.13) {
+        const i = S.q.findIndex((o) => o.k === k && !o.paid);
+        if (i > 0) S.q.unshift(S.q.splice(i, 1)[0]);
+      }
+    }
+  }
+  if (F.k === "drought") S.pol.grain = 2;
+};
+module.exports = { run, P, G, med, flags };
+if (require.main === module) {
+  const [, , who, N = 16, from = 1] = process.argv;
+  for (const n of who === "all" ? Object.keys(P) : who.split(",")) {
     const R = [];
-    for (let i = 0; i < N; i++) R.push(play(i * 7919 + 13, st));
-    const c = (k) => R.filter((r) => r.S.over === k).length,
-      by = {},
-      yd = Array(12).fill(0);
-    R.forEach((r) =>
-      r.S.dead.forEach((d) => {
-        const k = C.SK[d.k] ? (C.SK[d.k].hard ? "HARD" : "soft") : d.k;
-        by[k] = (by[k] || 0) + 1;
-        if (C.SK[d.k]) yd[Math.min(11, d.y - 1)]++;
-      }),
-    );
+    for (let s = 0; s < +N; s++) R.push(run(n, (+from + s) * 131));
+    const w = R.filter((S) => S.over === "stood").length,
+      at = (y) =>
+        med(
+          R.map((S) => {
+            const h = S.hist[y * 24 - 1];
+            return h ? h[0] + h[1] + h[2] : -1;
+          }),
+        ),
+      D = (S) => Object.values(S.tally).reduce((a, b) => a + b, 0) - S.tally.born - S.tally.came || 1;
+    {
+      const F = {},
+        W = {};
+      for (const S of R) {
+        const f = (F[S.fate.k] ??= [0, 0, 0]);
+        f[2]++;
+        if (S.over === "stood") f[S.win === "both" ? 1 : 0]++;
+        W[S.over + (S.win || "")] = (W[S.over + (S.win || "")] || 0) + 1;
+      }
+      console.log(
+        "   ends",
+        JSON.stringify(W),
+        "by fate [survived,cured,games]",
+        JSON.stringify(F),
+        "ready",
+        med(R.map((S) => S.fate.p || 0)).toFixed(2),
+        "gone",
+        (R.reduce((a, S) => a + Object.keys(S.gone).length, 0) / R.length).toFixed(1),
+      );
+    }
     console.log(
-      st.padEnd(8),
-      "stood",
-      c("stood"),
-      "table",
-      c("table"),
-      "empty",
-      c("empty"),
-      "/",
-      N,
-      "| yr",
-      med(R.map((r) => C.year(r.S))),
+      n.padEnd(9),
+      `${w}/${N} ${Math.round((100 * w) / N)}%`,
       "pop",
-      med(R.map((r) => r.S.ppl.length)),
-      "dead",
-      med(R.map((r) => r.S.dead.length)),
-      "aware",
-      mean(R.map((r) => r.S.aware)).toFixed(0),
-      "cap",
-      mean(R.map((r) => r.S.cap)).toFixed(0),
-      "customs",
-      mean(R.map((r) => Object.keys(r.S.custom).length)).toFixed(1),
-      "ends",
-      JSON.stringify(R.reduce((a, r) => (r.stat.end && (a[r.stat.end] = (a[r.stat.end] || 0) + 1), a), {})),
-      "hungry%",
-      [0, 1, 2].map((z) => (100 * mean(R.map((r) => r.stat.hun[z] / r.stat.n))).toFixed(0)).join("/"),
-      "thirsty%",
-      [0, 1, 2].map((z) => (100 * mean(R.map((r) => r.stat.th[z] / r.stat.n))).toFixed(0)).join("/"),
-      "ill/yr",
-      yd.map((x) => (x / N).toFixed(1)).join(" "),
-      JSON.stringify(by),
+      [10, 20, 30, 45, 60, 80, 100, 119].map(at).join(" "),
+      "fell",
+      R.filter((S) => S.over !== "stood")
+        .map((S) => Math.round(S.t / 24))
+        .sort((a, b) => a - b)
+        .join(","),
+      "|h/s/H%",
+      ["hunger", "soft", "hard"].map((k) => Math.round(100 * med(R.map((S) => S.tally[k] / D(S))))).join("/"),
+      "why",
+      [0, 1, 2, 3, 4, 5].map((k) => R.reduce((a, S) => a + S.why.filter((w) => w.k[0] === k).length, 0)).join("/"),
+      "wood",
+      med(R.map((S) => S.wood)).toFixed(2),
+      "farm",
+      med(R.map((S) => S.B.farm)),
+      "camp",
+      med(R.map((S) => S.B.camp)),
+      "cond",
+      med(R.map((S) => S.cond)).toFixed(2),
+      "hut",
+      med(R.map((S) => S.shsh[2])).toFixed(2),
+      "shk",
+      med(R.map((S) => S.shsh[1])).toFixed(2),
     );
-    if (process.argv[4]) for (const r of R.slice(0, 2)) console.log("  ", r.S.over, r.tl.join(" | "));
   }
 }
-export { play, place };
