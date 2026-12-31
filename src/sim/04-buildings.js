@@ -84,6 +84,19 @@ const TUNE = Object.assign(
     boma: 0.13,
     deadly: [0.89, 2.5, 3.95],
     last: 0.2,
+    // how many people it takes before a sickness never runs out of somebody new, and how hard it goes on them after that
+    ccs: 1000,
+    stay: 0.2,
+    toll: 0.5,
+    wane: 0.15,
+    // the share of the sick beds it never gives back, and how much less ready it leaves them for anything else
+    beds: 0.35,
+    worn: 0.16,
+    // years without one before they start to forget, how many of them there have to be, and what forgetting costs when it comes
+    quiet: 8,
+    many: 900,
+    slip: 0.6,
+    rust: 0.18,
   },
   typeof process !== "undefined" && process.env.TUNE ? JSON.parse(process.env.TUNE) : {},
 );

@@ -246,6 +246,42 @@ const ASKS = {
       S.broken = null;
     },
   },
+  // the longer it stays away, the sillier it all looks
+  forget: {
+    gap: 9,
+    when: (S, c) =>
+      !S.out && !S.omen && !S.slip && S.since && c.n > TUNE.many && S.t - S.since > TUNE.quiet * TICKS,
+    z: 1,
+    h: "It was a long time ago",
+    p: (S) => S.stay
+        ? `“It only takes the ones who were poorly anyway.” ${S.lead[1].n} wants to stop paying for it.`
+        : `“Nobody has died of that since my gran.” ${S.lead[1].n} wants to stop paying for it.`,
+    a: [
+      [
+        "Let them stop",
+        (S) => (S.B.far ? "Half the sick beds come down, and you get the lumber" : "Nobody has to do anything any more"),
+        (S) => {
+          const F = S.P.filter((p) => p.k === "far"),
+            n = Math.ceil(F.length / 2);
+          for (const p of F.slice(0, n)) gone8(S, p);
+          S.Tz[1] = Math.min(capT(S, 1), S.Tz[1] + n * 10);
+          S.slip = 1;
+          trust(S, 1, 6);
+        },
+      ],
+      [
+        "Keep them at it",
+        (S) => `${Math.round(S.ppl.length * 0.1)} food, and they will not thank you`,
+        (S) => {
+          const v = Math.min(0.5, (S.ppl.length * 0.1) / Math.max(1, total(S)));
+          S.fd = S.fd.map((f) => f * (1 - v));
+          S.since = S.t;
+          [0, 1, 2].forEach((z) => trust(S, z, -5));
+          sore(S, 2, 1, 1, 8);
+        },
+      ],
+    ],
+  },
   marks: {
     gap: 0,
     when: (S, c) => S.out && !S.out.told && S.out.sick > Math.max(5, c.n * 0.014),

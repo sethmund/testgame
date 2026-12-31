@@ -849,7 +849,7 @@ function step(S) {
   );
   for (let z = 0; z < 3; z++) if (S.load[z] > 0.2 && z !== 1) sore(S, z, 1, 4, 9 * (S.load[z] - 0.2) * yr);
   // somewhere to put the sick, built slowly and long before it is wanted
-  S.far = S.B.far * 40 * sound(S);
+  S.far = S.B.far * 40 * sound(S) * (S.stay ? 1 - TUNE.beds : 1);
   // and the six that come for everybody
   const O = S.out,
     HK = O && HARD[O.k];
@@ -887,6 +887,7 @@ function step(S) {
             cut *
             (P.sick === 2 ? (z === 1 ? 1.22 : 0.76) : 1) *
             tired *
+            (1 + TUNE.slip * (S.slip || 0)) *
             ((0.86 * ill[z]) / Math.max(8, c.z[z]) +
               [0, 1, 2].reduce(
                 (a, b) =>
@@ -997,6 +998,7 @@ function step(S) {
       O &&
       !p.h &&
       !(O.k === "moth" && p.im) &&
+      !(S.stay && p.m && O.k === S.stay.k) &&
       !(O.k === "vow" && (a < 18 || a > 60)) &&
       r() < force[p.z] * (O.k === "kneel" && a < 14 ? 0.35 : 1)
     ) {
@@ -1052,6 +1054,9 @@ function step(S) {
         S.quar = 0;
         if (q) S.reopen = 1;
       }
+      S.since = S.t;
+      if (!O.great) S.slip = 0;
+      const stays = lingers(S, O, c.n);
       for (const p of S.ppl) p.h = 0;
       const T = (S.hardT[O.k] = S.hardT[O.k] || { n: 0, sick: 0, dead: 0 });
       T.n++;
@@ -1070,7 +1075,7 @@ function step(S) {
         if (!O.great) learn(S, O);
         tell(
           S,
-          `It has gone. ${O.sick} had it and ${O.dead} died.${P.sick !== 1 || (O.apart ?? 1) < 0.4 ? " There was nowhere to put them." : ""}`,
+          `${stays ? "It has not gone. There are always a few more." : "It has gone."} ${O.sick} had it and ${O.dead} died.${P.sick !== 1 || (O.apart ?? 1) < 0.4 ? " There was nowhere to put them." : ""}`,
           "bad",
         );
         S.name *= 1 - Math.min(0.7, (O.dead / O.n) * 2.6);
@@ -1080,6 +1085,7 @@ function step(S) {
       }
     }
   }
+  if (S.stay) smoulder(S, c, care, dt);
   if (S.guests && S.t > S.guests && !S.out) {
     S.guests = 0;
     for (const p of S.ppl)
