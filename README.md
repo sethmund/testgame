@@ -11,6 +11,9 @@ You place what gets built, settle what crosses between them, and have 120 years.
 The page is `index.html` on the `main` branch, served by GitHub Pages. It fetches a newer version by itself if there is one.
 It loads three.js and two typefaces from the web, so it needs a connection the first time.
 
+The older versions are all still playable, each at its own address: **[older versions](https://sethmund.github.io/testgame/old/)**.
+They are finished pages in `old/`, kept as they were, and `build.js` does not touch them.
+
 ## Changing it
 
 Edit `src/`, then:

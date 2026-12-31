@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hearth & Humour v2 — Public Health Colony Sim</title>
+<style>
+  :root {
+    --bg: #141614;
+    --panel: #1e221d;
+    --border: #32392f;
+    --text: #e6e4dc;
+    --muted: #989f90;
+    --accent: #c9a25e;
+    --ok: #6f9e6d;
+    --warn: #c77d42;
+    --bad: #b85449;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font-size: 13.5px; line-height: 1.4; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
+  h1 { margin: 0; font-size: 1.2rem; color: var(--accent); letter-spacing: 0.4px; }
+  .subtitle { color: var(--muted); font-size: 0.84rem; margin-top: 2px; }
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 6px 11px; border-radius: 5px; cursor: pointer; font-size: 0.82rem; transition: 0.15s; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: #141614; font-weight: 600; border-color: var(--accent); }
+  button.sm { padding: 2px 8px; font-size: 0.78rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(285px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .card h2 { margin: 0 0 8px 0; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+  .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px dashed #2a3028; }
+  .stat-row:last-child { border-bottom: none; }
+  .delta { font-size: 0.76rem; color: var(--muted); margin-left: 6px; }
+  .bar-wrap { width: 100%; height: 7px; background: #111311; border-radius: 4px; overflow: hidden; margin-top: 3px; }
+  .bar-fill { height: 100%; transition: width 0.25s; }
+  .tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; }
+  .tag.adapt { background: #2e3429; color: #b7c9a6; }
+  .tag.civic { background: #26313a; color: #9fc5e8; }
+  .tag.ritual { background: #3b2d34; color: #e2b4c9; }
+  .tag.empirical { background: #22382c; color: #8be0b0; }
+  .item-box { border: 1px solid var(--border); border-radius: 6px; padding: 7px 8px; margin-bottom: 7px; background: #181b17; }
+  .item-box.clickable { cursor: pointer; }
+  .item-box.active { border-color: var(--ok); background: #212a1f; }
+  .item-box small { display: block; color: var(--muted); margin-top: 3px; font-size: 0.77rem; }
+  .log { max-height: 240px; overflow-y: auto; font-size: 0.83rem; }
+  .log-entry { padding: 5px 0; border-bottom: 1px solid #272c25; }
+  .log-entry .season { color: var(--accent); font-weight: 600; margin-right: 6px; }
+  .log-entry.disaster { color: #f0a875; }
+  .log-entry.discovery { color: #9be097; }
+  .log-entry.myth { color: #e09eb8; }
+  .era-badge { font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--accent); border-radius: 12px; color: var(--accent); }
+  .labor-ctrl { display: flex; align-items: center; gap: 6px; }
+  .banner { background: #3b1f1c; border: 1px solid var(--bad); padding: 10px; border-radius: 6px; margin-bottom: 12px; display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Hearth & Humour <span style="font-size:0.75rem; color:var(--muted);">v2</span></h1>
+    <div class="subtitle">Year <span id="year">1</span> · <span id="season">Spring</span> &nbsp;<span class="era-badge" id="era">Tribal Settlement</span></div>
+  </div>
+  <div>
+    <button onclick="resetGame()">Reset</button>
+    <button id="advBtn" class="primary" onclick="nextSeason()">Advance Season →</button>
+  </div>
+</header>
+
+<div id="gameOverBanner" class="banner"></div>
+
+<div class="grid">
+  <!-- Ledger & Labor -->
+  <div class="card">
+    <h2>Settlement Ledger</h2>
+    <div class="stat-row"><span>Population (Workers)</span><strong id="pop">120 (78)</strong></div>
+    <div class="stat-row"><span>Food Stores</span><strong id="food">160</strong></div>
+    <div class="stat-row"><span>Timber / Fuel</span><strong id="fuel">140</strong></div>
+    <div class="stat-row"><span>Water Integrity</span><strong id="water">75%</strong></div>
+    <div class="stat-row"><span>Food Preservation</span><strong id="pres">60%</strong></div>
+    <div class="stat-row"><span>Indoor Crowding</span><strong id="crowd">35%</strong></div>
+    <div class="stat-row"><span>Public Trust</span><strong id="trust">70%</strong></div>
+    <div class="stat-row"><span>Trade / Visitors</span><strong id="trade">Low</strong></div>
+
+    <h2 style="margin-top:12px;">Labor Allocation</h2>
+    <div style="font-size:0.76rem; color:var(--muted); margin-bottom:6px;">Unassigned workers default to general upkeep (<span id="idleWorkers">0</span> idle).</div>
+    <div class="stat-row">
+      <span>Farming / Foraging</span>
+      <div class="labor-ctrl">
+        <button class="sm" onclick="adjLabor('farm', -5)">-</button>
+        <strong id="labFarm">35</strong>
+        <button class="sm" onclick="adjLabor('farm', 5)">+</button>
+      </div>
+    </div>
+    <div class="stat-row">
+      <span>Woodcutting / Fuel</span>
+      <div class="labor-ctrl">
+        <button class="sm" onclick="adjLabor('wood', -5)">-</button>
+        <strong id="labWood">25</strong>
+        <button class="sm" onclick="adjLabor('wood', 5)">+</button>
+      </div>
+    </div>
+    <div class="stat-row">
+      <span>Well & Sanitation Upkeep</span>
+      <div class="labor-ctrl">
+        <button class="sm" onclick="adjLabor('san', -5)">-</button>
+        <strong id="labSan">15</strong>
+        <button class="sm" onclick="adjLabor('san', 5)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Syndromes & Discovery -->
+  <div class="card">
+    <h2>Observed Sickness (Syndromic)</h2>
+    <p style="font-size:0.76rem; color:var(--muted); margin:0 0 8px 0;">Hidden pathways feed noisy symptoms. Discovering links unlocks secular ordinances.</p>
+    <div class="stat-row"><span>Respiratory (Cough / Chest)</span><strong id="obsResp">0</strong></div>
+    <div class="stat-row"><span>GI (Flux / Stomach Fever)</span><strong id="obsGI">0</strong></div>
+    <div class="stat-row"><span>Febrile (Chills / Wasting)</span><strong id="obsFeb">0</strong></div>
+    <div class="stat-row"><span>Deaths This Season</span><strong id="deaths" style="color:var(--bad);">0</strong></div>
+    <div class="stat-row"><span>Cumulative Deaths</span><strong id="totDeaths">0</strong></div>
+
+    <h2 style="margin-top:12px;">Causal Knowledge</h2>
+    <div id="knowledgeList"></div>
+
+    <h2 style="margin-top:12px;">Folk Theories (Active Effects)</h2>
+    <div id="beliefList"></div>
+  </div>
+
+  <!-- Infrastructure -->
+  <div class="card">
+    <h2>Settlement Structures</h2>
+    <p style="font-size:0.76rem; color:var(--muted); margin:0 0 8px 0;">Passive prevention. Costs Timber/Fuel to build.</p>
+    <div id="buildingList"></div>
+  </div>
+
+  <!-- Ordinances -->
+  <div class="card">
+    <h2>Standing Ordinances</h2>
+    <p style="font-size:0.76rem; color:var(--muted); margin:0 0 8px 0;">Toggle town rules. Folk theories alter compliance.</p>
+    <div id="ordinanceList"></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:12px;">
+  <h2>Village Chronicle</h2>
+  <div class="log" id="log"></div>
+</div>
+
+<script>
+const SEASONS = ["Spring", "Summer", "Autumn", "Winter"];
+
+const BUILDINGS = [
+  { id: "well", name: "Stone-Lined Well", cost: 45, max: 4, desc: "+8% Water recovery/season, softens flood damage." },
+  { id: "smoke", name: "Smokehouse & Cellar", cost: 40, max: 4, desc: "+8% Food preservation/season, softens heatwaves." },
+  { id: "cottage", name: "Spaced Cottages", cost: 50, max: 5, desc: "-8% Indoor crowding (cuts winter respiratory spread)." },
+  { id: "shrine", name: "Parish Shrine / Hospice", cost: 45, max: 2, desc: "+3 Trust/season & -15% mortality, but +4% crowding." }
+];
+
+const ORDINANCES = [
+  { id: "foraging", name: "Deep Marsh Foraging", cat: "adapt", req: null, desc: "+35% Farm/Forage food yield, +Zoonotic spillover risk." },
+  { id: "boil_ritual", name: "Sacred Hearth Water (Boil)", cat: "ritual", req: null, desc: "Strong Waterborne cut via ritual compliance. Costs Fuel; +Miasma stickiness." },
+  { id: "boil_secular", name: "Clean Water Ordinance", cat: "empirical", req: "water", desc: "Strong Waterborne cut WITHOUT feeding Miasma. Lower compliance if Miasma > 50%." },
+  { id: "salt_smoke", name: "Mandatory Salting & Smoking", cat: "adapt", req: null, desc: "Cuts Foodborne spread by 45%. Costs Fuel." },
+  { id: "isolate_hut", name: "Sick-Hut Separation", cat: "civic", req: null, desc: "Cuts Respiratory spread; slight Trust hit if Trust < 50%." },
+  { id: "close_trade", name: "Bar Outside Caravans", cat: "civic", req: null, desc: "Stops Traveler imports. -15 Food/season; feeds Outsider blame." },
+  { id: "incense", name: "Burn Rosemary & Herbs", cat: "ritual", req: null, desc: "Placebo for disease, +4 Trust/season, +Miasma stickiness." },
+  { id: "lime_burial", name: "Lime Pits (Fast Burial)", cat: "civic", req: null, desc: "-15% mortality/contamination, -3 Trust/season." }
+];
+
+let state;
+
+function initState() {
+  return {
+    year: 1, seasonIdx: 0, gameOver: false,
+    pop: 120, food: 180, fuel: 160,
+    water: 75, pres: 60, crowd: 35, trust: 70, trade: 1,
+    totDeaths: 0,
+    labor: { farm: 35, wood: 25, san: 15 },
+    buildings: { well: 0, smoke: 0, cottage: 0, shrine: 0 },
+    activeOrds: new Set(["foraging"]),
+    evidence: { water: 0, food: 0, zoo: 0, trav: 0 },
+    discovered: { water: "Unknown", food: "Unknown", zoo: "Unknown", trav: "Unknown" },
+    beliefs: {
+      miasma: { label: "Miasma / Bad Air", val: 30, effect: ">50% weakens secular water/food rules" },
+      outsiders: { label: "Outsiders / Curses", val: 20, effect: ">50% hurts Trust if trade stays open" },
+      constitution: { label: "Weak Constitution", val: 20, effect: ">50% delays care (+20% mortality)" }
+    },
+    lastObserved: { resp: 0, gi: 0, feb: 0, deaths: 0 },
+    log: [{ season: "Y1 Spring", type: "normal", text: "Your tribe settles by the river bend. Assign workers, build infrastructure, and watch for seasonal patterns." }]
+  };
+}
+
+// Safe Poisson sampler (Knuth for small lambda, normal approx for lambda > 30)
+function poisson(lambda) {
+  if (lambda <= 0) return 0;
+  if (lambda > 30) {
+    const u1 = Math.random() || 1e-9, u2 = Math.random();
+    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    return Math.max(0, Math.round(lambda + Math.sqrt(lambda) * z));
+  }
+  let L = Math.exp(-lambda), k = 0, p = 1;
+  do { k++; p *= Math.random(); } while (p > L);
+  return k - 1;
+}
+
+function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+function maxWorkers() { return Math.floor(state.pop * 0.65); }
+function assignedWorkers() { return state.labor.farm + state.labor.wood + state.labor.san; }
+
+function rebalanceLabor() {
+  const cap = maxWorkers();
+  while (assignedWorkers() > cap) {
+    if (state.labor.san > 0) state.labor.san--;
+    else if (state.labor.wood > 0) state.labor.wood--;
+    else if (state.labor.farm > 0) state.labor.farm--;
+    else break;
+  }
+}
+
+function adjLabor(role, delta) {
+  if (state.gameOver) return;
+  const cap = maxWorkers();
+  const next = state.labor[role] + delta;
+  if (next < 0) { state.labor[role] = 0; render(); return; }
+  if (assignedWorkers() + delta > cap) {
+    state.labor[role] += Math.max(0, cap - assignedWorkers());
+  } else {
+    state.labor[role] = next;
+  }
+  render();
+}
+
+function buildStructure(id) {
+  if (state.gameOver) return;
+  const b = BUILDINGS.find(x => x.id === id);
+  if (!b || state.buildings[id] >= b.max || state.fuel < b.cost) return;
+  state.fuel -= b.cost;
+  state.buildings[id]++;
+  addLog(`Constructed ${b.name} (${state.buildings[id]}/${b.max}).`);
+  render();
+}
+
+function toggleOrd(id) {
+  if (state.gameOver) return;
+  if (state.activeOrds.has(id)) state.activeOrds.delete(id);
+  else state.activeOrds.add(id);
+  render();
+}
+
+function addLog(text, type = "normal") {
+  state.log.unshift({ season: `Y${state.year} ${SEASONS[state.seasonIdx]}`, type, text });
+  if (state.log.length > 45) state.log.pop();
+}
+
+function nextSeason() {
+  if (state.gameOver) return;
+  const season = SEASONS[state.seasonIdx];
+  const ords = state.activeOrds;
+  const b = state.buildings;
+
+  // 1. Episodic Disasters
+  let shock = { water: 0, food: 0, crowd: 0, zoo: 0 };
+  if (Math.random() < 0.20) {
+    const r = Math.random();
+    if (r < 0.28) {
+      const dmg = Math.max(8, 24 - b.well * 4);
+      state.water = clamp(state.water - dmg, 10, 100);
+      shock.water = 5;
+      addLog("Flood! Runoff fouls shallow wells and drainage ditches.", "disaster");
+    } else if (r < 0.54) {
+      const dmg = Math.max(8, 22 - b.smoke * 4);
+      state.pres = clamp(state.pres - dmg, 10, 100);
+      shock.food = 4.5;
+      addLog("Heatwave! Stored grain and meat spoil rapidly.", "disaster");
+    } else if (r < 0.78) {
+      state.fuel = clamp(state.fuel - 25, 0, 600);
+      shock.crowd = 18;
+      addLog("Hearth Fire! Displaced families crowd into shared halls.", "disaster");
+    } else {
+      state.food = clamp(state.food - 35, 0, 800);
+      shock.zoo = 3.5;
+      addLog("Blight & Bad Harvest! Hunger pushes foragers deeper into the marsh.", "disaster");
+    }
+  }
+
+  // 2. Production & Consumption (Population-scaled)
+  const seasonFoodMult = season === "Autumn" ? 1.8 : (season === "Summer" ? 1.15 : (season === "Spring" ? 0.9 : 0.35));
+  const forageBonus = ords.has("foraging") ? 1.35 : 1.0;
+  const foodProd = state.labor.farm * 1.45 * seasonFoodMult * forageBonus;
+  const foodCons = state.pop * 0.42 + (ords.has("close_trade") ? 15 : 0);
+
+  const woodProd = state.labor.wood * 1.65;
+  const fuelCons = state.pop * (season === "Winter" ? 0.36 : 0.14)
+    + (ords.has("boil_ritual") || ords.has("boil_secular") ? 12 : 0)
+    + (ords.has("salt_smoke") ? 8 : 0);
+
+  state.food = clamp(state.food + foodProd - foodCons, 0, 800);
+  state.fuel = clamp(state.fuel + woodProd - fuelCons, 0, 600);
+
+  // 3. Infrastructure & Environment
+  const sanBoost = state.labor.san * 0.45;
+  state.water = clamp(state.water + (season === "Spring" ? -6 : 1) + b.well * 4 + sanBoost * 0.6, 10, 100);
+  state.pres = clamp(state.pres + (season === "Summer" ? -10 : (season === "Winter" ? 6 : 0)) + b.smoke * 5 + (ords.has("salt_smoke") ? 5 : 0), 10, 100);
+  const seasonCrowd = season === "Winter" ? 22 : (season === "Autumn" ? 5 : -8);
+  state.crowd = clamp(38 + seasonCrowd - b.cottage * 8 + b.shrine * 4 + shock.crowd, 12, 95);
+  state.trade = ords.has("close_trade") ? 0 : (season === "Summer" || season === "Autumn" ? 2 : 1);
+
+  // Trust adjustments
+  if (b.shrine > 0) state.trust = clamp(state.trust + b.shrine * 2, 0, 100);
+  if (ords.has("incense")) { state.trust = clamp(state.trust + 4, 0, 100); state.beliefs.miasma.val = clamp(state.beliefs.miasma.val + 5, 0, 100); }
+  if (ords.has("boil_ritual")) state.beliefs.miasma.val = clamp(state.beliefs.miasma.val + 2.5, 0, 100);
+  if (ords.has("lime_burial")) state.trust = clamp(state.trust - 3, 0, 100);
+  if (ords.has("isolate_hut") && state.trust < 50) state.trust = clamp(state.trust - 2, 0, 100);
+  if (state.food < 15) { state.trust = clamp(state.trust - 6, 0, 100); addLog("Granaries nearly empty — hunger erodes trust.", "disaster"); }
+  if (state.fuel < 10 && season === "Winter") { state.trust = clamp(state.trust - 6, 0, 100); addLog("Hearths go cold in winter — severe unrest.", "disaster"); }
+
+  // Folk theory active effect: Outsiders belief vs open trade
+  if (state.beliefs.outsiders.val > 50 && state.trade > 0) {
+    state.trust = clamp(state.trust - 3, 0, 100);
+  }
+
+  // 4. Hidden Stochastic Multi-Disease Engine
+  const baseCompliance = 0.40 + (state.trust / 100) * 0.60;
+  const miasmaPenalty = state.beliefs.miasma.val > 50 ? 0.70 : 1.0; // Secular rules lose punch when Miasma is high
+  const hasFuel = state.fuel > 5;
+
+  // Zoonotic
+  let zooLambda = (ords.has("foraging") ? 3.0 : 0.8) + shock.zoo;
+  let zooCases = poisson(zooLambda);
+
+  // Waterborne
+  let waterLambda = ((100 - state.water) / 14) + shock.water;
+  if (hasFuel && ords.has("boil_ritual")) waterLambda *= (1 - 0.72 * baseCompliance);
+  else if (hasFuel && ords.has("boil_secular")) waterLambda *= (1 - 0.75 * baseCompliance * miasmaPenalty);
+  let waterCases = poisson(waterLambda);
+
+  // Foodborne
+  let foodLambda = ((100 - state.pres) / 15) + shock.food;
+  if (ords.has("salt_smoke") && hasFuel) foodLambda *= (1 - 0.48 * miasmaPenalty);
+  let foodCases = poisson(foodLambda);
+
+  // Traveler / Respiratory
+  let travLambda = (state.trade * 1.35) + (state.crowd / 24);
+  if (ords.has("isolate_hut")) travLambda *= (1 - 0.50 * baseCompliance);
+  let travCases = poisson(travLambda);
+
+  // Noisy Syndromic Observation
+  let obsResp = travCases + poisson(0.5);
+  let obsGI = waterCases + foodCases + poisson(0.5);
+  let obsFeb = zooCases + Math.round(travCases * 0.25) + poisson(0.4);
+
+  // Mortality (modified by Shrine, Lime Burial, Starvation, and Weak Constitution belief)
+  let mortMult = 1.0;
+  if (state.food < 20) mortMult *= 1.5;
+  if (b.shrine > 0) mortMult *= (1 - 0.12 * b.shrine);
+  if (ords.has("lime_burial")) mortMult *= 0.85;
+  if (state.beliefs.constitution.val > 50) mortMult *= 1.20; // Delayed care-seeking
+
+  let deaths = poisson(((zooCases * 0.16) + (waterCases * 0.08) + (foodCases * 0.05) + (travCases * 0.06)) * mortMult);
+  deaths = Math.min(deaths, state.pop);
+
+  state.pop -= deaths;
+  state.totDeaths += deaths;
+  if (state.food > state.pop * 0.7 && deaths <= 2) state.pop += poisson(2.2);
+  rebalanceLabor();
+
+  state.lastObserved = { resp: obsResp, gi: obsGI, feb: obsFeb, deaths };
+
+  if (state.pop <= 0) {
+    state.gameOver = true;
+    addLog("The settlement has collapsed.", "disaster");
+    render();
+    return;
+  }
+
+  // 5. Natural Discovery
+  if (hasFuel && (ords.has("boil_ritual") || ords.has("boil_secular")) && waterCases <= 1 && shock.water > 0) state.evidence.water += 2;
+  else if (waterCases >= 5) state.evidence.water += 1;
+  if (ords.has("salt_smoke") && foodCases <= 2) state.evidence.food += 1;
+  if (ords.has("foraging") && zooCases >= 4) state.evidence.zoo += 1;
+  if (ords.has("isolate_hut") && travCases <= 3) state.evidence.trav += 1;
+
+  checkDiscovery("water", "Waterborne Flux (Clean Water Ordinance unlocked!)");
+  checkDiscovery("food", "Spoiled Stores (Salting & Cellars)");
+  checkDiscovery("zoo", "Marsh / Butchering Fever");
+  checkDiscovery("trav", "Crowding & Caravan Cough");
+
+  // 6. Folk Theory Drift
+  if (deaths >= 4) {
+    state.beliefs.miasma.val = clamp(state.beliefs.miasma.val + 5, 0, 100);
+    state.beliefs.constitution.val = clamp(state.beliefs.constitution.val + 4, 0, 100);
+    state.trust = clamp(state.trust - 4, 0, 100);
+  } else if (deaths <= 1) {
+    // Calm seasons slowly erode panic beliefs unless reinforced
+    state.beliefs.constitution.val = clamp(state.beliefs.constitution.val - 1.5, 0, 100);
+    if (!ords.has("incense") && !ords.has("boil_ritual")) state.beliefs.miasma.val = clamp(state.beliefs.miasma.val - 1.5, 0, 100);
+  }
+  if (ords.has("close_trade")) state.beliefs.outsiders.val = clamp(state.beliefs.outsiders.val + 5, 0, 100);
+  if (ords.has("incense") && deaths <= 1) {
+    state.beliefs.miasma.val = clamp(state.beliefs.miasma.val + 6, 0, 100);
+    addLog("Villagers credit burning rosemary for a quiet season — Miasma deepens.", "myth");
+  }
+
+  if (deaths >= 5) addLog(`Hard season: ${obsGI} GI, ${obsResp} resp, ${obsFeb} febrile. ${deaths} buried.`, "disaster");
+  else if (deaths === 0) addLog("Quiet season. Hearths warm, granaries steady, no deaths.");
+
+  state.seasonIdx = (state.seasonIdx + 1) % 4;
+  if (state.seasonIdx === 0) state.year += 1;
+  render();
+}
+
+function checkDiscovery(key, label) {
+  const ev = state.evidence[key];
+  if (ev >= 5 && state.discovered[key] !== "Known") {
+    state.discovered[key] = "Known";
+    addLog(`Established Practice: ${label}`, "discovery");
+  } else if (ev >= 2 && state.discovered[key] === "Unknown") {
+    state.discovered[key] = "Rumored";
+    addLog(`Pattern Noticed: Elders suspect a link to ${label.split(" (")[0]}.`, "discovery");
+  }
+}
+
+function resetGame() {
+  state = initState();
+  render();
+}
+
+function render() {
+  document.getElementById("year").textContent = state.year;
+  document.getElementById("season").textContent = SEASONS[state.seasonIdx];
+  document.getElementById("era").textContent = state.year < 5 ? "Tribal Settlement" : (state.year < 10 ? "Early Agrarian Town" : "Walled Shire");
+  document.getElementById("advBtn").disabled = state.gameOver;
+
+  const banner = document.getElementById("gameOverBanner");
+  if (state.gameOver) {
+    banner.style.display = "block";
+    banner.innerHTML = `<strong>Settlement Collapsed</strong> in Year ${state.year}. Click Reset to start a new chronicle.`;
+  } else {
+    banner.style.display = "none";
+  }
+
+  const cap = maxWorkers();
+  document.getElementById("pop").textContent = `${state.pop} (${cap} workers)`;
+  document.getElementById("food").textContent = Math.round(state.food);
+  document.getElementById("fuel").textContent = Math.round(state.fuel);
+  document.getElementById("water").textContent = Math.round(state.water) + "%";
+  document.getElementById("pres").textContent = Math.round(state.pres) + "%";
+  document.getElementById("crowd").textContent = Math.round(state.crowd) + "%";
+  document.getElementById("trust").textContent = Math.round(state.trust) + "%";
+  document.getElementById("trade").textContent = ["Closed", "Low", "Active"][state.trade];
+
+  document.getElementById("labFarm").textContent = state.labor.farm;
+  document.getElementById("labWood").textContent = state.labor.wood;
+  document.getElementById("labSan").textContent = state.labor.san;
+  document.getElementById("idleWorkers").textContent = Math.max(0, cap - assignedWorkers());
+
+  document.getElementById("obsResp").textContent = state.lastObserved.resp;
+  document.getElementById("obsGI").textContent = state.lastObserved.gi;
+  document.getElementById("obsFeb").textContent = state.lastObserved.feb;
+  document.getElementById("deaths").textContent = state.lastObserved.deaths;
+  document.getElementById("totDeaths").textContent = state.totDeaths;
+
+  const kMap = { water: "River / Wells", food: "Food Storage", zoo: "Wild Game / Marsh", trav: "Caravans / Crowds" };
+  document.getElementById("knowledgeList").innerHTML = Object.keys(kMap).map(k =>
+    `<div class="stat-row"><span>${kMap[k]}</span><strong style="color:${state.discovered[k]==='Known'?'var(--ok)':state.discovered[k]==='Rumored'?'var(--accent)':'var(--muted)'}">${state.discovered[k]}</strong></div>`
+  ).join("");
+
+  document.getElementById("beliefList").innerHTML = Object.values(state.beliefs).map(b => `
+    <div style="margin-bottom:8px;">
+      <div class="stat-row" style="border:none; padding:2px 0;"><span>${b.label}</span><strong style="color:${b.val>50?'var(--warn)':'var(--text)'}">${Math.round(b.val)}%</strong></div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${b.val}%; background:${b.val>50?'var(--warn)':'var(--accent)'};"></div></div>
+      <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">${b.effect}</div>
+    </div>
+  `).join("");
+
+  document.getElementById("buildingList").innerHTML = BUILDINGS.map(b => {
+    const count = state.buildings[b.id];
+    const canBuild = !state.gameOver && count < b.max && state.fuel >= b.cost;
+    return `<div class="item-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>${b.name} (${count}/${b.max})</strong>
+        <button class="sm" onclick="buildStructure('${b.id}')" ${canBuild ? '' : 'disabled'}>Build (${b.cost} Fuel)</button>
+      </div>
+      <small>${b.desc}</small>
+    </div>`;
+  }).join("");
+
+  document.getElementById("ordinanceList").innerHTML = ORDINANCES.filter(o => !o.req || state.discovered[o.req] === "Known").map(o => {
+    const active = state.activeOrds.has(o.id);
+    const catLabel = o.cat === "adapt" ? "Adaptation" : (o.cat === "civic" ? "Civic" : (o.cat === "ritual" ? "Ritual" : "Empirical"));
+    return `<div class="item-box clickable ${active?'active':''}" onclick="toggleOrd('${o.id}')">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>${o.name}</strong>
+        <span class="tag ${o.cat}">${catLabel}</span>
+      </div>
+      <small>${o.desc}</small>
+    </div>`;
+  }).join("");
+
+  document.getElementById("log").innerHTML = state.log.map(e =>
+    `<div class="log-entry ${e.type}"><span class="season">${e.season}</span>${e.text}</div>`
+  ).join("");
+}
+
+resetGame();
+</script>
+</body>
+</html>

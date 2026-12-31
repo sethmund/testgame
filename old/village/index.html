@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearth & Humour</title>
+<style>
+:root{color-scheme:dark;--bg:#141614;--panel:#1e221d;--deep:#181b17;--line:#3a4236;--ink:#ece9df;--soft:#b3b9aa;--gold:#d8b06a;--good:#9be097;--bad:#f0a875;--myth:#e6aec5;--gi:#d95926;--resp:#3987e5;--feb:#199e70}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:108px;overflow-x:clip}
+h1,h2{font-family:Georgia,"Iowan Old Style",serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:26px;color:var(--gold)}h2{font-size:20px;margin-bottom:10px}
+p{margin:0 0 8px}small,.soft{color:var(--soft);font-size:14px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--gold)}button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,svg:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.go{background:var(--gold);color:#17150f;font-weight:650;border-color:var(--gold)}
+button[aria-pressed=true]{background:#33402d;border-color:#8fb57f}
+input{font:inherit;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;width:110px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--gold)}
+.good{color:var(--good)}.bad{color:var(--bad)}.myth{color:var(--myth)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header,main{max-width:1280px;margin:auto;padding:0 16px}
+header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;padding-top:16px;padding-bottom:10px}
+#date{font-size:17px}
+#stores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 16px;width:100%;margin:6px 0 0}
+#stores div{border-top:1px solid var(--line);padding-top:5px}
+#stores dt{font-size:14px;color:var(--soft)}#stores dd{margin:0;font-size:22px;font-weight:650;line-height:1.15;font-variant-numeric:tabular-nums}
+#stores span{font-size:14px;font-weight:400;white-space:nowrap}
+@media(max-width:480px){#stores{gap:2px 10px}#stores span{display:block}}
+main{display:grid;gap:18px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+#land{padding:0;overflow:hidden;background:var(--panel)}
+#map{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer}
+#layers,#syns{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px 0}#syns[hidden]{display:none}
+#layers button,#syns button{flex:1 1 auto;padding:6px 4px;font-size:15px}#layers{flex-wrap:nowrap;gap:6px}
+#plot{padding:12px 14px 14px}
+#plot h2{margin-bottom:4px}
+@media(min-width:960px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.col{display:grid;gap:18px}}
+@media(max-width:959px){.col{display:contents}#land{order:1}#rise{order:2}#plan{order:3}#work{order:4}#sick{order:5}#rules{order:6}#know{order:7}#book{order:8}#fresh{order:9}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-top:1px solid #2c332a}
+.row:first-of-type{border-top:0}.row strong{text-align:right;font-variant-numeric:tabular-nums}
+.step{flex:none;display:flex;align-items:center;gap:6px}.step button{width:48px;padding:0;font-size:20px}.step strong{width:40px;text-align:center;font-size:18px}
+.chart{margin:0 0 12px}.chart figcaption{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.chart i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.chart svg{display:block;width:100%;height:64px;touch-action:pan-y}
+#readout{min-height:42px;font-size:14px;color:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:4px 6px;text-align:right;border-top:1px solid #2c332a}td:first-child,th:first-child{text-align:left}
+.cat{margin:12px 0 6px;font-size:15px;color:var(--soft)}
+.ord{display:block;width:100%;text-align:left;margin-bottom:8px;line-height:1.35;background:var(--deep)}
+.ord b{display:flex;justify-content:space-between;gap:10px}.ord b span{flex:1}.ord em{flex:none;font-style:normal;font-weight:400;font-size:14px;color:var(--soft);white-space:nowrap}.ord[aria-pressed=true] em{color:var(--good)}.ord small{display:block}
+.bar{height:8px;border-radius:4px;background:#0f110f;position:relative;margin:4px 0}.bar span{display:block;height:100%;border-radius:4px;background:var(--gold)}.bar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.belief{margin-top:10px}
+#log{max-height:420px;overflow-y:auto}#log p{padding:7px 0;margin:0;border-top:1px solid #2c332a}#log b{color:var(--gold);font-weight:600;margin-right:6px}#log .year{font-family:Georgia,serif;font-style:italic}
+#fresh form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}#fresh label{font-size:14px;color:var(--soft);display:grid;gap:4px}
+#dock{position:fixed;inset:auto 0 0;background:#10120ff5;border-top:1px solid var(--line);padding:10px max(16px,calc(50vw - 624px)) calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:14px;align-items:center;justify-content:space-between}
+#news{margin:0;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#dock button{flex:none}
+#tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 10px}
+#tools button{padding:4px 2px 6px;font-size:14px;line-height:1.2;text-align:center}#tools svg{display:block;width:44px;height:44px;margin:0 auto 2px}#tools small{display:block}
+.steps{display:flex;gap:4px;margin:0 0 12px;padding:0;list-style:none;font-size:14px;color:var(--soft)}.steps li{flex:1 1 auto;border-top:5px solid #39422f;padding-top:4px}.steps .done{border-color:var(--gold)}.steps .now{border-color:var(--gold);color:var(--ink);font-weight:650}
+.goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;margin-bottom:8px;font-size:15px}.goal .bar{grid-column:1/-1}.goal .bar::after,.plain::after{display:none}.met{color:var(--good)}
+.cheer{background:#33402d;border-radius:10px;padding:12px 14px;margin-bottom:14px}.cheer h2{color:var(--gold);font-size:24px}.cheer p:last-child{margin:0}
+.folk{list-style:none;margin:8px 0;padding:0}.folk li{border-top:1px solid #2c332a;padding:7px 0;display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:15px;line-height:1.35}.folk small{display:block}.folk button{flex:none;padding:4px 10px;font-size:14px}
+.why{color:var(--soft);font-size:14px;margin:0 0 6px;padding-left:68px}
+main[hidden]{display:none}
+#hexmap{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer;background:#1a1e19}
+#hexinfo{padding:12px 14px 14px}.pips{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 8px;font-size:15px}.pips b{letter-spacing:2px;color:var(--gold);font-weight:400}
+#intro#intro{z-index:6}#intro ol{margin:12px 0;padding-left:22px}#intro li{margin-bottom:7px}#intro button.go{background:var(--gold)}#intro .go small{color:#17150f}
+.fold>summary{font-family:Georgia,serif;font-size:20px;font-weight:600;color:var(--ink)}
+.found{border:1px solid var(--gold);border-radius:10px;padding:12px;margin-top:12px}
+#coach{max-width:1280px;margin:0 auto 14px;padding:0 16px}#coach p{margin:0;background:#33402d;border-radius:10px;padding:11px 14px;line-height:1.4}#coach strong{color:var(--gold)}
+#event,#intro{position:fixed;inset:0;z-index:5;background:#0b0d0ae0;display:grid;place-items:center;padding:16px;overflow-y:auto}#event[hidden],#intro[hidden]{display:none}section[hidden]{display:none}
+#event>div,#intro>div{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:18px;width:min(520px,100%)}#event h2,#intro h2{font-size:26px;color:var(--gold)}#event button,#intro button{display:block;width:100%;text-align:left;margin-top:10px;background:var(--deep)}#event button.go{background:var(--gold);width:auto;padding-inline:22px}#event button small,#intro button small{display:block}
+@media(max-width:959px){#trail{order:1}#camp{order:2}#hands{order:3}#habits{order:4}#band{order:5}#journal{order:6}#again{order:7}}
+select{font:inherit;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;max-width:100%}
+.site{display:flex;justify-content:space-between;align-items:center;gap:10px}.site button{flex:none}
+.lens{border-top:1px solid #2c332a;padding-top:10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:12px;font-size:15px}
+.pm{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px 18px;font-size:15px}
+.pm li{display:flex;gap:10px}.pm b{flex:0 0 58px;text-align:right;font-variant-numeric:tabular-nums}
+.pm .g b{color:var(--good)}.pm .b b{color:var(--bad)}.pm .n b,.pm .q{color:var(--soft)}
+.ord .pm{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:5px 0 0;font-size:14px;font-weight:400}.ord .pm b{display:block;flex-basis:44px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.crew{border-top:1px solid #2c332a;padding:9px 0}.crew:first-child{border-top:0;padding-top:0}
+.crew>div:first-child{display:flex;justify-content:space-between;font-size:17px}
+.crew .btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}.crew .btns button{padding:4px;font-size:17px;font-variant-numeric:tabular-nums}
+.crew .pm{margin:4px 0 0;font-size:14px}
+@keyframes drift{from{transform:translateY(0);opacity:.75}to{transform:translateY(-20px);opacity:0}}
+.puff{animation:drift 4s linear infinite}
+</style>
+</head>
+<body>
+<header>
+  <h1>Hearth & Humour</h1><div id="date"></div>
+  <dl id="stores"></dl>
+</header>
+<div id="coach" aria-live="polite"><p></p></div>
+<main id="road" hidden>
+  <div class="col">
+    <section id="trail" style="padding:0;overflow:hidden" aria-label="Map of the land">
+      <svg id="hexmap" viewBox="0 0 748 790" tabindex="0" role="application" aria-label="Map of the land. Arrow keys move the selection."></svg>
+      <div id="hexinfo" aria-live="polite"></div>
+    </section>
+    <section id="habits"><h2>Habits of the road</h2><p class="soft">What the band repeats becomes custom. Anything past 40 when you settle follows them into the village.</p><div id="habitlist"></div><h2 style="margin-top:18px">What they blame</h2><div id="blame"></div></section>
+  </div>
+  <div class="col">
+    <section id="camp"><h2>How the band camps</h2><div id="practice"></div></section>
+    <section id="hands"><h2>Hands for the week</h2><div id="handlist"></div></section>
+    <section id="band"><details class="fold"><summary>The band</summary><div id="bandlist"></div></details></section>
+    <section id="journal"><details class="fold"><summary>Journal</summary><div id="roadlog" style="max-height:420px;overflow-y:auto" tabindex="0" role="log" aria-label="Journal"></div></details></section>
+    <section id="again"><details class="fold"><summary>Other starts</summary><p class="soft">These replace the current game.</p><div class="acts"><button data-fresh="road">New journey</button><button data-fresh="skip">Skip to a woodland camp</button></div></details></section>
+  </div>
+</main>
+<main id="town">
+  <div class="col">
+    <section id="land" aria-label="Settlement map">
+      <svg id="map" viewBox="0 0 800 700" tabindex="0" role="application" aria-label="Settlement map. Arrow keys move between plots."></svg>
+      <div id="layers"></div><div id="syns" hidden></div>
+      <div id="plot" aria-live="polite"></div>
+    </section>
+    <section id="rules"><h2>Standing ordinances</h2><p class="soft">Change one at a time and keep it a full year. The elders compare that year with the one before.</p><div id="ords"></div></section>
+    <section id="know"><h2>What people believe</h2><p class="soft">Averages over every adult. Ideas pass between housemates, workmates and neighbors, and people too far apart stop listening.</p><div id="customs"></div><div id="beliefs"></div><h2 style="margin-top:18px">What people know</h2><div id="found"></div></section>
+  </div>
+  <div class="col">
+    <section id="rise"><div id="stage"></div></section>
+    <section id="plan"><h2>This season's plan</h2><div id="planned"></div></section>
+    <section id="work"><h2>Labor and stores</h2><div id="labor"></div><div id="state" style="margin-top:12px"></div></section>
+    <section id="sick"><h2>Observed sickness</h2><div id="charts"></div><p id="readout"></p><details id="nums"><summary>Show the numbers</summary><div id="table"></div></details></section>
+    <section id="book"><h2>Village chronicle</h2><div id="log" tabindex="0" role="log" aria-label="Village chronicle"></div></section>
+    <section id="fresh"><h2>New journey</h2><p class="soft">Back to the road with a new band. The same seed and the same choices give the same history. This replaces the current game.</p>
+      <form id="newform"><label>Seed<input id="seed" type="number" inputmode="numeric" min="1" max="999999"></label><button id="dice" type="button">Random seed</button><button id="restart">Start over</button></form></section>
+  </div>
+</main>
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="ititle" hidden></div>
+<div id="event" role="dialog" aria-modal="true" aria-labelledby="etitle" hidden></div>
+<div id="dock"><p id="news" aria-live="polite"></p><button id="next" class="go">Next season</button></div>
+
+<script id="sim">
+/* ============================================================
+   SIMULATION — no DOM access. Runs headless: step(newGame(seed)).
+   Every villager is an agent with a home, a job, beliefs and infections.
+   ============================================================ */
+const SEASONS = ["Spring", "Summer", "Autumn", "Winter"];
+const SAVE_VERSION = 4;
+
+/* All balance numbers live here. */
+const T = {
+  farmYield: 1.85, farmersPerMeadow: 4, overcrowdedFarm: 0.35,
+  foodSeason: [0.9, 1.15, 1.8, 0.35], forageBonus: 0.35, eat: 0.5, spoil: [0.16, 0.26, 0.16, 0.08],
+  woodYield: 2.5, burn: [0.12, 0.08, 0.14, 0.42], tentBurn: 1.4, boilFuel: 0.07, saltFuel: 0.05,
+  wasteReach: 3, wellReach: 2.6, wellServes: 80, seepDecay: 0.55, seepScale: 2,
+  riverBase: 20, shockChance: 0.18, reported: 0.75,
+  trialLen: 4, trialDrop: 0.25, trialCases: 4,
+  weeks: 6,                       // contagion is stepped this many times a season
+  talk: 0.13, openness: 0.3, root: 0.07, dig: 0.3      // how fast views move; how far apart two people can be and still listen; pull of upbringing; how conviction feeds itself
+};
+
+/* ---------- land ----------
+   F forest, H hill, M meadow, R river, S marsh, C caravan ground.
+   River runs north to south. Land falls toward it from both sides. */
+const ROWS = 7, COLS = 8;
+const BASE = { farm: 1, wood: 1, forage: 1, burn: 1, spoil: 1, gripes: 1, marsh: 1, ague: 0 };
+/* Each climate has its own ground, harvest rhythm and diseases. Temperate woodland is the baseline: every multiplier 1. */
+const BIOME = {
+  wood:   { ...BASE, name: "Temperate woodland", map: ["FFHMMRFF", "FHHMMRFS", "HHMMMRSF", "HMMMMMRS", "CMMMMMRS", "FHMMSRSF", "FFMSSRFF"], note: "Balanced harvests, real winters." },
+  grass:  { ...BASE, name: "Grassland", map: ["FHMMMRMM", "HHMMMRMS", "HMMMMRMM", "MMMMMMRM", "CMMMMMRM", "MHMMMRSM", "FMMMSRMF"], farm: 1.15, wood: 0.75, burn: 1.1, ague: 0.1, note: "Rich fields, little timber." },
+  jungle: { ...BASE, name: "Jungle", map: ["FFFMMRFF", "FHFMMRSF", "FFMMMRSF", "FMMMMMRS", "CFMMMMRS", "FFMMSRSF", "FFFSSRFF"], food: [1.1, 1, 1.15, 0.95], farm: 0.92, wood: 1.3, burn: 0.35, spoil: 1.6, gripes: 1.5, marsh: 1.6, ague: 1, note: "Food all year and no winter. Stores rot fast and the air hums with insects." },
+  dry:    { ...BASE, name: "Dry scrub", map: ["HHHMMRMH", "HHMMMRMH", "HHMMMRHH", "HMMMMMRH", "CHMMMMRM", "HHMMMRMH", "HFMMMRHH"], food: [1, 0.7, 1.45, 0.65], wood: 0.65, burn: 0.7, spoil: 0.7, gripes: 1.4, marsh: 0.4, ague: 0.1, note: "Dry stores keep well. The river runs low and foul in summer." },
+  high:   { ...BASE, name: "Highland", map: ["FHHMMRHH", "HHHMMRHF", "HHMMMRHF", "FHMMMMRH", "CHMMMMRH", "FHHMFRHF", "FFHHMRFF"], farm: 0.88, burn: 1.25, gripes: 0.5, marsh: 0.3, note: "Clean, cold water and thin soil." },
+  cold:   { ...BASE, name: "Northern pines", map: ["FFFMMRFF", "FHFMMRFF", "FFMMMRFF", "HFMMMMRF", "CFMMMMRF", "FHFMFRFF", "FFFFFRFF"], food: [0.7, 1.25, 1.9, 0.15], wood: 1.35, burn: 1.7, spoil: 0.6, gripes: 0.7, marsh: 0.4, note: "Timber everywhere, and winters that kill." }
+};
+let MAP = BIOME.wood.map, RIVER = MAP.map(r => r.indexOf("R"));
+function useLand(biome) { MAP = BIOME[biome].map; RIVER = MAP.map(r => r.indexOf("R")); }
+const land = s => BIOME[s.biome];
+const CARAVAN = { r: 4, c: 0 };
+const terrain = (r, c) => MAP[r][c];
+const elev = (r, c) => Math.abs(c - RIVER[r]) + (ROWS - r) * 0.25 + (terrain(r, c) === "H" ? 1 : 0);
+const dist = (a, b) => Math.hypot(a.r - b.r, a.c - b.c);
+const byMarsh = h => { for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (terrain(r, c) === "S" && Math.hypot(r - h.r, c - h.c) < 1.5) return true; return false; };
+
+/* ---------- progression ---------- */
+const STAGES = [
+  { name: "Camp", hub: "Gathering fire" },
+  { name: "Hamlet", hub: "Hearth ring", text: "The tents are no longer temporary. Pedlars have begun to call.",
+    goals: [["pop", 28, "People"], ["midden", 1, "Midden dug"], ["food", 40, "Food in store"], ["year", 2, "Year reached"]] },
+  { name: "Village", hub: "Village green", text: "Smoke from many roofs now. Caravans stop here, and strangers ask to stay.",
+    goals: [["pop", 42, "People"], ["cottage", 2, "Cottages"], ["well", 1, "Wells"], ["rumored", 1, "Causes at least Rumored"]] },
+  { name: "Town", hub: "Market cross", text: "There is a market, a parish and more faces than names you know.",
+    goals: [["pop", 80, "People"], ["smokehouse", 1, "Smokehouses"], ["shrine", 1, "Shrines"], ["known", 2, "Causes Known"]] },
+  { name: "Walled shire", hub: "Market cross", text: "The shire has its charter. What the camp learned the hard way is now taught to children.",
+    goals: [["pop", 130, "People"], ["hospice", 1, "Hospices"], ["trust", 55, "Trust"], ["known", 3, "Causes Known"]] }
+];
+function goalValue(s, k) {
+  if (k === "pop") return s.ppl.length; if (k === "food") return Math.floor(s.food); if (k === "year") return s.year; if (k === "trust") return Math.floor(s.trust);
+  if (k === "rumored") return Object.values(s.found).filter(v => v > 0).length; if (k === "known") return Object.values(s.found).filter(v => v > 1).length;
+  return s.bld.filter(b => b.type === k || (k === "cottage" && b.type === "longhouse")).length;
+}
+const goalsOf = s => s.stage + 1 < STAGES.length ? STAGES[s.stage + 1].goals.map(([k, need, name]) => ({ k, need, name, have: goalValue(s, k), met: goalValue(s, k) >= need })) : [];
+
+/* ---------- buildings: stage is when it unlocks ---------- */
+const BUILD = {
+  tent:      { name: "Tent", cost: 7, stage: 0, cap: 6, desc: "Shelters 6. Quick to raise and cold in winter." },
+  midden:    { name: "Midden", cost: 8, stage: 0, desc: "Nearby homes heap their waste here instead of at the door." },
+  cottage:   { name: "Cottage", cost: 20, stage: 1, cap: 12, desc: "Houses 12, warm. Can replace a tent on its own plot." },
+  well:      { name: "Stone-lined well", cost: 24, stage: 1, desc: "Homes within a short walk draw here instead of the river. Serves 80." },
+  smokehouse:{ name: "Smokehouse and cellar", cost: 36, stage: 2, desc: "Slows spoilage of food stores. Fouled air spoils its work." },
+  shrine:    { name: "Parish shrine", cost: 40, stage: 2, desc: "Raises trust each season. People gather and talk here." },
+  longhouse: { name: "Longhouse", cost: 58, stage: 2, cap: 34, desc: "Houses 34 on one plot, close together. Can replace a tent." },
+  hospice:   { name: "Hospice", cost: 60, stage: 3, desc: "The sick are nursed. A third fewer of them die." }
+};
+const isHome = b => !!(BUILD[b.type] && BUILD[b.type].cap);
+
+/* ---------- beliefs: each villager holds each from 0 to 1. Folk theories change their name, not their grip. ---------- */
+const FOLK = {
+  air:  { names: ["Marsh spirits", "Bad airs", "Bad airs", "Miasma", "Miasma"], who: "who fear the air", desc: "Fear foul smells and low ground. Keen haulers, wary of the marsh, slow to credit plain water rules." },
+  out:  { names: ["Curse-bringers", "Outsiders and curses", "Outsiders", "Foreign contagion", "Foreign contagion"], who: "who blame outsiders", desc: "Keep away from caravans and from the cursed woods. Resent an open road." },
+  weak: { names: ["Thin blood", "Weak constitution", "Weak constitution", "Unbalanced humours", "Unbalanced humours"], who: "who blame weak blood", desc: "Think the sick were always frail. Work slower and seek care too late." }
+};
+const PATHS = {
+  water: { name: "Water and waste", syn: "gi", known: "Sickness travels in water, and by more than one road. Seepage can now be mapped, and the clean water ordinance is open." },
+  food:  { name: "Spoiled stores", syn: "gi", known: "Bad stores bring sickness, and sealed ones can be worst of all. Marked stores can be ordered." },
+  zoo:   { name: "Marsh and game", syn: "feb", known: "The chills come home with foragers and hunters. Butchering rules can be ordered." },
+  trav:  { name: "Caravans and close rooms", syn: "resp", known: "Coughs arrive with visitors and spread in close rooms. Quarantine can be ordered." }
+};
+const IDEAS = [...Object.keys(FOLK), ...Object.keys(PATHS)];
+const folkName = (s, k) => FOLK[k].names[s.stage];
+const SYN = { gi: "Stomach and flux", resp: "Cough and chest", feb: "Chills and wasting" };
+
+/* ---------- two diseases per pathway: shared source system, different behaviour ----------
+   syn: chance a case shows as each syndrome. cfr: chance of death per case. */
+const DIS = {
+  gripes: { path: "water", name: "River gripes", like: "giardiasis", syn: { gi: 1 }, cfr: 0.012, from: "Beasts foul the river upstream. A well avoids it, unless the bank floods.", len: 1 },
+  fever:  { path: "water", name: "Well fever", like: "typhoid", syn: { feb: 0.75, gi: 0.55 }, cfr: 0.11, from: "Passed in human waste, and some who recover still carry it. Seepage can put it in a well.", len: 1 },
+  meat:   { path: "food", name: "Bad-meat sickness", like: "staphylococcal or salmonella food poisoning", syn: { gi: 1 }, cfr: 0.008, from: "Food that spoiled in the open. Worst in heat.", len: 1 },
+  palsy:  { path: "food", name: "Cellar palsy", like: "botulism", syn: { feb: 0.7, gi: 0.5 }, cfr: 0.45, from: "Salted or smoked food sealed badly. Rare, strikes one table at a time, and often kills.", len: 1 },
+  marsh:  { path: "zoo", name: "Marsh fever", like: "leptospirosis", syn: { feb: 1 }, cfr: 0.08, from: "Wet ground fouled by animals. Foragers catch it, more so after floods.", len: 1 },
+  ague:   { path: "zoo", name: "Shaking ague", like: "malaria", syn: { feb: 1 }, cfr: 0.045, from: "Insects breed in standing water and bite at dusk. Homes by the marsh suffer most. Herb smoke does keep them off.", len: 1 },
+  chill:  { path: "zoo", name: "Butcher's chill", like: "Q fever", syn: { feb: 0.8, resp: 0.35 }, cfr: 0.025, from: "Dressing game in autumn and winter. Dust on clothes carries it home.", len: 2 },
+  cough:  { path: "trav", name: "Caravan cough", like: "influenza", syn: { resp: 1, feb: 0.3 }, cfr: 0.014, from: "Arrives with visitors, runs through homes and crews, then burns out for a few years.", len: 1 },
+  wasting:{ path: "trav", name: "Hearth wasting", like: "tuberculosis", syn: { resp: 0.7, feb: 0.45 }, cfr: 0.07, from: "Slow, passed between people who share a crowded roof for seasons.", len: 9 }
+};
+
+/* backs / resists: which beliefs raise or lower how many follow the rule */
+const ORDS = {
+  foraging:     { name: "Deep marsh foraging", cat: "adapt", stage: 0, path: "zoo", resists: "air", desc: "More food from the marsh and woods. Those who fear the marsh bring back less." },
+  salt_smoke:   { name: "Mandatory salting", cat: "adapt", stage: 1, path: "food", backs: "food", desc: "Stores keep longer. Burns timber." },
+  isolate_hut:  { name: "Sick-hut separation", cat: "civic", stage: 1, path: "trav", backs: "trav", resists: "weak", desc: "The coughing sleep apart." },
+  close_trade:  { name: "Bar outside caravans", cat: "civic", stage: 2, path: "trav", backs: "out", desc: "No visitors and no newcomers. Costs trade food, and talk turns against outsiders." },
+  lime_burial:  { name: "Lime pits", cat: "civic", stage: 2, path: null, desc: "Fast burial. A tenth fewer die, but mourners resent it." },
+  boil_ritual:  { name: "Sacred hearth water", cat: "ritual", stage: 0, path: "water", backs: "air", desc: "Water is blessed at a rolling boil. Burns timber." },
+  incense:      { name: "Burn rosemary and herbs", cat: "ritual", stage: 0, path: null, backs: "air", desc: "Sweetens the air. Believers take heart from it." },
+  boil_secular: { name: "Clean water ordinance", cat: "empirical", stage: 0, req: "water", path: "water", backs: "water", resists: "air", desc: "Boiling as plain rule, not rite." },
+  store_dates:  { name: "Marked stores", cat: "empirical", stage: 0, req: "food", path: "food", backs: "food", resists: "air", desc: "Oldest eaten first, bulging jars thrown out. A quarter less waste." },
+  butcher_rules:{ name: "Butchering rules", cat: "empirical", stage: 0, req: "zoo", path: "zoo", backs: "zoo", resists: "weak", desc: "Game dressed away from homes with clean hands. Keeps the marsh open." },
+  quarantine:   { name: "Caravan quarantine", cat: "empirical", stage: 0, req: "trav", path: "trav", backs: "trav", desc: "Visitors wait outside before trading. Trade stays open." }
+};
+const CATS = { adapt: "Adaptation", civic: "Civic order", ritual: "Ritual and faith", empirical: "Empirical" };
+const EXCLUSIVE = { boil_ritual: "boil_secular", boil_secular: "boil_ritual", close_trade: "quarantine", quarantine: "close_trade" };
+const ordOpen = (s, id) => s.stage >= ORDS[id].stage && (!ORDS[id].req || s.found[ORDS[id].req] > 1);
+
+/* ---------- seeded randomness: same seed and choices, same history ---------- */
+function rand(s) {
+  s.rng = (s.rng + 0x6D2B79F5) | 0;
+  let t = Math.imul(s.rng ^ (s.rng >>> 15), 1 | s.rng);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function poisson(s, l) { if (!(l > 0)) return 0; const L = Math.exp(-Math.min(l, 30)); let k = 0, p = 1; do { k++; p *= rand(s); } while (p > L); return k - 1; }
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pick = (s, a) => a[Math.floor(rand(s) * a.length)];
+
+/* ---------- people ---------- */
+const GIVEN = "Alder Aldith Anselm Avice Bede Beatrix Bram Cecily Corin Dunstan Edith Edmer Elspeth Emma Ferris Gerta Giles Godwin Hilda Hugh Isolde Ivo Joan Kester Leofric Mabel Martin Maud Nell Odo Osric Petra Piers Quentin Ralf Rohese Sabin Sibyl Tilda Tobias Ulric Wilmot Wynn Ysolt".split(" ");
+const KIN = "Ashdown Barrow Birch Bracken Coldwell Dray Fenn Fletcher Garth Hale Harrow Holloway Kell Larkin Marsh Mercer Nettle Oakes Pike Reed Rook Sallow Sedge Tanner Thorne Wainwright Weir Wolde Yarrow".split(" ");
+function addPerson(s, fam, kin, home, age, seed) {
+  const b = {}; for (const k of IDEAS) b[k] = clamp((seed[k] || 0) + (rand(s) - 0.5) * (k in FOLK ? 0.35 : 0.06), 0, 1);
+  const p = { id: s.nextId++, n: pick(s, GIVEN) + " " + kin, fam, home, age, job: "", b, stub: rand(s) * 0.7, imm: {}, inf: [], car: 0, a: { air: b.air, out: b.out, weak: b.weak } };
+  s.ppl.push(p); return p;
+}
+function addFamily(s, size, home) {
+  const fam = s.nextId++, kin = pick(s, KIN), seed = { air: 0.1 + rand(s) * 0.65, out: rand(s) * 0.65, weak: rand(s) * 0.65, water: rand(s) < 0.08 ? 0.45 : 0.04, food: 0.05, zoo: 0.05, trav: 0.05 };
+  const out = []; for (let i = 0; i < size; i++) out.push(addPerson(s, fam, kin, home, i < 2 ? 19 + rand(s) * 24 : i === 4 && rand(s) < 0.4 ? 60 + rand(s) * 9 : rand(s) * 15, seed));
+  return out;
+}
+const canWork = p => p.age >= 12 && p.age < 68;
+const adult = p => p.age >= 14;
+const lean = (s, k) => { let n = 0, t = 0; for (const p of s.ppl) if (adult(p)) { n++; t += p.b[k]; } return n ? t / n : 0; };
+const share = (s, k, at = 0.5) => { let n = 0, t = 0; for (const p of s.ppl) if (adult(p)) { n++; if (p.b[k] >= at) t++; } return n ? t / n : 0; };
+function move(p, k, d) { p.b[k] = clamp(p.b[k] + (d > 0 ? d * (1 - p.b[k]) : d * p.b[k]), 0, 1); }
+function moveAll(s, k, d, f) { for (const p of s.ppl) if (adult(p) && (!f || f(p))) move(p, k, d * (1 - p.stub * 0.6)); }
+
+/* ---------- state ---------- */
+/* from: what a journey hands over. Without it, four families start in temperate woodland. */
+function newGame(seed = 1, from = null) {
+  const biome = from ? from.biome : "wood"; useLand(biome);
+  const s = {
+    v: SAVE_VERSION, seed, rng: seed | 0, year: 1, si: 0, over: false, nextId: 1, stage: 0, fanfare: 0,
+    biome, site: { farm: 1, wood: 1, forage: 1 }, customs: {}, road: null,
+    food: 55, fuel: 34, pres: 48, trust: 62, totDeaths: 0, elder: 0,
+    labor: { farm: 6, wood: 4, san: 0 }, ppl: [], bld: [],
+    soil: grid(), germ: grid(), ords: ["foraging"], mud: 0, lastShock: false,
+    found: { water: 0, food: 0, zoo: 0, trav: 0 }, met: {}, trials: {}, hist: [], marks: [], log: []
+  };
+  const spots = [[2, 3], [3, 2], [4, 3], [3, 4], [2, 4], [4, 4], [2, 2]];
+  if (from) {
+    Object.assign(s, { nextId: from.nextId, site: from.site, customs: from.customs, road: from.road, ppl: from.ppl, food: from.food, fuel: from.fuel, trust: from.trust });
+    put(s, "hub", 3, 3, -1);
+    for (let i = 0; i < clamp(Math.ceil(s.ppl.length / 5), 2, spots.length); i++) put(s, "tent", ...spots[i], -1);
+    const w = workers(s); s.labor = { farm: Math.round(w * 0.5), wood: Math.round(w * 0.3), san: 0 };
+  } else {
+    put(s, "hub", 3, 3, -1);
+    spots.slice(0, 4).forEach(([r, c], i) => addFamily(s, [5, 5, 6, 5][i], put(s, "tent", r, c, -1).id));
+  }
+  settle(s); crews(s); seep(s);
+  say(s, from ? from.words : "Four families stop walking. There is a river, a marsh full of birds, and dry ground above the bend.");
+  return s;
+}
+/* Older saves had no land or customs */
+function upgrade(s) { s.biome = s.biome || "wood"; s.site = s.site || { farm: 1, wood: 1, forage: 1 }; s.customs = s.customs || {}; useLand(s.biome); return s; }
+const grid = () => Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+const turn = s => (s.year - 1) * 4 + s.si;
+function say(s, text, type = "") { s.log.unshift({ y: s.year, si: s.si, type, text }); if (s.log.length > 70) s.log.pop(); }
+const at = (s, r, c) => s.bld.find(b => b.r === r && b.c === c);
+function put(s, type, r, c, built) {
+  const b = { id: s.nextId++, type, r, c, built, paid: 0 }; if (isHome(b)) { b.sick = []; b.carry = { gi: 0, resp: 0, feb: 0 }; b.burnt = false; }
+  s.bld.push(b); return b;
+}
+
+/* ---------- homes: families keep together and drift from full roofs to emptier ones ---------- */
+const homesOf = s => s.bld.filter(b => isHome(b) && !b.burnt);
+const capOf = b => BUILD[b.type].cap;
+const capacity = s => homesOf(s).reduce((a, b) => a + capOf(b), 0) || 1;
+function settle(s) {
+  const H = homesOf(s); if (!H.length) return;
+  const load = new Map(H.map(h => [h.id, 0])), fams = new Map();
+  for (const p of s.ppl) { let f = fams.get(p.fam); if (!f) fams.set(p.fam, f = { n: 0, home: p.home, ppl: [] }); f.n++; f.ppl.push(p); }
+  const go = (f, h) => { if (load.has(f.home) && f.in) load.set(f.home, load.get(f.home) - f.n); f.home = h.id; f.in = true; load.set(h.id, load.get(h.id) + f.n); f.ppl.forEach(p => p.home = h.id); };
+  const full = (h, n) => (load.get(h.id) + n) / capOf(h), byId = new Map(H.map(h => [h.id, h]));
+  for (const f of fams.values()) if (byId.has(f.home)) go(f, byId.get(f.home));
+  const least = n => H.reduce((a, h) => full(h, n) < full(a, n) ? h : a);
+  for (const f of fams.values()) if (!f.in) go(f, least(f.n));
+  for (let i = 0; i < 12; i++) {
+    const h = H.reduce((a, x) => full(x, 0) > full(a, 0) ? x : a), fs = [...fams.values()].filter(f => f.home === h.id).sort((a, b) => a.n - b.n);
+    if (full(h, 0) <= 0.85 || fs.length < 1) break;
+    const f = fs[0], to = least(f.n); if (to === h || full(to, f.n) > full(h, 0) - 0.1) break; go(f, to);
+  }
+}
+const livingIn = (s, h) => s.ppl.filter(p => p.home === h.id);
+function headcount(s) { const m = {}; for (const p of s.ppl) m[p.home] = (m[p.home] || 0) + 1; return m; }
+
+/* ---------- work: who believes what decides how well each job is done ---------- */
+function eff(s, p, job) {
+  const sick = p.inf.length ? 0.5 : 1, slow = 1 - 0.18 * p.b.weak;
+  if (job === "farm") return sick * slow * (1 + 0.06 * custom(s, "river"));
+  if (job === "wood") return sick * slow * (1 - 0.35 * p.b.out);
+  return sick * slow * (0.8 + 0.6 * p.b.air + 0.35 * p.b.water) * (1 + 0.25 * custom(s, "latrine"));
+}
+const workers = s => s.ppl.reduce((a, p) => a + canWork(p), 0);
+const assigned = s => s.labor.farm + s.labor.wood + s.labor.san;
+function crews(s) {                                 // fill each crew with whoever suits it best, keep the rest where they are
+  let over = assigned(s) - workers(s);
+  while (over-- > 0) { const k = Object.keys(s.labor).reduce((a, b) => s.labor[b] > s.labor[a] ? b : a); s.labor[k]--; }
+  const able = s.ppl.filter(canWork), n = { farm: 0, wood: 0, san: 0 };
+  for (const p of s.ppl) if (!canWork(p)) p.job = "";
+  for (const p of able) if (p.job) { if (n[p.job] < s.labor[p.job]) n[p.job]++; else p.job = ""; }
+  for (const k of ["san", "wood", "farm"]) if (n[k] < s.labor[k]) {
+    const free = able.filter(p => !p.job).map(p => [eff(s, p, k) - (eff(s, p, "farm") + eff(s, p, "wood") + eff(s, p, "san")) / 3, p]).sort((a, b) => b[0] - a[0]);
+    for (const [, p] of free.slice(0, s.labor[k] - n[k])) p.job = k;
+  }
+}
+const output = (s, job) => { let t = 0; for (const p of s.ppl) if (p.job === job) t += eff(s, p, job); return t; };
+function setLabor(s, role, d) { if (s.over) return; s.labor[role] = clamp(s.labor[role] + d, 0, s.labor[role] + Math.max(0, workers(s) - assigned(s))); crews(s); }
+
+/* ---------- building, and what people think of the site ---------- */
+function mood(s, type, r, c) {
+  const here = { r, c }, out = [], hs = homesOf(s), a = lean(s, "air"), o = lean(s, "out"), w = lean(s, "weak"), k = lean(s, "water");
+  const nearHome = Math.min(9, ...hs.map(h => dist(h, here))), mids = s.bld.filter(b => b.type === "midden"), nearMid = Math.min(9, ...mids.map(m => dist(m, here)));
+  const add = (v, idea, text) => { if (Math.abs(v) >= 0.02) out.push({ v, idea, text }); };
+  const t = terrain(r, c), road = dist(here, CARAVAN) < 2.4;
+  if (type === "well") { add(0.4 * custom(s, "river"), "custom", "the river was always good enough"); add(-0.4 * custom(s, "seep"), "custom", "we have always dug for water"); }
+  if (type === "midden") add(-0.4 * custom(s, "latrine"), "custom", "we have always kept waste apart");
+  if (type === "midden") { if (nearHome < 1.6) add(1.3 * a, "air", "stench beside homes"); else add(-0.7 * a, "air", "waste sent far from homes"); if (k > 0.2 && s.bld.some(b => b.type === "well" && dist(b, here) < 2.3)) add(0.9 * k, "water", "waste too near a well"); }
+  if (type === "well") { if (road) add(0.9 * o, "out", "strangers could poison it"); if (nearMid < 2.3) add(0.7 * a + 0.8 * k, k > a ? "water" : "air", "too near a midden"); else if (t === "H") add(-0.4 * k - 0.2 * a, k > a ? "water" : "air", "clean high ground"); }
+  if (["tent", "cottage", "longhouse", "hospice"].includes(type)) { if (byMarsh(here)) add(0.9 * a, "air", "marsh air on the doorstep"); else if (t === "H") add(-0.5 * a, "air", "sweet air up here"); if (road) add(0.7 * o, "out", "too close to the caravans"); if (nearMid < 1.6) add(0.8 * a, "air", "a midden next door"); }
+  if (type === "smokehouse") { if (nearHome < 1.6) add(-0.6 * a, "air", "its smoke cleanses the air"); }
+  if (type === "shrine") add(-0.5 * Math.max(a, w), a > w ? "air" : "weak", "many hands offered in faith");
+  if (type === "hospice") add(0.8 * w, "weak", "the frail will die anyway");
+  return out;
+}
+function price(s, type, r, c) {
+  const why = mood(s, type, r, c), m = clamp(1 + why.reduce((a, x) => a + x.v, 0), 0.5, 2), up = m - 1;
+  return { cost: Math.max(1, Math.round(BUILD[type].cost * m)), base: BUILD[type].cost, why, trust: up > 0.2 ? -Math.round(up * 6) : up < -0.15 ? 1 : 0 };
+}
+const replaces = (s, type, r, c) => { const b = at(s, r, c); return b && b.type === "tent" && (type === "cottage" || type === "longhouse") ? b : null; };
+function siteError(s, r, c, type) {
+  if (s.over) return "The settlement has fallen.";
+  if ("RSC".includes(terrain(r, c))) return "Nothing can be built here.";
+  if (at(s, r, c) && !replaces(s, type, r, c)) return "Already built on.";
+  return "";
+}
+/* Also used by the planner, so it never checks the purse */
+function raise(s, type, r, c) {
+  const p = price(s, type, r, c), old = replaces(s, type, r, c); if (old) s.bld = s.bld.filter(b => b !== old);
+  const b = put(s, type, r, c, turn(s)); b.paid = p.cost; b.trust = p.trust;
+  if (old) { b.was = old; b.sick = old.sick; b.carry = old.carry; for (const q of s.ppl) if (q.home === old.id) q.home = b.id; }
+  settle(s); return b;
+}
+function build(s, type, r, c) {
+  if (siteError(s, r, c, type) || s.stage < BUILD[type].stage) return false;
+  const p = price(s, type, r, c); if (s.fuel < p.cost) return false;
+  s.fuel -= p.cost; raise(s, type, r, c); s.trust = clamp(s.trust + p.trust, 0, 100); return true;
+}
+const fresh = (s, b) => b.built === turn(s);
+const refund = (s, b) => fresh(s, b) ? b.paid : Math.round(BUILD[b.type].cost * 0.3);
+const canRaze = (s, b) => b.type !== "hub" && !(isHome(b) && homesOf(s).length < 2 && !b.was);
+function strike(s, b) { s.bld = s.bld.filter(x => x !== b && x.id !== b.id); if (fresh(s, b) && b.was) { s.bld.push(b.was); for (const p of s.ppl) if (p.home === b.id) p.home = b.was.id; } settle(s); }
+function raze(s, b) { if (s.over || !canRaze(s, b)) return false; s.fuel = clamp(s.fuel + refund(s, b), 0, 600); if (fresh(s, b)) s.trust = clamp(s.trust - (b.trust || 0), 0, 100); strike(s, b); return true; }
+const moveCost = (s, b) => fresh(s, b) ? 0 : b.type === "tent" ? 2 : Math.round(BUILD[b.type].cost / 2);
+function relocate(s, b, r, c) { if (siteError(s, r, c) || s.fuel < moveCost(s, b)) return false; s.fuel -= moveCost(s, b); b.r = r; b.c = c; return true; }
+
+/* ---------- founding customs: habits of the road, carried into the village ----------
+   Strength 0 to 1. They fade slowly, and the river habit loosens once people know what water carries. */
+const CUSTOM = {
+  river:   { name: "Straight from the river", like: "Drank unboiled from streams", town: "Crews lose no time to fetching (+6% farm work). Wells cost up to 40% more and fewer will boil." },
+  seep:    { name: "Well-diggers", like: "Dug a seep well at camp", town: "Wells cost up to 40% less." },
+  boil:    { name: "Kettle folk", like: "Boiled what they drank", town: "Up to 20 points more people follow boiling rules." },
+  latrine: { name: "A place for waste", like: "Dug latrines away from camp", town: "Middens cost up to 40% less and haulers work up to 25% harder." },
+  apart:   { name: "The sick sleep apart", like: "Kept the sick away from the fire", town: "Coughs spread up to 25% less, even with no rule." },
+  open:    { name: "Open hearth", like: "Took strangers in", town: "Newcomers arrive more often." },
+  closed:  { name: "Closed circle", like: "Turned strangers away", town: "Fewer coughs arrive, and fewer newcomers." }
+};
+const custom = (s, k) => (s.customs[k] || 0) * (k === "river" && s.found.water > 1 ? 0.4 : 1);
+
+/* ---------- ordinances ---------- */
+const has = (s, id) => s.ords.includes(id);
+/* Each villager decides for themselves */
+function follows(s, p, id) {
+  const o = ORDS[id]; let v = 0.32 + s.trust / 100 * 0.45;
+  if (o.backs) v += 0.4 * p.b[o.backs];
+  if (id === "boil_ritual" || id === "boil_secular") v += 0.2 * custom(s, "boil") - 0.2 * custom(s, "river");
+  if (id === "isolate_hut") v += 0.2 * custom(s, "apart");
+  if (o.resists) v -= 0.4 * p.b[o.resists] * (o.backs ? 1 - p.b[o.backs] : 1);
+  return clamp(v, 0.05, 0.97);
+}
+const following = (s, id) => s.ppl.reduce((a, p) => a + follows(s, p, id), 0) / (s.ppl.length || 1);
+function toggleOrd(s, id) {
+  if (s.over || !ordOpen(s, id)) return;
+  const on = !has(s, id), swap = on && EXCLUSIVE[id] && has(s, EXCLUSIVE[id]) ? EXCLUSIVE[id] : null;
+  s.ords = s.ords.filter(o => o !== id && o !== swap); if (on) s.ords.push(id);
+  s.marks = s.marks.filter(m => turn(s) - m.t < 24);
+  const same = s.marks.findIndex(m => m.t === turn(s) && m.id === id);
+  if (same >= 0) s.marks.splice(same, 1); else s.marks.push({ t: turn(s), id, on });
+  // A trial compares a full year before with a full year after, so seasons cancel out.
+  delete s.trials[id]; if (swap) delete s.trials[swap];
+  if ((id === "foraging" ? !on : on) && s.hist.length >= T.trialLen) {
+    const h = s.hist.slice(-T.trialLen), sum = k => h.reduce((a, x) => a + x[k], 0), rate = k => h.reduce((a, x) => a + x[k] * 100 / x.pop, 0) / h.length;
+    s.trials[id] = { start: turn(s), n: { gi: sum("gi"), resp: sum("resp"), feb: sum("feb") }, before: { gi: rate("gi"), resp: rate("resp"), feb: rate("feb") }, after: [] };
+  }
+}
+
+/* ---------- land, water, waste ----------
+   Two loads move through the same ground: filth, and the germ shed by people with well fever. */
+const nearest = (list, b, reach) => list.map(x => [dist(x, b), x]).filter(x => x[0] <= reach).sort((a, z) => a[0] - z[0]).map(x => x[1]);
+const middenFor = (s, b) => nearest(s.bld.filter(x => x.type === "midden"), b, T.wasteReach)[0] || null;
+function waterSources(s) {
+  const wells = s.bld.filter(b => b.type === "well"), n = headcount(s), load = {}, out = {}, pairs = [];
+  for (const h of homesOf(s)) for (const w of wells) if (dist(h, w) <= T.wellReach) pairs.push([dist(h, w), h, w]);
+  pairs.sort((a, b) => a[0] - b[0]);
+  for (const [, h, w] of pairs) if (!out[h.id] && (load[w.id] || 0) + (n[h.id] || 0) <= T.wellServes) { out[h.id] = w; load[w.id] = (load[w.id] || 0) + (n[h.id] || 0); }
+  return { of: out, load };
+}
+const sanPower = s => clamp((output(s, "san") + Math.max(0, workers(s) - assigned(s)) / 3) / Math.max(1, s.ppl.length) * 2.4, 0, 0.72);
+const shedding = p => p.inf.some(i => i.d === "fever") ? 1 : p.car ? 0.5 : 0;
+function seep(s) {
+  const a = grid(), g = grid(), leak = 1 - sanPower(s), n = {}, sh = {};
+  for (const p of s.ppl) { n[p.home] = (n[p.home] || 0) + 1; sh[p.home] = (sh[p.home] || 0) + shedding(p) + 0.012; }
+  for (const h of homesOf(s)) { const m = middenFor(s, h) || h; a[m.r][m.c] += (n[h.id] || 0) * 0.3 * leak; g[m.r][m.c] += (sh[h.id] || 0) * leak; }
+  s.soil = s.soil.map((row, r) => row.map((v, c) => v * T.seepDecay + a[r][c]));
+  s.germ = s.germ.map((row, r) => row.map((v, c) => v * 0.4 + g[r][c]));
+}
+/* Downhill seepage from every plot to a well, or along the bank into the river */
+function reachWell(f, w) {
+  let t = 0;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (f[r][c]) {
+    const d = Math.hypot(r - w.r, c - w.c); if (d > 4) continue;
+    const fall = elev(r, c) - elev(w.r, w.c); t += f[r][c] * Math.exp(-d / 1.5) * (fall > 0.1 ? 1 : fall > -0.3 ? 0.6 : 0.12);
+  }
+  return t;
+}
+function reachRiver(f, row) {
+  let t = 0;
+  for (let r = 0; r <= Math.min(ROWS - 1, row); r++) for (let c = 0; c < COLS; c++) { const d = Math.abs(c - RIVER[r]); if (f[r][c] && d >= 1 && d <= 2) t += f[r][c] * (d === 1 ? 0.7 : 0.3) * Math.pow(0.88, row - r); }
+  return t;
+}
+/* beast: animal fouling, drives river gripes. human: waste. germ: well-fever dose. */
+function wellWater(s, w) { const bank = Math.abs(w.c - RIVER[w.r]) <= 1; return { beast: (bank ? 5 : 1) + s.mud * (bank ? 0.6 : 0.12), human: reachWell(s.soil, w) * T.seepScale + s.mud * (bank ? 0.4 : 0.1), germ: reachWell(s.germ, w) }; }
+function riverWater(s, row) { return { beast: T.riverBase + s.mud * 0.7, human: reachRiver(s.soil, row) + s.mud * 0.3, germ: reachRiver(s.germ, row) * 0.3 }; }
+const foulness = q => clamp(q.beast + q.human, 0, 100);
+function waterMap(s) {
+  const src = waterSources(s), at = {}; for (const h of homesOf(s)) at[h.id] = src.of[h.id] ? wellWater(s, src.of[h.id]) : riverWater(s, h.r);
+  return { src: src.of, load: src.load, at };
+}
+function waterAvg(s, W = waterMap(s)) { const n = headcount(s); let t = 0, k = 0; for (const h of homesOf(s)) { t += foulness(W.at[h.id]) * (n[h.id] || 0); k += n[h.id] || 0; } return k ? t / k : 0; }
+
+/* ---------- economy ---------- */
+const meadows = s => { const o = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (terrain(r, c) === "M" && !at(s, r, c)) o.push({ r, c }); return o; };
+const forestLeft = s => { let n = 0, a = 0; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (terrain(r, c) === "F") { a++; if (!at(s, r, c)) n++; } return n / a; };
+const tradeLevel = s => has(s, "close_trade") ? 0 : [0.25, 0.6, 1, 1.5, 2][s.stage] * (s.si === 1 || s.si === 2 ? 1.4 : s.si === 3 ? 0.4 : 0.8);
+function economy(s) {
+  const room = meadows(s).length * T.farmersPerMeadow, f = s.labor.farm, hands = output(s, "farm");
+  const fit = f ? (Math.min(f, room) + Math.max(0, f - room) * T.overcrowdedFarm) / f : 0;
+  const forage = has(s, "foraging") ? 1 + T.forageBonus * s.site.forage * (1 - 0.6 * lean(s, "air")) : 1;
+  const grown = hands * fit * T.farmYield * (land(s).food || T.foodSeason)[s.si] * land(s).farm * s.site.farm * forage;
+  const traded = tradeLevel(s) * (s.stage ? 4 : 0) * (1 - 0.4 * lean(s, "out"));
+  const spoiled = s.food * T.spoil[s.si] * land(s).spoil * (1 - s.pres / 100) * 2 * (has(s, "store_dates") ? 0.75 : 1);
+  const n = headcount(s), pop = s.ppl.length; let warm = 0; for (const h of homesOf(s)) warm += (n[h.id] || 0) * (h.type === "tent" ? T.tentBurn : 1);
+  const boil = has(s, "boil_ritual") || has(s, "boil_secular") ? pop * T.boilFuel : 0;
+  const cut = output(s, "wood") * T.woodYield * land(s).wood * s.site.wood * (0.5 + 0.5 * forestLeft(s)), burnt = warm * T.burn[s.si] * land(s).burn + boil + (has(s, "salt_smoke") ? pop * T.saltFuel : 0), eaten = pop * T.eat;
+  return { room, grown, traded, spoiled, eaten, cut, burnt, food: grown + traded - spoiled - eaten, fuel: cut - burnt };
+}
+function presTarget(s) {
+  const foulAir = b => s.bld.some(m => m.type === "midden" && dist(m, b) < 1.6); let t = 48, n = 0;
+  for (const b of s.bld) if (b.type === "smokehouse") t += (n++ ? 9 : 18) * (foulAir(b) ? 0.35 : 1);
+  return clamp(t + (has(s, "salt_smoke") ? 14 * following(s, "salt_smoke") : 0) + [0, -12, 0, 8][s.si], 10, 95);
+}
+const shrines = s => Math.min(2, s.bld.filter(b => b.type === "shrine").length);
+const crowding = s => clamp(42 * s.ppl.length / capacity(s) + [-4, -8, 5, 22][s.si], 5, 98);
+/* Belief decides whether a rule comforts people or galls them */
+function trustDrift(s) {
+  const a = lean(s, "air"), o = lean(s, "out"), k = lean(s, "water"); let d = shrines(s) * 1.6;
+  if (has(s, "incense")) d += 4 * a - 0.4;
+  if (has(s, "boil_ritual")) d += 2 * a - 0.5;
+  if (has(s, "boil_secular")) d += 2 * k - 2.5 * a;
+  if (has(s, "lime_burial")) d -= 2.5;
+  if (has(s, "isolate_hut")) d -= 1.5 - 2 * lean(s, "trav");
+  if (has(s, "close_trade")) d += 5 * o - 1.8; else d -= 2.5 * o * Math.min(1, tradeLevel(s));
+  if (has(s, "quarantine")) d += 1.5 * o;
+  return d;
+}
+
+/* ---------- exposure: each villager's chance of catching each disease this season ---------- */
+function exposures(s, W, ev = {}) {
+  const B = land(s), n = headcount(s), home = new Map(homesOf(s).map(h => [h.id, h])), warm = s.fuel > 0, wet = [1, 0.8, 1, 0.6][s.si];
+  const marshy = new Map([...home.values()].map(h => [h.id, byMarsh(h)])), hunters = new Set(s.ppl.filter(p => p.job === "farm" || p.job === "wood").map(p => p.home));
+  const boil = warm && (has(s, "boil_ritual") ? "boil_ritual" : has(s, "boil_secular") ? "boil_secular" : ""), sealed = s.bld.some(b => b.type === "smokehouse") * 0.0011 + has(s, "salt_smoke") * 0.0011;
+  const wastingAt = {}; let wastingAll = 0; for (const p of s.ppl) if (p.inf.some(i => i.d === "wasting")) { wastingAt[p.home] = (wastingAt[p.home] || 0) + 1; wastingAll++; }
+  const forage = has(s, "foraging"), N = s.ppl.length, iso = has(s, "isolate_hut") ? 1 - 0.45 * following(s, "isolate_hut") : 1, foul = new Map([...home.values()].map(h => [h.id, s.bld.some(b => b.type === "midden" && dist(b, h) < 1.6)]));
+  return s.ppl.map(p => {
+    const h = home.get(p.home), q = W.at[p.home], x = {}; if (!h) return x;
+    const cut = (id, k) => has(s, id) ? 1 - k * follows(s, p, id) : 1, kb = boil ? 1 - 0.88 * follows(s, p, boil) : 1;
+    x.gripes = (q.beast / 100 * 0.24 + q.human / 100 * 0.06) * kb * (p.imm.gripes ? 0.4 : 1) * B.gripes * (s.biome === "dry" && s.si === 1 ? 1.6 : 1);
+    x.fever = p.imm.fever || p.car ? 0 : (1 - Math.exp(-q.germ * 0.09)) * kb;
+    x.meat = ((100 - s.pres) / 100 * 0.05 + (ev.heat ? 0.07 : 0)) * cut("store_dates", 0.6) * (foul.get(p.home) ? 1.5 : 1);
+    x.palsy = sealed * cut("store_dates", 0.85);
+    const out = p.job === "farm";
+    x.marsh = p.imm.marsh ? 0 : ((out ? (forage ? 0.05 * (1 - 0.4 * p.b.air) : 0.008) : 0) * (1 + (s.mud > 10 ? 1.2 : 0) + (ev.hunger ? 1 : 0)) + (marshy.get(p.home) ? 0.012 : 0.001)) * wet * B.marsh * cut("butcher_rules", 0.55);
+    // Herb smoke keeps insects off. The rite works here, though not for the reason given.
+    if (B.ague) x.ague = B.ague * (0.012 + (marshy.get(p.home) ? 0.05 : 0) + (out ? 0.015 : 0)) * [1.1, 1.3, 1, 0.4][s.si] * (p.imm.ague ? 0.45 : 1) * cut("incense", 0.6);
+    x.chill = p.imm.chill ? 0 : ((out || p.job === "wood" ? 0.022 : hunters.has(p.home) ? 0.007 : 0) * (forage ? 1 : 0.4) * (s.si > 1 ? 1.7 : 0.3)) * cut("butcher_rules", 0.75);
+    const dense = clamp(n[p.home] / capOf(h), 0.4, 2);
+    x.wasting = p.imm.wasting ? 0 : 1 - Math.exp(-((wastingAt[p.home] || 0) * 0.055 * dense * iso + wastingAll / N * 0.012));
+    return x;
+  });
+}
+/* Caravan cough: how many arrive sick, and how many each case infects among people who can catch it */
+const imports = s => { const o = lean(s, "out"); return tradeLevel(s) * 0.6 * (1 - 0.4 * o) * (has(s, "quarantine") ? 1 - 0.75 * following(s, "quarantine") : 1) * (1 - 0.25 * custom(s, "closed")); };
+const COUGH = { home: 0.17, crew: 0.022, town: 0.38 };
+function coughR(s) {
+  const n = headcount(s), H = new Map(homesOf(s).map(h => [h.id, h])), iso = has(s, "isolate_hut"); let t = 0;
+  for (const p of s.ppl) { const h = H.get(p.home); if (!h) continue; const k = iso ? 1 - 0.6 * follows(s, p, "isolate_hut") : 1; t += (COUGH.home * clamp(n[p.home] / capOf(h), 0.4, 2) ** 0.5 * Math.min(12, n[p.home] - 1) + (p.job ? COUGH.crew * Math.min(15, s.labor[p.job] - 1) : 0) + COUGH.town) * k; }
+  return s.ppl.length ? t / s.ppl.length * (1 - 0.25 * custom(s, "apart")) : 0;
+}
+
+/* ---------- planner: the next four seasons under the current choices, no dice, no disasters ----------
+   dir: 1 more is better, -1 less is better, 0 for the player to judge.
+   need: the figure stays hidden until that cause is Known. */
+const METRICS = {
+  food:  { name: "Food over the year", dir: 1 },
+  fuel:  { name: "Timber over the year", dir: 1 },
+  room:  { name: "Room for people", dir: 1 },
+  crowd: { name: "Indoor crowding", dir: -1, unit: "%" },
+  keep:  { name: "Stores keeping well", dir: 1, unit: "%" },
+  trust: { name: "Trust a season", dir: 1, dp: 1 },
+  haul:  { name: "Waste kept out of the ground", dir: 1, unit: "%" },
+  wells: { name: "People on well water", dir: 0 },
+  mid:   { name: "People using a midden", dir: 0 },
+  gripes:{ name: "River gripes a season", dir: -1, dp: 1, need: "water" },
+  fever: { name: "Well fever a season", dir: -1, dp: 1, need: "water" },
+  meat:  { name: "Bad-meat sickness a season", dir: -1, dp: 1, need: "food" },
+  palsy: { name: "Cellar palsy a season", dir: -1, dp: 2, need: "food" },
+  marsh: { name: "Marsh fever a season", dir: -1, dp: 1, need: "zoo" },
+  ague:  { name: "Shaking ague a season", dir: -1, dp: 1, need: "zoo" },
+  chill: { name: "Butcher's chill a season", dir: -1, dp: 1, need: "zoo" },
+  cin:   { name: "Coughs brought in a season", dir: -1, dp: 1, need: "trav" },
+  cr:    { name: "People each cough infects", dir: -1, dp: 1, need: "trav" }
+};
+const draft = s => ({ ...s, labor: { ...s.labor }, ppl: s.ppl.map(p => ({ ...p })), bld: s.bld.map(b => ({ ...b })), ords: [...s.ords], hist: [], marks: [], trials: {}, log: [] });
+function outlook(s0) {
+  const s = draft(s0), o = {}, sick = Object.values(s.found).some(v => v > 1); for (const k in METRICS) o[k] = 0;
+  s.mud = 0; s.bld.forEach(b => { if (isHome(b)) b.burnt = false; }); crews(s);
+  if (sick) { s.soil = grid(); s.germ = grid(); seep(s); s.soil = s.soil.map(r => r.map(v => v / (1 - T.seepDecay))); s.germ = s.germ.map(r => r.map(v => v / 0.6)); }
+  const src = waterSources(s), W = sick ? waterMap(s) : null; let food = s.food;
+  for (let i = 0; i < 4; i++, s.si = (s.si + 1) % 4) {
+    const e = economy(s); food += e.food; s.food = clamp(food, 0, 900); s.pres += (presTarget(s) - s.pres) * 0.4;
+    o.fuel += e.fuel; o.crowd += crowding(s) / 4; o.keep += s.pres / 4; o.trust += trustDrift(s) / 4;
+    if (sick) { for (const x of exposures(s, W)) for (const k of ["gripes", "fever", "meat", "palsy", "marsh", "ague", "chill"]) o[k] += (x[k] || 0) / 4; o.cin += imports(s) / 4; }
+  }
+  const n = headcount(s); o.food = food - s0.food; o.room = capacity(s); o.haul = sanPower(s) * 100; if (sick) o.cr = coughR(s);
+  for (const h of homesOf(s)) { if (src.of[h.id]) o.wells += n[h.id] || 0; if (middenFor(s, h)) o.mid += n[h.id] || 0; }
+  return o;
+}
+function compare(s, a, b) {
+  const out = [];
+  for (const k in METRICS) { const m = METRICS[k]; if (m.need && s.found[m.need] < 2) continue; const d = +(b[k] - a[k]).toFixed(m.dp || 0); if (d) out.push({ k, d, good: Math.sign(d) * m.dir }); }
+  return out;
+}
+
+/* ---------- one season ---------- */
+const trust = (s, d) => { s.trust = clamp(s.trust + d, 0, 100); };
+const JOB = { farm: "forager", wood: "woodcutter", san: "hauler", "": "" };
+const who = p => p.n + ", " + (p.age < 1 ? "an infant" : Math.floor(p.age));
+function step(s) {
+  if (s.over) return;
+  for (const k in s.customs) s.customs[k] *= 0.995;
+  s.fanfare = 0; s.bld.forEach(b => { b.burnt = false; delete b.was; }); s.mud *= 0.3;
+  const ev = { heat: 0, hunger: 0 }; let shock = null;
+  const roofs = s.bld.filter(isHome);
+
+  // 1. Disasters shift exposures that already exist. None in the first two seasons, never two running.
+  if (!s.lastShock && turn(s) > 1 && rand(s) < T.shockChance) {
+    const x = rand(s), small = Math.min(1, s.ppl.length / 80);
+    if (x < 0.28) { shock = "flood"; s.mud = 38; say(s, "Flood. Brown water stands on the low ground and in the shallow wells.", "bad"); }
+    else if (x < 0.54) { shock = "heat"; ev.heat = 1; s.pres = clamp(s.pres - (s.bld.some(b => b.type === "smokehouse") ? 12 : 24), 10, 100); say(s, "Heatwave. Grain sweats in the stores and meat turns within a day.", "bad"); }
+    else if (x < 0.78) { shock = "fire"; const h = pick(s, roofs); h.burnt = roofs.length > 1; s.fuel = Math.max(0, s.fuel - 20 * small); say(s, "Fire. One roof is lost until next season and its families crowd in with neighbors.", "bad"); }
+    else { shock = "blight"; ev.hunger = 1; s.food = Math.max(0, s.food - 38 * small); say(s, "Blight in the fields. Foragers go deeper into the marsh to make up the loss.", "bad"); }
+  }
+  s.lastShock = !!shock; settle(s); crews(s);
+
+  // 2. Food and timber. Shortfalls hurt directly.
+  const e = economy(s), lackFood = clamp(-(s.food + e.food) / e.eaten, 0, 1), lackFuel = clamp(-(s.fuel + e.fuel) / e.burnt, 0, 1);
+  s.food = clamp(s.food + e.food, 0, 900); s.fuel = clamp(s.fuel + e.fuel, 0, 600); s.pres += (presTarget(s) - s.pres) * 0.4;
+  if (lackFood > 0.05) { trust(s, -6); say(s, "The stores are bare. Families go hungry.", "bad"); }
+  if (lackFuel > 0.05 && s.si === 3) { trust(s, -6); say(s, "Hearths go cold in midwinter.", "bad"); }
+
+  // 3. Infection, person by person
+  seep(s);
+  const W = waterMap(s), X = exposures(s, W, ev), caught = new Map(), homes = homesOf(s), newcomers = [];
+  const infect = (p, d) => { if (p.inf.some(i => i.d === d)) return; p.inf.push({ d, left: DIS[d].len, new: 1 }); s.met[d] = 1; if (!caught.has(p)) caught.set(p, []); caught.get(p).push(d); };
+  const tables = new Set();
+  s.ppl.forEach((p, i) => { for (const d in X[i]) if (X[i][d] > 0 && rand(s) < X[i][d]) { infect(p, d); if (d === "palsy") tables.add(p.home); } });
+  for (const id of tables) for (const p of s.ppl) if (p.home === id && rand(s) < 0.22) infect(p, "palsy");
+  spreadCough(s, infect);
+
+  // 4. What anyone can see: three syndromes, some of them reported a season late
+  const obs = { gi: 0, resp: 0, feb: 0 }, seen = {};
+  for (const h of homes) seen[h.id] = { src: W.src[h.id] ? W.src[h.id].id : "river", n: 0, gi: 0, resp: 0, feb: 0 };
+  for (const p of s.ppl) {
+    const q = seen[p.home]; if (!q) continue; q.n++; const h = homes.find(b => b.id === p.home);
+    for (const i of p.inf) for (const k in DIS[i.d].syn) if (rand(s) < DIS[i.d].syn[k] * (i.new ? 1 : 0.5)) { if (rand(s) < T.reported) q[k]++; else h.carry[k]++; }
+  }
+  for (const h of roofs) { const q = seen[h.id] || { n: 0, gi: 0, resp: 0, feb: 0 }, c = h.late || {}; for (const k in obs) { q[k] += c[k] || 0; obs[k] += q[k]; } h.late = h.carry; h.carry = { gi: 0, resp: 0, feb: 0 }; h.sick.push(q); if (h.sick.length > 4) h.sick.shift(); }
+  for (const k in obs) for (let i = poisson(s, 0.12 + s.ppl.length * 0.002); i > 0; i--) { pick(s, homes).sick.at(-1)[k]++; obs[k]++; }
+
+  // 5. Deaths
+  const care = (s.bld.some(b => b.type === "hospice") ? 0.67 : 1) * (has(s, "lime_burial") ? 0.9 : 1) * (lackFood > 0.05 ? 1.4 : 1), dead = [];
+  for (const p of s.ppl) {
+    const frail = p.age < 4 ? 1.7 : p.age > 58 ? 2.2 : 1; let cause = "";
+    for (const i of p.inf) if (!cause && rand(s) < DIS[i.d].cfr * frail * care * (1 + 0.5 * p.b.weak) * (i.d === "wasting" ? 0.6 : 1)) cause = i.d;
+    if (!cause && rand(s) < (lackFood * 0.09 + (s.si === 3 ? lackFuel * 0.06 : 0)) * frail) cause = lackFood > lackFuel ? "hunger" : "cold";
+    if (!cause && p.age > 62 && rand(s) < (p.age - 60) * 0.004) cause = "age";
+    if (cause) dead.push({ p, cause });
+  }
+  const gone = new Set(dead.map(d => d.p)); s.ppl = s.ppl.filter(p => !gone.has(p)); s.totDeaths += dead.length;
+
+  // 6. Recovery, ageing, births, newcomers
+  for (const p of s.ppl) {
+    for (const i of p.inf) { i.left--; i.new = 0; }
+    for (const i of p.inf) if (i.left <= 0) { if (i.d === "fever") { p.imm.fever = 40; if (rand(s) < 0.05) p.car = 1; } else p.imm[i.d] = { gripes: 3, cough: 7, marsh: 12, ague: 6, chill: 40, wasting: 12 }[i.d] || 0; }
+    p.inf = p.inf.filter(i => i.left > 0); for (const k in p.imm) if (--p.imm[k] <= 0) delete p.imm[k]; p.age += 0.25;
+  }
+  const n = headcount(s), fed = lackFood === 0 && s.food > s.ppl.length * 0.4; let born = 0;
+  if (fed) for (const p of [...s.ppl]) if (p.age > 17 && p.age < 40 && p.id % 2 && rand(s) < 0.042 * (n[p.home] > capOf(homes.find(h => h.id === p.home) || roofs[0]) ? 0.3 : 1)) { const c = addPerson(s, p.fam, p.n.split(" ")[1], p.home, 0, p.b); c.age = 0; born++; }
+  const room = capacity(s) - s.ppl.length;
+  if (fed && room >= 3 && s.si !== 3 && !has(s, "close_trade") && s.trust > 30 && rand(s) < 0.45 + s.trust / 400 + 0.15 * custom(s, "open") - 0.2 * custom(s, "closed")) {
+    const fams = 1 + (s.stage > 0 && room > 9 && rand(s) < 0.5) + (s.stage > 2 && room > 20 && rand(s) < 0.5), first = s.ppl.length;
+    for (let i = 0; i < fams; i++) { const g = addFamily(s, 3 + Math.floor(rand(s) * 3), 0); newcomers.push(g); for (const p of g) { if (adult(p) && rand(s) < 0.03) p.car = 1; if (adult(p) && rand(s) < 0.025) { p.inf.push({ d: "wasting", left: 6, new: 0 }); s.met.wasting = 1; } } }
+    say(s, newcomers.map(g => "The " + g[0].n.split(" ")[1] + " family").join(" and ") + (fams > 1 ? " ask" : " asks") + " to stay. " + (s.ppl.length - first) + " new mouths, and their own ideas about sickness.");
+  }
+  if (s.elder && !s.ppl.some(p => p.id === s.elder)) { s.elder = 0; say(s, "The elder is dead. The settlement has no single voice until another is chosen.", "bad"); }
+
+  s.hist.push({ t: turn(s), y: s.year, si: s.si, ...obs, deaths: dead.length, pop: Math.max(1, s.ppl.length), shock }); if (s.hist.length > 120) s.hist.shift();
+
+  // 7. People explain what happened, then talk to each other
+  trust(s, (55 - s.trust) * 0.05 + trustDrift(s) - Math.min(8, dead.filter(d => d.cause !== "age").length * 40 / Math.max(20, s.ppl.length + 20) * 1.6));
+  explain(s, caught, dead);
+  learn(s, obs, shock);
+  talk(s);
+  settle(s); crews(s); takeStock(s);
+
+  for (const { p, cause } of dead.slice(0, 3)) say(s, who(p) + (JOB[p.job] ? ", " + JOB[p.job] : "") + ", " + ({ hunger: "starved.", cold: "died of cold.", age: "died old." }[cause] || (s.found[DIS[cause].path] > 1 ? "died of " + DIS[cause].name.toLowerCase() + "." : { gi: "died of a flux.", resp: "died coughing.", feb: "died of a fever and wasting." }[Object.keys(DIS[cause].syn)[0]])), "bad");
+  if (dead.length > 3) say(s, (dead.length - 3) + " more were buried this season.", "bad");
+  if (!dead.length && !shock && !newcomers.length && born) say(s, born === 1 ? "A child is born, and no graves were dug." : born + " children are born, and no graves were dug.");
+
+  if (s.ppl.length < 6 || !s.ppl.some(canWork)) { s.over = true; say(s, "The last families leave the river bend.", "bad"); return; }
+  if (s.si === 3) { const y = s.hist.slice(-4); say(s, "Year " + s.year + " ends with " + s.ppl.length + " souls. " + y.reduce((a, x) => a + x.deaths, 0) + " buried over the year.", "year"); }
+  s.si = (s.si + 1) % 4; if (!s.si) s.year++;
+  const g = goalsOf(s); if (g.length && g.every(x => x.met)) { s.stage++; s.fanfare = s.stage; trust(s, 6); say(s, "The settlement is now a " + STAGES[s.stage].name.toLowerCase() + ". " + STAGES[s.stage].text, "good"); }
+}
+
+function spreadCough(s, infect) {
+  const can = p => !p.imm.cough && !p.inf.some(i => i.d === "cough"), n = headcount(s), H = new Map(homesOf(s).map(h => [h.id, h]));
+  const near = s.ppl.filter(p => can(p) && adult(p) && rand(s) > p.b.out * 0.6); let sick = [];
+  for (let i = poisson(s, imports(s)); i > 0 && near.length; i--) { const p = pick(s, near); if (can(p)) { infect(p, "cough"); sick.push(p); } }
+  for (let w = 1; w < T.weeks && sick.length; w++) {
+    const next = [];
+    for (const a of sick) { const k = has(s, "isolate_hut") && rand(s) < follows(s, a, "isolate_hut") ? 0.4 : 1 - 0.25 * custom(s, "apart"), h = H.get(a.home), dense = h ? clamp(n[a.home] / capOf(h), 0.4, 2) ** 0.5 : 1;
+      for (const p of s.ppl) if (p !== a && can(p)) { let q = COUGH.town / s.ppl.length; if (p.home === a.home) q += COUGH.home * dense; if (p.job && p.job === a.job) q += COUGH.crew; if (rand(s) < q * k) { infect(p, "cough"); next.push(p); } } }
+    sick = next;
+  }
+}
+
+/* Sickness at home is explained by what people already believe. That is how belief digs in. */
+function explain(s, caught, dead) {
+  const hit = new Map(); for (const p of caught.keys()) hit.set(p.home, (hit.get(p.home) || 0) + 0.3); for (const d of dead) if (d.cause !== "age") hit.set(d.p.home, (hit.get(d.p.home) || 0) + 1);
+  const open = Math.min(1, tradeLevel(s));
+  for (const p of s.ppl) if (adult(p)) {
+    const h = Math.min(1.5, hit.get(p.home) || 0);
+    if (!h) { for (const k in FOLK) move(p, k, -0.012); continue; }
+    const w = { air: 0.18 + p.b.air, out: (0.08 + p.b.out) * (0.4 + 0.6 * open), weak: 0.12 + p.b.weak }; for (const k in PATHS) w[k] = p.b[k] > 0.3 ? p.b[k] * 1.5 : 0;
+    let x = rand(s) * Object.values(w).reduce((a, b) => a + b, 0); for (const k in w) { x -= w[k]; if (x <= 0) { move(p, k, 0.13 * h * (1 - p.stub * 0.5)); if (k in FOLK) p.a[k] += 0.5 * (p.b[k] - p.a[k]); break; } }
+  }
+  for (const [p, ds] of caught) if (adult(p)) for (const d of ds) if (p.b[DIS[d].path] < 0.4 && rand(s) < 0.3) move(p, DIS[d].path, 0.07);   // a hunch from one's own body
+  if (has(s, "incense")) moveAll(s, "air", 0.03); if (has(s, "boil_ritual")) moveAll(s, "air", 0.015); if (has(s, "close_trade")) moveAll(s, "out", 0.035);
+}
+
+/* Each adult hears a housemate, a workmate, a neighbor and perhaps the elder. Views too far apart do not move. */
+function talk(s) {
+  const A = s.ppl.filter(adult), by = (k) => { const m = new Map(); for (const p of A) { if (!m.has(p[k])) m.set(p[k], []); m.get(p[k]).push(p); } return m; }, H = by("home"), J = by("job"), old = new Map(A.map(p => [p, { ...p.b }]));
+  const elder = A.find(p => p.id === s.elder), hub = s.bld.find(b => b.type === "hub"), pos = new Map(s.bld.map(b => [b.id, b]));
+  const hear = (p, q, w) => { if (!q || q === p) return; const v = old.get(q);
+    for (const k of IDEAS) { const d = v[k] - p.b[k]; if (k in FOLK && Math.abs(d) > T.openness && w < 2) continue; if (k in PATHS && d < 0) continue; p.b[k] = clamp(p.b[k] + d * T.talk * Math.min(w, 2.2) * (1 - p.stub * 0.7) * (k in PATHS ? 1 - 0.5 * p.b.air : 1), 0, 1); } };
+  for (const p of A) {
+    // Upbringing pulls back, and a firm view (or a firm doubt) digs itself in
+    for (const k in FOLK) { const v = p.b[k]; p.b[k] = clamp(v + T.root * (p.a[k] - v) + T.dig * v * (1 - v) * (v - 0.42), 0, 1); }
+    hear(p, pick(s, H.get(p.home)), 1.2); if (p.job) hear(p, pick(s, J.get(p.job)), 0.9);
+    const b = pos.get(p.home); hear(p, pick(s, A), b && hub && dist(b, hub) < 2.3 ? 1 : 0.5);
+    if (shrines(s)) hear(p, pick(s, A), 0.7);
+    if (elder && rand(s) < 0.35 + s.trust / 250) hear(p, elder, 2);
+    const wise = Math.max(p.b.water, p.b.food, p.b.zoo, p.b.trav); if (wise > 0.5) move(p, "air", -0.03 * wise);
+  }
+}
+
+/* ---------- evidence ---------- */
+function teach(s, k, d, f) { for (const p of s.ppl) if (adult(p) && (!f || f(p))) move(p, k, d * (0.6 + rand(s) * 0.8) * (1 - 0.45 * p.b.air) * (1 - p.stub * 0.5)); }
+function learn(s, obs, shock) {
+  const pop = Math.max(1, s.ppl.length);
+  // Before-and-after trials. Clean ones teach; overlapping ones teach half, because nobody can say which rule did it.
+  for (const id of Object.keys(s.trials)) {
+    const tr = s.trials[id]; tr.after.push({ gi: obs.gi * 100 / pop, resp: obs.resp * 100 / pop, feb: obs.feb * 100 / pop }); if (tr.after.length < T.trialLen) continue;
+    const others = s.marks.some(m => m.id !== id && Math.abs(m.t - tr.start) < T.trialLen), mean = k => tr.after.reduce((a, x) => a + x[k], 0) / tr.after.length, drop = k => tr.n[k] >= T.trialCases ? 1 - mean(k) / tr.before[k] : 0;
+    delete s.trials[id]; const o = ORDS[id], what = id === "foraging" ? "leaving the marsh alone" : o.name.toLowerCase();
+    if (id === "incense") { if (Math.max(drop("gi"), drop("resp"), drop("feb")) >= T.trialDrop) { moveAll(s, "air", 0.22); trust(s, 3); say(s, "A year of rosemary smoke and less sickness than the year before. Few now doubt that " + folkName(s, "air").toLowerCase() + " were the cause.", "myth"); } continue; }
+    if (!o.path) continue;
+    const k = PATHS[o.path].syn;
+    if (tr.n[k] < T.trialCases) { say(s, "A year of " + what + ". Too few had been sick beforehand to tell whether it helped."); continue; }
+    if (drop(k) >= T.trialDrop) { teach(s, o.path, others ? 0.28 : 0.55); if (o.cat === "ritual") moveAll(s, "air", 0.08); say(s, "A year of " + what + ": " + SYN[k].toLowerCase() + " fell by " + Math.round(drop(k) * 100) + "%." + (others ? " Other rules changed in the same year, so people argue over the cause." : ""), "good"); }
+    else say(s, "A year of " + what + " and no clear change in " + SYN[k].toLowerCase() + ".");
+  }
+  // Natural experiment: each season's cases count against the water drunk that season
+  const by = {};
+  for (const h of homesOf(s)) for (const q of h.sick) if (q.src && q.n) { const g = by[q.src] || (by[q.src] = { n: 0, x: 0, id: q.src, name: q.src === "river" ? "the river" : "a well" }); g.n += q.n / 4; g.x += q.gi + q.feb * 0.5; }
+  const g = Object.values(by).filter(q => q.n >= 8).sort((a, b) => b.x / b.n - a.x / a.n);
+  if (g.length > 1 && s.found.water < 2) {
+    const hi = g[0], lo = g.at(-1);
+    if (hi.x >= 4 && hi.x / hi.n >= 1.7 * lo.x / lo.n) {
+      const near = new Set(homesOf(s).filter(h => h.sick.length && h.sick.at(-1).src === hi.id).map(h => h.id)); teach(s, "water", 0.1); teach(s, "water", 0.1, p => near.has(p.home));
+      if (s.si % 2 === 0) say(s, "Homes drinking from " + hi.name + " had far more sickness this year than homes drinking from " + (hi.name === lo.name ? "another well" : lo.name) + ".", "good");
+    }
+  }
+  const surge = k => obs[k] >= 3 && obs[k] / pop > 0.07;
+  if (shock === "flood" && surge("gi")) teach(s, "water", 0.12);
+  if (shock === "heat" && surge("gi")) teach(s, "food", 0.22);
+  if (shock === "blight" && surge("feb")) teach(s, "zoo", 0.2);
+  if (shock === "fire" && surge("resp")) teach(s, "trav", 0.2);
+}
+/* An idea is Rumored when a fifth of adults half-believe it, Known when four in ten are convinced */
+function takeStock(s) {
+  for (const k in PATHS) {
+    if (s.found[k] < 2 && share(s, k, 0.5) >= 0.4) { s.found[k] = 2; say(s, PATHS[k].known, "good"); }
+    else if (!s.found[k] && share(s, k, 0.3) >= 0.2) { s.found[k] = 1; say(s, "Some now whisper about " + PATHS[k].name.toLowerCase() + ".", "good"); }
+  }
+}
+
+/* ============================================================
+   STAGE 1: THE ROAD — a hex map, a small band, one turn a week.
+   Uses the same villagers, beliefs and dice as the village.
+   ============================================================ */
+const HR = 10, HC = 8;
+const R = {
+  start: [5, 7], hunger: 0.5, moveWork: 0.5, hardWork: 0.35,
+  seepHands: 1, latrineHands: 1, boilWood: 0.12, burn: [0.12, 0.05, 0.12, 0.34],
+  forage: [0.5, 0.42], hunt: [0.25, 0.85], chop: [0.9, 0.9], deplete: 0.035, eventChance: 0.36
+};
+/* work: how hard travel is. cold: extra wood burned. Exposures are chances per person per week. */
+const HEX = {
+  wood:   { name: "Woodland", food: 2, game: 2, wood: 3, danger: 0.1, water: 0.035, burn: 1, x: { spotted: 0.004 }, text: "Oak, berries and deer." },
+  grass:  { name: "Grassland", food: 2, game: 3, wood: 1, danger: 0.08, water: 0.045, burn: 1.1, x: { spotted: 0.007 }, text: "Open country. Herds, and little to burn." },
+  marsh:  { name: "Marsh", food: 3, game: 2, wood: 1, hard: 1, danger: 0.05, water: 0.08, burn: 1, x: { ague: 0.035, marsh: 0.035 }, text: "Birds, eggs and reeds, and wet feet." },
+  jungle: { name: "Jungle", food: 3, game: 2, wood: 3, hard: 1, danger: 0.13, water: 0.07, burn: 0.3, x: { ague: 0.045, marsh: 0.02 }, text: "Fruit in every season. Slow going." },
+  dry:    { name: "Dry scrub", food: 1, game: 1, wood: 1, danger: 0.08, water: 0.075, burn: 0.7, x: {}, text: "Thorn and stone. Pools are few." },
+  high:   { name: "Highland", food: 1, game: 2, wood: 1, hard: 1, danger: 0.1, water: 0.012, burn: 1.35, x: {}, text: "Cold springs and long views." },
+  cold:   { name: "Northern pines", food: 1, game: 3, wood: 3, danger: 0.13, water: 0.025, burn: 1.5, x: {}, text: "Elk, resin and deep winters." }
+};
+/* Sicknesses of the road. len is weeks, cfr is per case. */
+const ROAD = {
+  flux:   { name: "dysentery", sign: "bloody flux", cfr: 0.13, len: 2, water: 1 },
+  gripes: { name: "river gripes", sign: "stomach cramps", cfr: 0.015, len: 1, water: 1 },
+  fever:  { name: "typhoid", sign: "a long fever", cfr: 0.13, len: 3, water: 1 },
+  ague:   { name: "ague", sign: "shaking chills", cfr: 0.06, len: 2 },
+  marsh:  { name: "marsh fever", sign: "a yellowing fever", cfr: 0.08, len: 2 },
+  spotted:{ name: "spotted fever", sign: "a rash and fever", cfr: 0.12, len: 2 },
+  chill:  { name: "butcher's chill", sign: "sweats and chills", cfr: 0.025, len: 2 },
+  cough:  { name: "road cough", sign: "a hard cough", cfr: 0.035, len: 2 },
+  lung:   { name: "lung fever", sign: "a rattling chest", cfr: 0.14, len: 2 },
+  meat:   { name: "bad food", sign: "vomiting", cfr: 0.015, len: 1 },
+  wound:  { name: "wounds", sign: "wounds", cfr: 0.1, len: 2 }
+};
+const hexAt = (j, r, c) => r >= 0 && c >= 0 && r < HR && c < HC ? j.hex[r * HC + c] : null;
+const around = (r, c) => (r % 2 ? [[0, -1], [0, 1], [-1, 0], [-1, 1], [1, 0], [1, 1]] : [[0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]]).map(([a, b]) => [r + a, c + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < HR && b < HC);
+const here = j => hexAt(j, j.r, j.c);
+const adjacent = (j, r, c) => around(j.r, j.c).some(([a, b]) => a === r && b === c);
+const roadSeason = j => Math.min(3, Math.floor((j.week - 1) / 9) % 4);
+
+function newRoad(seed = 1) {
+  const j = {
+    v: 1, road: true, seed, rng: seed | 0, week: 1, over: false, nextId: 1, ppl: [], hex: [], r: R.start[0], c: R.start[1],
+    food: 34, wood: 14, trust: 65, jobs: { forage: 4, hunt: 1, wood: 2, guard: 0 }, water: "river", latrine: false, half: false, apart: false,
+    stay: 0, habit: { river: 0, seep: 0, boil: 0, latrine: 0, apart: 0, open: 0, closed: 0 }, event: null, dead: [], met: {}, strangers: 0, flags: {}, trail: [], log: []
+  };
+  // Smooth noise for height and rain. North is cold, south is hot.
+  const field = () => { let f = Array.from({ length: HR * HC }, () => rand(j)); for (let k = 0; k < 2; k++) f = f.map((v, i) => { const n = around(Math.floor(i / HC), i % HC); return (v * 1.6 + n.reduce((a, [r, c]) => a + f[r * HC + c], 0) * 0.45) / (1.6 + n.length * 0.45); }); const lo = Math.min(...f), hi = Math.max(...f); return f.map(v => (v - lo) / (hi - lo)); };
+  const up = field(), rain = field(), odd = field();
+  for (let i = 0; i < HR * HC; i++) {
+    const heat = Math.floor(i / HC) / (HR - 1) + (odd[i] - 0.5) * 0.25, w = rain[i];
+    const b = up[i] > 0.82 ? "high" : heat < 0.2 ? "cold" : heat > 0.72 ? (w > 0.42 ? "jungle" : "dry") : w > 0.74 ? "marsh" : w > 0.42 ? "wood" : "grass";
+    const near = Math.hypot(Math.floor(i / HC) - j.r, i % HC - j.c), h = HEX[b], roll = v => clamp(v + (rand(j) < 0.3 ? 1 : 0) - (rand(j) < 0.35 ? 1 : 0) - (near < 1.6 && v > 1 ? 1 : 0), 0, 3);
+    j.hex.push({ b, food: roll(h.food), game: roll(h.game), wood: roll(h.wood), river: 0, filth: 0, seen: 0, used: 0 });
+  }
+  j.rivers = [];
+  for (const c0 of [1 + Math.floor(rand(j) * 2), 5 + Math.floor(rand(j) * 2)]) { let c = c0; const run = []; j.rivers.push(run); for (let r = 0; r < HR; r++) { hexAt(j, r, c).river = 1; run.push(c); const down = around(r, c).filter(q => q[0] === r + 1); if (down.length) c = clamp(pick(j, down)[1], 0, HC - 1); } }
+  Object.assign(here(j), { b: "grass", food: 1, game: 1, wood: 1 });
+  for (let i = 0; i < 4; i++) addFamily(j, [4, 4, 5, 4][i], 0);
+  look(j); trimJobs(j);
+  say2(j, "The old valley is spent. Four families take what they can carry and walk.");
+  return j;
+}
+function look(j) { const far = here(j).b === "high" ? 2 : 1, q = [[j.r, j.c]]; let ring = q; here(j).seen = 2; for (let k = 0; k < far; k++) { ring = ring.flatMap(([r, c]) => around(r, c)); ring.forEach(([r, c]) => { const h = hexAt(j, r, c); h.seen = Math.max(h.seen, 1); }); } }
+function say2(j, text, type = "") { j.log.unshift({ w: j.week, text, type }); if (j.log.length > 60) j.log.pop(); }
+
+/* ---------- hands: the currency of the road ---------- */
+const fit = p => canWork(p) && !p.inf.length;
+const chores = j => (j.water === "seep" ? R.seepHands : 0) + (j.latrine ? R.latrineHands : 0);
+const hands = j => Math.max(0, j.ppl.filter(fit).length - chores(j));
+const busy = j => Object.values(j.jobs).reduce((a, b) => a + b, 0);
+function trimJobs(j) { while (busy(j) > hands(j)) { const k = Object.keys(j.jobs).reduce((a, b) => j.jobs[b] > j.jobs[a] ? b : a); j.jobs[k]--; } }
+function setJob(j, k, d) { j.jobs[k] = clamp(j.jobs[k] + d, 0, j.jobs[k] + Math.max(0, hands(j) - busy(j))); }
+
+/* What the week should bring if nothing goes wrong. to: a hex to walk to, or null to stay. */
+function weekAhead(j, to = null) {
+  const h = to ? hexAt(j, to.r, to.c) : here(j), B = HEX[h.b], s = roadSeason(j), work = (to ? (B.hard ? R.hardWork : R.moveWork) : 1) * (0.8 + 0.4 * j.trust / 100);
+  const season = [1, 1.2, 1.2, h.b === "jungle" ? 1 : 0.45][s], left = v => Math.max(0, v - h.used);
+  const forage = j.jobs.forage * (R.forage[0] + R.forage[1] * left(h.food)) * season * work, hunt = j.jobs.hunt * (R.hunt[0] + R.hunt[1] * left(h.game) * 0.6) * work, chop = j.jobs.wood * (R.chop[0] + R.chop[1] * h.wood) * work;
+  const eat = j.ppl.length * R.hunger * (j.half ? 0.6 : 1), burn = j.ppl.length * (R.burn[s] * B.burn + (j.water === "boil" ? R.boilWood : 0));
+  const raid = B.danger / (1 + 0.45 * j.jobs.guard);
+  return { forage, hunt, chop, eat, burn, raid, food: forage + hunt - eat, wood: chop - burn };
+}
+
+/* Chance each person meets each sickness this week. Hidden from the player. */
+function roadExposure(j, h, stay) {
+  const B = HEX[h.b], N = j.ppl.length, sick = d => j.ppl.filter(p => p.inf.some(i => i.d === d)).length, cut = j.water === "boil" ? 0.12 : j.water === "seep" ? 0.35 : 1;
+  const source = h.river ? 1 : j.water === "river" ? 1.5 : 1, filth = h.filth + Math.pow(stay, 1.3) * (j.latrine ? 0.25 : 1);
+  const mix = j.apart ? 0.45 : 1, x = { ...B.x };
+  x.gripes = 1.5 * B.water * source * cut * (j.flags.carcass ? 2.5 : 1);
+  x.flux = (0.011 * filth * (j.water === "river" ? 1 : 0.7) + 0.45 * sick("flux") / N * (j.latrine ? 0.45 : 1) * mix) * (j.water === "boil" ? 0.45 : 1);
+  x.fever = (0.12 * sick("fever") / N + 0.035 * j.ppl.filter(p => p.car).length / N * (1 + filth)) * cut;
+  x.cough = 0.55 * sick("cough") / N * mix;
+  if (j.half) x.meat = 0.006;
+  return x;
+}
+
+/* ---------- one week ---------- */
+function march(j, to = null) {
+  if (j.over || j.event) return false;
+  j.result = null;
+  if (to && !adjacent(j, to.r, to.c)) return false;
+  trimJobs(j);
+  const w = weekAhead(j, to), s = roadSeason(j);
+  if (to) { here(j).filth += j.stay * (j.latrine ? 0.2 : 0.6); j.trail.push([j.r, j.c]); if (j.trail.length > 40) j.trail.shift(); j.r = to.r; j.c = to.c; j.stay = 0; look(j); }
+  j.stay++; const h = here(j);
+  h.used = Math.min(3, h.used + (w.forage + w.hunt) * R.deplete);
+  for (const q of j.hex) q.filth *= 0.93;
+  const lackF = clamp(-(j.food + w.food) / w.eat, 0, 1), lackW = clamp(-(j.wood + w.wood) / Math.max(1, w.burn), 0, 1), cold = s === 3 && HEX[h.b].burn > 0.5;
+  j.food = Math.max(0, j.food + w.food * (0.85 + rand(j) * 0.3)); if (w.food < 0) j.food = Math.max(0, j.food); j.wood = Math.max(0, j.wood + w.wood);
+  if (lackF > 0.05) { j.trust -= 8; say2(j, "Nothing left to eat by the week's end.", "bad"); }
+  if (lackW > 0.1) { j.trust -= 3; say2(j, "No fire most nights.", "bad"); }
+
+  // exposure, person by person
+  const x = roadExposure(j, h, j.stay), fresh = {};
+  const infect = (p, d) => { if (p.inf.some(i => i.d === d) || p.imm[d]) return; p.inf.push({ d, left: ROAD[d].len, new: 1 }); j.met[d] = 1; (fresh[d] = fresh[d] || []).push(p); };
+  for (const p of j.ppl) {
+    for (const d in x) if (rand(j) < x[d] * (p.age < 5 ? 1.3 : 1)) infect(p, d);
+    if ((cold || s % 2 === 0) && lackW > 0.1 && rand(j) < 0.05 * lackW * (cold ? 2 : 0.6)) infect(p, "lung");
+  }
+  const crew = j.ppl.filter(fit); for (let i = 0; i < j.jobs.hunt && crew.length; i++) { if (rand(j) < 0.02) infect(pick(j, crew), "chill"); if (rand(j) < 0.012) infect(pick(j, crew), "wound"); }
+  for (const d in fresh) say2(j, fresh[d].slice(0, 2).map(p => p.n.split(" ")[0]).join(" and ") + (fresh[d].length > 2 ? " and " + (fresh[d].length - 2) + " more" : "") + (fresh[d].length > 1 ? " have " : " has ") + ROAD[d].sign + ".", "bad");
+
+  // deaths and recovery
+  const gone = [];
+  for (const p of j.ppl) {
+    const frail = (p.age < 4 ? 1.7 : p.age > 58 ? 1.9 : 1) * (j.half || lackF > 0.05 ? 1.4 : 1) * (1 + 0.4 * p.b.weak); let why = "";
+    for (const i of p.inf) if (!why && rand(j) < ROAD[i.d].cfr / ROAD[i.d].len * frail) why = i.d;
+    if (!why && rand(j) < lackF * 0.05 * frail) why = "hunger"; if (!why && cold && rand(j) < lackW * 0.03 * frail) why = "cold";
+    if (why) gone.push([p, why]);
+  }
+  for (const [p, why] of gone) bury(j, p, why);
+  for (const p of j.ppl) { for (const i of p.inf) { i.left--; i.new = 0; } for (const i of p.inf) if (i.left <= 0 && i.d !== "wound" && i.d !== "meat" && i.d !== "lung") { p.imm[i.d] = i.d === "flux" ? 8 : i.d === "gripes" ? 6 : 60; if (i.d === "fever" && rand(j) < 0.15) p.car = 1; } p.inf = p.inf.filter(i => i.left > 0); for (const k in p.imm) if (--p.imm[k] <= 0) delete p.imm[k]; p.age += 1 / 52; }
+
+  // habits form by repetition
+  const now = { river: j.water === "river", seep: j.water === "seep", boil: j.water === "boil", latrine: j.latrine, apart: j.apart };
+  for (const k in now) j.habit[k] = now[k] ? j.habit[k] + (1 - j.habit[k]) * 0.13 : j.habit[k] * 0.93;
+  j.trust = clamp(j.trust + (60 - j.trust) * 0.05 - (j.half ? 2.5 : 0) - (to ? 0.5 : 0) - (j.apart ? 0.5 : 0), 0, 100);
+  chat(j); j.flags.carcass = 0;
+  j.week++;
+  if (j.ppl.length < 4 || !j.ppl.some(canWork)) { j.over = true; say2(j, "The road ends here. No one is left to go on.", "bad"); return true; }
+  if (roadSeason(j) !== s) say2(j, ["Spring again, and still walking.", "Summer. Long days and warm nights.", "Autumn. The light is going.", "Winter closes in. Fires must burn all night."][roadSeason(j)], roadSeason(j) === 3 ? "bad" : "");
+  if (j.trust < 14 && j.ppl.length > 8 && rand(j) < 0.4) { const f = pick(j, j.ppl).fam, g = j.ppl.filter(p => p.fam === f); j.ppl = j.ppl.filter(p => p.fam !== f); j.trust += 10; say2(j, "The " + g[0].n.split(" ")[1] + " family leaves in the night.", "bad"); }
+  trimJobs(j); draw(j, gone, w.raid); return true;
+}
+const CAUSE = { hunger: "hunger", cold: "the cold", left: "being left behind", fight: "the fight" };
+function bury(j, p, why) { j.ppl = j.ppl.filter(q => q !== p); if (why !== "left") j.trust = clamp(j.trust - 4, 0, 100); j.dead.push({ n: p.n, age: Math.floor(p.age), why, w: j.week }); say2(j, p.n + ", " + (p.age < 1 ? "an infant" : Math.floor(p.age)) + ", died of " + (CAUSE[why] || ROAD[why].sign) + ".", "bad"); }
+function chat(j) { const A = j.ppl.filter(adult); if (A.length < 2) return; for (const p of A) { const q = pick(j, A); if (q !== p) for (const k of Object.keys(FOLK)) { const d = q.b[k] - p.b[k]; if (Math.abs(d) < 0.4) { p.b[k] = clamp(p.b[k] + d * 0.05, 0, 1); p.a[k] = p.b[k]; } } } }
+const lean2 = (j, k, d) => { moveAll(j, k, d); for (const p of j.ppl) if (k in FOLK) p.a[k] = p.b[k]; };
+const hurt = (j, n, d) => { const A = j.ppl.filter(p => !p.inf.some(i => i.d === d) && (d !== "wound" || canWork(p))); for (; n > 0 && A.length; n--) { const p = A.splice(Math.floor(rand(j) * A.length), 1)[0]; p.inf.push({ d, left: ROAD[d].len + 1, new: 1 }); j.met[d] = 1; } };
+const habit = (j, k, d) => { j.habit[k] = clamp(j.habit[k] + d * (1 - j.habit[k]), 0, 1); };
+const strength = j => 2 * j.jobs.guard + 0.6 * j.ppl.filter(fit).length;
+
+/* ---------- events: note is what the band can see coming ---------- */
+const EVENTS = {
+  why: { text: (j, e) => `${e.n} is buried beside the trail. ${e.more ? e.more + " others died too. " : ""}People want to know what caused it. What you tell them is what they will believe.`, title: () => "What took them?", options: j => [
+    { t: "It was something we drank or ate", n: "People grow more careful about water", go: j => { teach(j, "water", 0.3); return "They look at the kettle differently now."; } },
+    { t: "It was the air of this place", n: "Belief in marsh spirits grows", go: j => { lean2(j, "air", 0.28); return "They camp upwind and burn sweet grass."; } },
+    { t: "Someone brought it to us", n: "Blame of outsiders grows", go: j => { lean2(j, "out", 0.28); return "They count who joined, and when."; } },
+    { t: "They were never strong", n: "Belief in weak blood grows. Heart rises", go: j => { lean2(j, "weak", 0.28); j.trust = clamp(j.trust + 4, 0, 100); return "It is easier to walk on that way."; } }] },
+  strangers: { title: () => "A family on the road", text: (j, e) => `${e.k} strangers ask to join you. ${e.ill ? "One of them is coughing." : "They look thin but well."}`, options: (j, e) => [
+    { t: "Take them in", n: `${e.k} more people to work and to feed. They may bring sickness`, go: j => { const g = addFamily(j, e.k, 0); if (e.ill) g[0].inf.push({ d: "cough", left: 2, new: 1 }), j.met.cough = 1; if (rand(j) < 0.12) g[1].car = 1; habit(j, "open", 0.4); j.habit.closed *= 0.5; lean2(j, "out", -0.12); j.strangers = 1; return "The " + g[0].n.split(" ")[1] + " family falls in behind."; } },
+    { t: "Trade food for news", n: "Give 5 food. They show you the land nearby", off: j.food < 5, go: j => { j.food -= 5; around(j.r, j.c).flatMap(([r, c]) => around(r, c)).flatMap(([r, c]) => around(r, c)).forEach(([r, c]) => { const h = hexAt(j, r, c); h.seen = Math.max(1, h.seen); }); return "They scratch a map in the dirt."; } },
+    { t: "Send them away", n: "No risk. Your people grow warier of outsiders", go: j => { habit(j, "closed", 0.4); j.habit.open *= 0.5; lean2(j, "out", 0.12); return "Nobody speaks for a mile."; } }] },
+  raid: { title: () => "Raiders want your food", text: (j, e) => `There are about ${e.k} of them. Your fighting strength is ${Math.round(strength(j))}, counting guards double.`, options: (j, e) => { const p = clamp(0.5 + (strength(j) - e.k) * 0.08, 0.1, 0.95); return [
+    { t: "Stand and fight", n: `${Math.round(p * 100)}% chance to win. Some will be wounded either way. Lose and they take most of the food`, go: j => { const win = rand(j) < p; hurt(j, win ? 1 + (rand(j) < 0.4) : 3, "wound"); if (win) { j.trust = clamp(j.trust + 7, 0, 100); j.food += 3; return "They run. Someone is bleeding, but the food is safe."; } j.food *= 0.4; j.trust -= 6; if (rand(j) < 0.5) bury(j, pick(j, j.ppl.filter(canWork)), "fight"); return "They take what they want."; } },
+    { t: "Give them food", n: `Lose ${Math.round(j.food * 0.45)} food. Nobody is hurt`, go: j => { j.food *= 0.55; j.trust -= 4; lean2(j, "out", 0.1); return "They take the sacks and go."; } },
+    { t: "Leave it and run", n: `Lose ${Math.round(j.food * 0.25)} food and ${Math.round(j.wood * 0.8)} wood. Nobody is hurt`, go: j => { j.food *= 0.75; j.wood *= 0.2; return "You stop when no one can run further."; } }]; } },
+  wolves: { title: () => "Wolves near camp", text: () => "A pack has followed you for two nights. They want your food. How do you get rid of them?", options: j => [
+    { t: "Build the fire high", n: "Use 5 wood. Certain to work", off: j.wood < 5, go: j => { j.wood -= 5; return "They circle until dawn and leave."; } },
+    { t: "Feed them", n: "Give up 6 food. Certain to work", off: j.food < 6, go: j => { j.food -= 6; return "It buys one night. It is enough."; } },
+    { t: "Drive them off with spears", n: "Gain 5 food if it works. People may be wounded. Guards help", go: j => { const ok = rand(j) < 0.45 + 0.12 * j.jobs.guard; hurt(j, ok ? (rand(j) < 0.3) : 2, "wound"); if (ok) j.food += 5; return ok ? "Three pelts, and quiet after." : "They are faster than they look."; } }] },
+  ruin: { title: () => "An empty camp", text: () => "Another band's tents and food, and nobody there. You cannot tell why they left. What do you take?", options: j => [
+    { t: "Take everything", n: "Gain 12 food and 6 wood. If they left because of sickness, you may catch it", go: j => { j.food += 12; j.wood += 6; if (rand(j) < 0.55) hurt(j, 2, rand(j) < 0.5 ? "cough" : "flux"); return "Good blankets, too."; } },
+    { t: "Take only the sealed food", n: "Gain 5 food. Touch nothing else", go: j => { j.food += 5; return "You leave the bedding where it lies."; } },
+    { t: "Burn it and walk on", n: "Gain nothing. Heart rises, and so does belief in marsh spirits", go: j => { lean2(j, "air", 0.12); j.trust += 2; return "The smoke stands straight up behind you."; } }] },
+  carcass: { title: () => "A dead ox in your water", text: () => "It is lying in the river just upstream of where you drink. You do not know how long it has been dead.", options: j => [
+    { t: "Butcher it", n: "Gain 11 food. If the meat is bad, people get sick", go: j => { j.food += 11; if (rand(j) < 0.4) hurt(j, 3, "meat"); if (rand(j) < 0.25) hurt(j, 1, "chill"); return "Everyone eats well tonight."; } },
+    { t: "Drag it out of the water", n: "Lose 3 wood in lost work. The water runs clean", go: j => { j.wood = Math.max(0, j.wood - 3); return "Nobody thanks the ones who smell of it."; } },
+    { t: "Leave it", n: "Free. You keep drinking downstream of it this week", go: j => { j.flags.carcass = 1; return "The water still runs clear."; } }] },
+  litter: { title: (j, e) => `${e.n} cannot walk`, text: () => "They are too sick to walk. What do you do with them?", options: (j, e) => [
+    { t: "Carry them", n: "Lose 4 food and 2 wood in lost work. Heart rises", go: j => { j.food = Math.max(0, j.food - 4); j.wood = Math.max(0, j.wood - 2); j.trust += 4; return "Nobody complains aloud."; } },
+    { t: "Set a tent far from the rest", n: "Heart falls a little. The band gets used to keeping the sick apart", go: j => { habit(j, "apart", 0.35); j.trust -= 2; return "Food is left at a distance."; } },
+    { t: "Leave them with a fire", n: "Lose this person. Heart falls a lot", go: j => { const p = j.ppl.find(q => q.id === e.id); if (p) bury(j, p, "left"); j.trust -= 14; lean2(j, "weak", 0.2); return "No one looks back, and everyone knows it."; } }] },
+  healer: { title: () => "A healer offers help", text: () => "She burns rosemary around the tents and says the sickness is a spirit that hates the smell.", options: j => [
+    { t: "Pay her", n: "Give 4 food. Heart rises a lot, and so does belief in marsh spirits", off: j.food < 4, go: j => { j.food -= 4; j.trust += 8; lean2(j, "air", 0.2); return "Everyone sleeps better."; } },
+    { t: "Ask what she drinks", n: "Give 2 food. You may learn something about water", off: j.food < 2, go: j => { j.food -= 2; teach(j, "water", 0.16); return "She never drinks it cold, she says. Her mother never did."; } },
+    { t: "Send her away", n: "Keep your food. Heart falls a little", go: j => { j.trust -= 2; return "She shrugs and takes the smoke with her."; } }] },
+  storm: { title: () => "A storm is coming", text: () => "It will hit camp within the hour. There is time to protect one thing: the tents, the food or the people.", options: j => [
+    { t: "Protect the tents", n: "Use 5 wood to brace them. Nothing else is lost", off: j.wood < 5, go: j => { j.wood -= 5; return "The tents hold."; } },
+    { t: "Protect the food", n: "Food is safe. People get soaked and may fall ill", go: j => { if (rand(j) < 0.5) hurt(j, 2, "lung"); return "The food stays dry. The people do not."; } },
+    { t: "Protect the people", n: "Everyone stays dry. 8 food is ruined", go: j => { j.food = Math.max(0, j.food - 8); j.trust += 3; return "Everyone is safe and dry. Some of the food is mud."; } }] },
+  berries: { title: () => "Berries nobody knows", text: () => "There are plenty of them and you need food, but nobody has seen this kind before.", options: j => [
+    { t: "Eat them", n: "Gain 8 food. If they are poisonous, several people get sick", go: j => { j.food += 8; if (rand(j) < 0.35) { hurt(j, 4, "meat"); return "By midnight half the camp is doubled over."; } return "They were just berries."; } },
+    { t: "Feed one person first", n: "Gain 4 food if they are safe. At worst one person gets sick", go: j => { if (rand(j) < 0.35) { hurt(j, 1, "meat"); return "One night of misery settles the question."; } j.food += 4; teach(j, "food", 0.08); return "Nothing happens. You fill what bags are left."; } },
+    { t: "Walk past", n: "No food and no risk", go: () => "The children sulk for a day." }] }
+};
+function draw(j, gone, raid) {
+  const died = gone.filter(([, w]) => ROAD[w] && w !== "wound");
+  if (died.length && (!j.flags.why || j.week - j.flags.why > 2)) { j.flags.why = j.week; j.event = { id: "why", n: died[0][0].n, more: died.length - 1 }; return; }
+  const weak = j.ppl.find(p => p.inf.some(i => i.left > 1 && ROAD[i.d].cfr > 0.05) && p.age > 5);
+  if (weak && rand(j) < 0.3 && j.flags.last !== "litter") { j.event = { id: "litter", n: weak.n.split(" ")[0], id2: weak.id }; j.event.pid = weak.id; }
+  else if (rand(j) < raid) j.event = { id: rand(j) < 0.55 && j.week > 4 ? "raid" : "wolves", k: 4 + Math.floor(rand(j) * 5) + Math.floor(j.week / 10) };
+  else if (rand(j) < R.eventChance) { const h = here(j), pool = ["strangers", "strangers", "ruin", "healer", "storm", "berries", ...(h.river ? ["carcass"] : [])].filter(k => !(j.flags.recent || []).includes(k)); j.event = { id: pick(j, pool), k: 3 + Math.floor(rand(j) * 2), ill: rand(j) < 0.35 }; }
+  if (j.event) { j.flags.last = j.event.id; j.flags.recent = [j.event.id, ...(j.flags.recent || [])].slice(0, 4); }
+}
+function choices(j) { const e = j.event; return EVENTS[e.id].options(j, { ...e, id: e.pid }); }
+function choose(j, i) {
+  if (!j.event) return; const o = choices(j)[i]; if (!o || o.off) return;
+  const title = EVENTS[j.event.id].title(j, j.event), ill = () => j.ppl.filter(p => p.inf.length).length, was = { food: j.food, wood: j.wood, trust: j.trust, n: j.ppl.length, ill: ill() }; j.event = null; const out = o.go(j); j.trust = clamp(j.trust, 0, 100); trimJobs(j);
+  j.result = { title: o.t, text: out, d: { People: j.ppl.length - was.n, Food: Math.round(j.food - was.food), Wood: Math.round(j.wood - was.wood), Heart: Math.round(j.trust - was.trust), "Sick or hurt": ill() - was.ill } };
+  say2(j, title + ": " + o.t.toLowerCase() + ". " + out);
+  if (j.ppl.length < 4 || !j.ppl.some(canWork)) { j.over = true; say2(j, "The road ends here. No one is left to go on.", "bad"); }
+}
+
+/* ---------- founding ---------- */
+/* The founding hex counts double, its neighbors once each */
+function siteOf(j, r, c) {
+  const h = hexAt(j, r, c), ring = [h, h, ...around(r, c).map(([a, b]) => hexAt(j, a, b))], avg = k => ring.reduce((a, q) => a + q[k], 0) / ring.length, y = (v, mid, k) => +clamp(1 + (v - mid) * k, 0.7, 1.35).toFixed(2);
+  return { farm: y(avg("food"), 1.8, 0.2), wood: y(avg("wood"), 1.9, 0.16), forage: y(avg("game"), 1.9, 0.3), unseen: ring.filter(q => !q.seen).length };
+}
+function siteBar(j, r, c) {
+  const h = hexAt(j, r, c); if (j.over) return "The band is gone."; if (r !== j.r || c !== j.c) return "Walk here first."; if (!h.river) return "No river here. A village needs one."; if (h.b === "marsh") return "Too wet to found a village on."; if (j.ppl.length < 6) return "Too few people left to found a village."; return "";
+}
+const founding = j => Object.fromEntries(Object.entries(j.habit).filter(([, v]) => v >= 0.4).map(([k, v]) => [k, +v.toFixed(2)]));
+function found(j) {
+  if (siteBar(j, j.r, j.c)) return null;
+  const h = here(j), { farm, wood, forage } = siteOf(j, j.r, j.c), ppl = j.ppl.map(p => ({ ...p, inf: p.inf.filter(i => i.d === "cough").map(() => ({ d: "cough", left: 1, new: 0 })), imm: {}, job: "", home: 0 }));
+  return newGame(j.seed, { biome: h.b, site: { farm, wood, forage }, customs: founding(j), ppl, nextId: j.nextId, trust: clamp(j.trust, 35, 80), food: Math.round(clamp(j.food, 0, 60) + 30), fuel: Math.round(clamp(j.wood, 0, 40) + 20),
+    road: { weeks: j.week - 1, dead: j.dead }, words: `After ${j.week - 1} weeks and ${j.dead.length} graves, ${ppl.length} people stop walking. ${BIOME[h.b].note}` });
+}
+</script>
+
+<script>
+/* ============================================================
+   INTERFACE — reads state, calls the simulation, draws.
+   ============================================================ */
+{
+const $ = id => document.getElementById(id), KEY = "hearth-humour-v4";
+const COLOR = { gi: "var(--gi)", resp: "var(--resp)", feb: "var(--feb)" };
+let mind = "air";
+const newSeed = () => 1 + Math.floor(Math.random() * 99999);
+let J = loadRoad(), saved = load(), G = saved || newGame(newSeed());   // J is the journey; once it is null, G is the village
+if (!J && !saved) J = newRoad(newSeed());
+let sel = { r: 3, c: 3 }, layer = "land", syn = "gi", armed = false;
+let tool = "tent", moving = null, lens = {};                 // build layer: building type, or the id of one being moved
+let base = loadBase() || JSON.stringify(G);                  // the season as it opened, for the plan and undo all
+
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === SAVE_VERSION ? upgrade(s) : null; } catch { return null; } }
+function loadRoad() { try { const s = JSON.parse(localStorage.getItem(KEY + "-road")); return s && s.road && s.v === 1 ? s : null; } catch { return null; } }
+function saveRoad() { try { if (J) localStorage.setItem(KEY + "-road", JSON.stringify(J)); else localStorage.removeItem(KEY + "-road"); } catch { /* play on without saves */ } }
+function loadBase() { try { const t = localStorage.getItem(KEY + "-base"), b = JSON.parse(t); return b && b.seed === G.seed && turn(b) === turn(G) ? t : null; } catch { return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(G)); localStorage.setItem(KEY + "-base", base); } catch { /* play on without saves */ } }
+const signed = n => (n >= 0 ? "+" : "−") + Math.abs(Math.round(n));
+const round = Math.round;
+
+/* ---------- plus and minus ---------- */
+const fmt = (k, d) => (d > 0 ? "+" : "−") + Math.abs(d).toFixed(METRICS[k].dp || 0) + (METRICS[k].unit || "");
+const unproven = () => Object.values(G.found).some(v => v < 2);
+function pm(list, opt = {}) {
+  const li = (c, v, t) => `<li class="${c}"><b>${v}</b><span>${t}</span></li>`, out = [];
+  if (opt.now) out.push(li(opt.now > 0 ? "g" : "b", (opt.now > 0 ? "+" : "−") + Math.abs(opt.now), "Timber now" + (opt.note || "")));
+  if (opt.trust) out.push(li(opt.trust > 0 ? "g" : "b", (opt.trust > 0 ? "+" : "−") + Math.abs(opt.trust), "Trust now"));
+  for (const x of [...list].sort((a, b) => b.good - a.good)) out.push(li(x.good > 0 ? "g" : x.good < 0 ? "b" : "n", fmt(x.k, x.d), METRICS[x.k].name));
+  if (opt.sick && unproven()) out.push(li("q", "?", list.some(x => METRICS[x.k].need) ? "Other effects on sickness unproven" : "Effect on sickness unproven"));
+  return `<ul class="pm">${out.join("") || li("n", "0", "No change over the year")}</ul>`;
+}
+/* A copy of the game with one change made, whether or not it can be paid for */
+function tryOut(change) { const s = draft(G); change(s); return s; }
+const withSite = (r, c) => tryOut(s => { if (moving) { const b = s.bld.find(x => x.id === moving); b.r = r; b.c = c; } else raise(s, tool, r, c); });
+const toolType = () => moving ? G.bld.find(b => b.id === moving)?.type : tool;
+const nameOf = t => t === "hub" ? STAGES[G.stage].hub : BUILD[t].name;
+let NOW, SITES = null;                                       // outlook today, and the change each open plot would bring
+function survey() {
+  NOW = outlook(G); SITES = null;
+  if (moving && !G.bld.some(b => b.id === moving)) moving = null;
+  if (layer !== "build" || (!tool && !moving)) return;
+  SITES = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!siteError(G, r, c, moving ? "" : tool)) SITES.push({ r, c, list: compare(G, NOW, outlook(withSite(r, c))), price: moving ? null : price(G, tool, r, c) });
+}
+const LENS0 = { tent: "price", cottage: "price", longhouse: "price", hospice: "price", well: "wells", midden: "mid", smokehouse: "keep", shrine: "price" };
+function lensOptions() { const seen = new Set((SITES || []).flatMap(p => p.list.map(x => x.k))); return [...(moving ? [] : ["price"]), ...Object.keys(METRICS).filter(k => seen.has(k))]; }
+function lensNow() { const o = lensOptions(), t = toolType(), k = lens[t] || LENS0[t]; return o.includes(k) ? k : o[0]; }
+const valueAt = (p, k) => k === "price" ? -p.price.cost : p.list.find(x => x.k === k)?.d || 0;
+const dirOf = k => k === "price" ? 1 : METRICS[k].dir, lensName = k => k === "price" ? "Timber cost here" : METRICS[k].name, tagText = (k, v) => k === "price" ? "" + -v : v ? fmt(k, v) : "0";
+function bestSites(k) { const dir = dirOf(k) || 1, v = SITES.map(p => valueAt(p, k) * dir), m = Math.max(...v); return Math.min(...v) === m ? [] : SITES.filter((p, i) => v[i] === m); }
+
+/* ---------- map ---------- */
+const GROUND = [
+  { base: "#6d8f4e", alt: "#7a9b57", hill: "#8a9a62", tree: "#3f6a3c", treeLit: "#568549", field: "#8fae5c", row: "#6f8a43", river: "#4d8397", marsh: "#5d7a55" },
+  { base: "#7f9650", alt: "#8aa159", hill: "#9ba062", tree: "#3c6636", treeLit: "#578443", field: "#b5b45a", row: "#8f9145", river: "#4a86a0", marsh: "#68804f" },
+  { base: "#94894a", alt: "#a09553", hill: "#a5935d", tree: "#8a4f28", treeLit: "#b8752f", field: "#d9b14f", row: "#ab8534", river: "#4b7787", marsh: "#75754a" },
+  { base: "#cfd8d8", alt: "#dbe2e1", hill: "#e6ebea", tree: "#4c6358", treeLit: "#dfe8e6", field: "#c3cbc6", row: "#a5afa9", river: "#7ea5b5", marsh: "#a9b9b4" }];
+const tint = (o, ...skip) => GROUND.map((g, i) => skip.includes(i) ? g : { ...g, ...o });
+const LANDS = {
+  wood: GROUND,
+  grass: tint({ base: "#93a552", alt: "#a1b05b", hill: "#aaa862" }, 3),
+  jungle: tint({ base: "#3f7a48", alt: "#4a8851", hill: "#5b8a52", tree: "#1f5a37", treeLit: "#2f7d49", field: "#86b04e", row: "#5f8a38", river: "#4f8a80", marsh: "#33644a" }),
+  dry: tint({ base: "#c9a86a", alt: "#d4b67a", hill: "#b8905a", tree: "#6f7a3f", treeLit: "#8f9a55", field: "#d6bf62", row: "#a88f3e", river: "#5f8f90", marsh: "#8f8a55" }),
+  high: tint({ base: "#7f8f6c", alt: "#8d9b78", hill: "#a3a190" }, 3),
+  cold: tint({ base: "#5f7f63", alt: "#6b8a6d", hill: "#8b9683", tree: "#26493f", treeLit: "#3b6453" }, 3)
+};
+const snowy = () => G.si === 3 && land(G).burn > 0.8;
+const jit = (r, c, k) => { const x = Math.sin(r * 127.1 + c * 311.7 + k * 74.7) * 43758.5; return x - Math.floor(x); };
+const riverPath = () => { const p = RIVER.map((c, r) => [c * 100 + 50, r * 100 + 50]); p.unshift([p[0][0] - 10, -60]); p.push([p.at(-1)[0] - 10, 760]);
+  let d = "M" + p[0]; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], y = (a[1] + b[1]) / 2; d += `C${a[0]},${y} ${b[0]},${y} ${b}`; } return d; };
+const house = (w, h, wall, roof, dark, snow) => `<ellipse cx="54" cy="80" rx="${w / 2 + 8}" ry="8" fill="#0003"/>
+  <path d="M${50 - w / 2} ${78 - h}h${w}v${h}h-${w}z" fill="${wall}"/><path d="M50 ${78 - h}h${w / 2}v${h}h-${w / 2}z" fill="#0002"/>
+  <path d="M${50 - w / 2 - 6} ${80 - h}L${50 - w / 2 + 6} ${58 - h}h${w - 12}l12 22z" fill="${snow ? "#f2f5f4" : roof}"/><path d="M50 ${58 - h}h${w / 2 - 6}l12 22h-${w / 2 + 6}z" fill="${snow ? "#d4dddc" : dark}"/>
+  <path d="M44 78v-14q6-7 12 0v14z" fill="#33241a"/>`;
+const puff = (x, y, d) => `<g class="puff" style="animation-delay:-${d}s"><circle cx="${x}" cy="${y}" r="6" fill="#fff9"/><circle cx="${x + 5}" cy="${y - 7}" r="4" fill="#fff7"/></g>`;
+function sprite(b, w) {
+  const d = jit(b.r, b.c, 1) * 4;
+  if (b.burnt) return `<ellipse cx="50" cy="78" rx="40" ry="9" fill="#0004"/><path d="M16 78l6-26 8 10 10-22 9 26 14-16 7 12 12-6 4 22z" fill="#33291f"/><path d="M30 70l30-22M44 74l28-14" stroke="#1b1510" stroke-width="5"/>`;
+  switch (b.type) {
+    case "tent": return `<ellipse cx="54" cy="80" rx="40" ry="8" fill="#0003"/><path d="M50 26L88 80H12z" fill="${w ? "#e9eeec" : jit(b.r, b.c, 2) > .5 ? "#d9c08d" : "#c9a876"}"/><path d="M50 26L88 80H58z" fill="#0002"/><path d="M48 44L60 80H38z" fill="#3a2a1c"/><path d="M50 26l-5-10M50 26l6-11" stroke="#5d4128" stroke-width="4" stroke-linecap="round"/>`;
+    case "hub": {
+      const st = G.stage, fire = `<path d="M34 78l32-8M34 70l32 8" stroke="#4a3321" stroke-width="7" stroke-linecap="round"/><path d="M50 34q20 22 12 38q-12 8-24 0q-8-14 4-22q2 6 6 6q4-10 2-22z" fill="#f08a3c"/><path d="M50 52q10 10 5 20q-6 4-11 0q-3-8 6-20z" fill="#ffe08a"/>`;
+      const ring = `<ellipse cx="50" cy="76" rx="40" ry="14" fill="${w ? "#e4e9e7" : "#b79a6a"}"/>`;
+      if (st < 2) return ring + (st ? `<path d="M10 74h16M74 74h16M30 90h40" stroke="#6b4a2c" stroke-width="8" stroke-linecap="round"/>` : "") + fire + puff(50, 26, 1);
+      if (st < 3) return `<ellipse cx="50" cy="72" rx="44" ry="20" fill="${w ? "#edf2f0" : "#8fbf62"}"/><path d="M50 78v-34" stroke="#5d4128" stroke-width="8"/><circle cx="50" cy="32" r="24" fill="${w ? "#dfe8e6" : "#4f8244"}"/><circle cx="42" cy="25" r="13" fill="${w ? "#fff" : "#6fa35a"}"/><path d="M22 80h20M60 80h18" stroke="#6b4a2c" stroke-width="6" stroke-linecap="round"/>`;
+      return `<ellipse cx="50" cy="76" rx="44" ry="16" fill="${w ? "#dfe4e2" : "#a9a593"}"/><path d="M30 80h40l-5-10h-30z" fill="#8d897b"/><path d="M50 70v-52M38 30h24" stroke="#c9c6b8" stroke-width="8"/><path d="M8 78v-18h22v18zM70 78v-18h22v18z" fill="#6b4a2c"/><path d="M4 62l15-12 15 12z" fill="#b8563f"/><path d="M66 62l15-12 15 12z" fill="#4d7a9a"/>`; }
+    case "hospice": return house(70, 30, "#e3ddcb", "#4d7a8a", "#3a606e", w) + `<circle cx="50" cy="48" r="0"/><path d="M28 54h10M33 49v10" stroke="#b8563f" stroke-width="5"/><path d="M66 52h9v11h-9z" fill="#ffd98a"/>`;
+    case "longhouse": return house(76, 24, "#b08a5c", "#8c5a34", "#6f4427", w) + `<path d="M22 60v12h9v-12zM69 60v12h9v-12z" fill="#ffd98a"/>` + puff(68, 28, d);
+    case "cottage": return `<g transform="translate(12 16) scale(.76)">${house(50, 24, "#d7c39b", "#a9653a", "#874d2b", w)}<path d="M30 60v10h8v-10z" fill="#ffd98a"/></g>` + puff(58, 32, d);
+    case "well": return `<ellipse cx="54" cy="76" rx="28" ry="8" fill="#0003"/><path d="M28 56v16a22 9 0 0 0 44 0v-16z" fill="#99a09c"/><path d="M50 81a22 9 0 0 0 22-9v-16h-22z" fill="#747c79"/><ellipse cx="50" cy="56" rx="22" ry="9" fill="#c5cbc7"/><ellipse cx="50" cy="56" rx="15" ry="5.5" fill="#24414e"/><path d="M31 56v-28M69 56v-28" stroke="#5d4128" stroke-width="5"/><path d="M22 32l28-16 28 16z" fill="${w ? "#f2f5f4" : "#8c5a34"}"/><path d="M50 34v14" stroke="#e8dcc0" stroke-width="2"/>`;
+    case "midden": return `<ellipse cx="52" cy="78" rx="38" ry="9" fill="#0003"/><path d="M14 78q8-26 24-24 10-16 24 0 18 0 24 24z" fill="#5f4a30"/><path d="M50 50q8-4 12 4 18 0 24 24h-32z" fill="#48371f"/><path d="M28 70l12-5M58 62l9 6M42 58l7-3" stroke="#e4d9bd" stroke-width="4" stroke-linecap="round"/><circle cx="34" cy="42" r="2" fill="#1c1c1c"/><circle cx="56" cy="34" r="2" fill="#1c1c1c"/><circle cx="70" cy="44" r="2" fill="#1c1c1c"/>`;
+    case "smokehouse": return `<g transform="translate(8 6) scale(.84)">${house(44, 34, "#7d6248", "#4f3d2d", "#3c2d21", w)}<path d="M32 50h36M32 58h36" stroke="#0003" stroke-width="2"/></g>` + puff(46, 22, d) + puff(56, 28, d + 2);
+    case "shrine": return `<ellipse cx="54" cy="80" rx="34" ry="8" fill="#0003"/><path d="M24 46h52v33h-52z" fill="#c9c6b8"/><path d="M50 46h26v33h-26z" fill="#a5a294"/><path d="M18 48l32-28 32 28z" fill="${w ? "#f2f5f4" : "#5d6a73"}"/><path d="M50 20l32 28h-32z" fill="${w ? "#d4dddc" : "#465159"}"/><path d="M42 79v-17q8-10 16 0v17z" fill="#3a2d22"/><circle cx="50" cy="38" r="5" fill="#ffd98a"/><path d="M50 20v-14" stroke="#d8b06a" stroke-width="4"/><circle cx="50" cy="7" r="4" fill="#d8b06a"/>`;
+  }
+}
+function drawMap() {
+  const p = LANDS[G.biome][G.si], w = snowy(), o = [], fields = Math.ceil(G.labor.farm / T.farmersPerMeadow);
+  o.push(`<rect width="800" height="700" fill="${p.base}"/>`);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const t = terrain(r, c), x = c * 100, y = r * 100;
+    if (t === "H") o.push(`<ellipse cx="${x + 50}" cy="${y + 58}" rx="66" ry="46" fill="${p.hill}"/><path d="M${x} ${y + 72}q50-62 100 0" fill="none" stroke="#0002" stroke-width="4"/><path d="M${x + 16} ${y + 92}q34-36 68 0" fill="none" stroke="#0002" stroke-width="3"/>`);
+    else if (t === "S") o.push(`<ellipse cx="${x + 50}" cy="${y + 52}" rx="62" ry="54" fill="${p.marsh}"/>`);
+    else if (jit(r, c, 9) > .5) o.push(`<ellipse cx="${x + 50}" cy="${y + 50}" rx="58" ry="40" fill="${p.alt}"/>`);
+  }
+  // worked fields, nearest the homes first
+  const hs = homesOf(G), m = meadows(G).map(q => [Math.min(...hs.map(h => dist(h, q))), q]).sort((a, b) => a[0] - b[0]).slice(0, fields);
+  for (const [, q] of m) o.push(`<g transform="translate(${q.c * 100} ${q.r * 100})"><rect x="7" y="9" width="86" height="82" rx="9" fill="${p.field}"/>${[22, 36, 50, 64, 78].map(y => `<path d="M14 ${y}q36-5 72 0" fill="none" stroke="${p.row}" stroke-width="5" stroke-linecap="round"/>`).join("")}</g>`);
+  o.push(`<path d="${riverPath()}" fill="none" stroke="#0002" stroke-width="82"/><path d="${riverPath()}" fill="none" stroke="${G.mud > 10 ? "#8a7350" : p.river}" stroke-width="70"/>`);
+  for (let r = 0; r < ROWS; r++) for (let k = 0; k < 3; k++) { const x = RIVER[r] * 100 + 24 + jit(r, k, 3) * 26, y = r * 100 + 30 + k * 22; o.push(`<path d="M${x} ${y}q6-6 12 0t12 0" fill="none" stroke="#fff6" stroke-width="3" stroke-linecap="round"/>`); }
+  o.push(`<path d="M-20 456q60-14 130-4t110 10" fill="none" stroke="${w ? "#a89f8c" : "#c9ad7c"}" stroke-width="20" stroke-linecap="round"/>`);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const t = terrain(r, c), x = c * 100, y = r * 100;
+    if (t === "F" && !at(G, r, c)) for (let k = 0; k < 4; k++) {
+      const a = x + 20 + (k % 2) * 48 + jit(r, c, k) * 14, b = y + 44 + (k >> 1) * 42 + jit(r, c, k + 5) * 8;
+      o.push(`<ellipse cx="${a + 4}" cy="${b + 4}" rx="17" ry="5" fill="#0003"/><path d="M${a} ${b - 46}q22 30 18 46h-36q-4-16 18-46z" fill="${p.tree}"/><path d="M${a} ${b - 46}q-22 30-18 46h12q-4-18 6-46z" fill="${p.treeLit}"/>`);
+    }
+    if (t === "S") { for (let k = 0; k < 5; k++) { const a = x + 16 + k * 17, b = y + 46 + jit(r, c, k) * 38; o.push(`<path d="M${a} ${b}v-24M${a + 6} ${b}q0-14 6-18" stroke="${w ? "#8b8468" : "#c4ba6d"}" stroke-width="3" fill="none"/><rect x="${a - 3}" y="${b - 32}" width="6" height="12" rx="3" fill="#5c4027"/>`); } }
+    if (t === "C") { const shut = has(G, "close_trade"); o.push(shut ? `<path d="M${x + 60} ${y + 26}v64M${x + 86} ${y + 26}v64M${x + 52} ${y + 40}h42M${x + 52} ${y + 66}h42" stroke="#5d4128" stroke-width="8"/>` : [...(G.stage ? [0] : []), ...(tradeLevel(G) > 1 ? [1] : [])].map(k => `<g transform="translate(${x + 8 + k * 40} ${y + 8 - k * 6}) scale(.62)"><path d="M12 62q0-42 36-42t36 42z" fill="${k ? "#b8563f" : "#e8dcc0"}"/><path d="M48 20q36 0 36 42h-36z" fill="#0002"/><path d="M6 60h84v10h-84z" fill="#6b4a2c"/><circle cx="26" cy="76" r="11" fill="#33241a"/><circle cx="70" cy="76" r="11" fill="#33241a"/><circle cx="26" cy="76" r="4" fill="#b08a5c"/><circle cx="70" cy="76" r="4" fill="#b08a5c"/></g>`).join("")); }
+  }
+  for (const b of [...G.bld].sort((a, z) => a.r - z.r)) o.push(`<g transform="translate(${b.c * 100} ${b.r * 100})">${sprite(b, w)}</g>`);
+
+  if (layer === "land" && turn(G) < 6) {
+    const name = (c, r, t) => { const wd = t.length * 14 + 26, x = clamp(c * 100 + 50, wd / 2 + 6, 794 - wd / 2); o.push(`<rect x="${x - wd / 2}" y="${r * 100 + 34}" width="${wd}" height="38" rx="19" fill="#10120f" opacity=".85"/><text x="${x}" y="${r * 100 + 61}" text-anchor="middle" font-size="25" font-weight="600" fill="#f4e3b8">${t}</text>`); };
+    const find = ch => { for (let r = 5; r >= 0; r--) for (let c = 7; c >= 0; c--) if (terrain(r, c) === ch && !at(G, r, c)) return [c, r]; };
+    name(3, 1.15, "Your camp"); name(RIVER[6], 6, "River"); const m = find("S"), f = [0, 0]; if (m) name(m[0], m[1], "Marsh"); if (terrain(0, 0) === "F") name(...f, "Woods"); name(0, 4, "Trade road");
+  }
+  // links from the selected building
+  const b = at(G, sel.r, sel.c), W = waterMap(G), line = (a, z, col) => `<path d="M${a.c * 100 + 50} ${a.r * 100 + 60}L${z.c * 100 + 50} ${z.r * 100 + 60}" stroke="#1118" stroke-width="10" stroke-linecap="round"/><path d="M${a.c * 100 + 50} ${a.r * 100 + 60}L${z.c * 100 + 50} ${z.r * 100 + 60}" stroke="${col}" stroke-width="5" stroke-dasharray="4 11" stroke-linecap="round"/>`;
+  const links = (S, f, w) => { for (const h of homesOf(S)) {
+    const well = w.src[h.id] || { r: h.r, c: RIVER[h.r] }, mid = middenFor(S, h);
+    if (h === f || well === f) o.push(line(h, well, "#bfe6f5"));
+    if (mid && (h === f || mid === f)) o.push(line(h, mid, "#f0cf9a"));
+  } };
+  if (b && layer !== "sick") links(G, b, W);
+  if (layer === "build" && SITES) {
+    const k = lensNow(), best = k ? bestSites(k) : [], here = SITES.find(p => p.r === sel.r && p.c === sel.c);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!SITES.some(p => p.r === r && p.c === c) && !at(G, r, c)) o.push(`<rect x="${c * 100}" y="${r * 100}" width="100" height="100" fill="#10120f66"/>`);
+    if (moving) { const m = G.bld.find(x => x.id === moving); o.push(`<rect x="${m.c * 100 + 6}" y="${m.r * 100 + 6}" width="88" height="88" rx="12" fill="#d8b06a44" stroke="#d8b06a" stroke-width="4" stroke-dasharray="10 8"/>`); }
+    if (here) { const S = withSite(sel.r, sel.c), f = at(S, sel.r, sel.c); links(S, f, waterMap(S)); o.push(`<g opacity=".8" transform="translate(${sel.c * 100} ${sel.r * 100})">${sprite(f, w)}</g>`); }
+    for (const p of SITES) {
+      if (p === here || !k) continue;
+      const v = valueAt(p, k), t = tagText(k, v), wd = Math.min(96, 24 + t.length * 17), x = p.c * 100 + 50, y = p.r * 100 + 50, top = best.includes(p), good = k === "price" ? Math.sign(p.price.base + v) : v * dirOf(k);
+      o.push(`<rect x="${x - wd / 2}" y="${y - 22}" width="${wd}" height="44" rx="12" fill="${top ? "#f4e3b8" : "#10120f"}" fill-opacity="${top ? 1 : .82}"/><text x="${x}" y="${y + 10}" text-anchor="middle" font-size="29" font-weight="700" fill="${top ? "#17150f" : good > 0 ? "#9be097" : good < 0 ? "#f0a875" : "#ece9df"}">${t}</text>`);
+    }
+  }
+  if (layer === "seep") {
+    o.push(`<rect width="800" height="700" fill="#10120f88"/>`);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (G.soil[r][c] > 1) {
+      const q = Math.sqrt(G.soil[r][c]), dir = Math.sign(RIVER[r] - c);
+      o.push(`<ellipse cx="${c * 100 + 50 + dir * q * 5}" cy="${r * 100 + 58}" rx="${22 + q * 11}" ry="${16 + q * 7}" fill="#d9a441" fill-opacity=".38"/><ellipse cx="${c * 100 + 50}" cy="${r * 100 + 58}" rx="${10 + q * 4}" ry="${8 + q * 3}" fill="#d9a441" fill-opacity=".6"/>`);
+    }
+    const tag = (x, y, v) => `<rect x="${x - 31}" y="${y - 21}" width="62" height="42" rx="21" fill="#10120f" stroke="${v > 25 ? "#f0a875" : "#9be097"}" stroke-width="4"/><text x="${x}" y="${y + 9}" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">${round(v)}</text>`;
+    G.bld.filter(q => q.type === "well").forEach(q => o.push(tag(q.c * 100 + 50, q.r * 100 + 50, foulness(wellWater(G, q)))));
+    for (const r of [0, 3, 6]) o.push(tag(RIVER[r] * 100 + 50, r * 100 + 50, foulness(riverWater(G, r))));
+  }
+  if (layer === "sick") {
+    o.push(`<rect width="800" height="700" fill="#10120f99"/>`);
+    for (const h of G.bld.filter(isHome)) {
+      const n = h.sick.reduce((a, q) => a + q[syn], 0), x = h.c * 100 + 50, y = h.r * 100 + 50, rad = 20 + Math.sqrt(n) * 5;
+      o.push(`<circle cx="${x}" cy="${y}" r="${rad}" fill="${COLOR[syn]}" fill-opacity="${n ? .9 : .25}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y + 10}" text-anchor="middle" font-size="28" font-weight="700" fill="#fff" stroke="#0008" stroke-width="4" paint-order="stroke">${n}</text>`);
+    }
+    G.bld.filter(q => q.type === "well").forEach(q => o.push(`<g transform="translate(${q.c * 100} ${q.r * 100})">${sprite(q, w)}</g>`));
+  }
+  if (layer === "mind") {
+    o.push(`<rect width="800" height="700" fill="#10120f99"/>`);
+    for (const h of homesOf(G)) {
+      const A = livingIn(G, h).filter(adult), v = A.length ? A.reduce((a, p) => a + p.b[mind], 0) / A.length : 0, x = h.c * 100 + 50, y = h.r * 100 + 50;
+      o.push(`<circle cx="${x}" cy="${y}" r="42" fill="#10120f" stroke="#ece9df" stroke-width="3"/><clipPath id="m${h.id}"><circle cx="${x}" cy="${y}" r="40"/></clipPath><rect clip-path="url(#m${h.id})" x="${x - 42}" y="${y + 42 - 84 * v}" width="84" height="84" fill="${mind in FOLK ? "#a8587e" : "#3f8f5f"}"/><text x="${x}" y="${y + 10}" text-anchor="middle" font-size="28" font-weight="700" fill="#fff" stroke="#0009" stroke-width="4" paint-order="stroke">${round(v * 100)}</text>`);
+    }
+  }
+  o.push(`<rect x="${sel.c * 100 + 4}" y="${sel.r * 100 + 4}" width="92" height="92" rx="12" fill="none" stroke="#1118" stroke-width="9"/><rect x="${sel.c * 100 + 4}" y="${sel.r * 100 + 4}" width="92" height="92" rx="12" fill="none" stroke="#fff" stroke-width="4"/>`);
+  $("map").innerHTML = o.join("");
+}
+
+/* ---------- selected plot ---------- */
+const LANDTEXT = {
+  F: ["Woodland", "Felling it to build leaves less timber for the woodcutters."],
+  H: ["High ground", "Dry and stony. The land falls from here to the river."],
+  M: ["Meadow", "Four farmers can work it. Building here takes it out of the harvest."],
+  R: ["River", "Runs north to south. Homes without a well drink from it."],
+  S: ["Marsh", "Foragers and hunters work here. Too wet to build on."],
+  C: ["Caravan ground", "Traders camp here when the road is open, mostly in summer and autumn."]
+};
+const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+function describe(b) {
+  const W = waterMap(G); let h = "";
+  h = `<h2>${nameOf(b.type)}</h2>`;
+  if (b.type === "hub") h += `<p>The center of your settlement. The tents and houses around it are where your people live: tap one to meet them. Talk travels fastest near here.</p>`;
+  else if (isHome(b)) {
+    if (b.burnt) h += `<p>Burnt out. It is mended next season.</p>`;
+    else {
+      const m = middenFor(G, b), P = livingIn(G, b), s = b.sick.reduce((a, q) => ({ gi: a.gi + q.gi, resp: a.resp + q.resp, feb: a.feb + q.feb }), { gi: 0, resp: 0, feb: 0 });
+      h += `<p>${P.length} live here, with beds for ${capOf(b)}. They drink from ${W.src[b.id] ? "a well" : "the river"} and leave waste ${m ? "at a midden" : "at the door"}.</p>`;
+      if (b.sick.length) h += `<p class="soft">Sick here in the last ${plural(b.sick.length, "season")}: ${s.gi} stomach, ${s.resp} cough, ${s.feb} chills.</p>`;
+      const list = `<ul class="folk">${P.sort((a, z) => z.age - a.age).map(person).join("")}</ul>`; h += P.length > 7 ? `<details><summary>The ${P.length} who live here</summary>${list}</details>` : list;
+    }
+  } else if (b.type === "well") {
+    h += `<p>${W.load[b.id] ? "Serves " + W.load[b.id] + " of " + T.wellServes + " people." : "No homes in reach use it."}</p>`;
+    if (G.found.water === 2) { const q = wellWater(G, b); h += `<p class="soft">Fouled ${round(q.beast)} by beasts and floodwater, ${round(q.human)} by people's waste. ${q.germ > 0.25 ? "Someone upslope is shedding well fever." : "No sign of well fever in it."}</p>`; }
+  } else if (b.type === "midden") {
+    h += `<p>${plural(homesOf(G).filter(x => middenFor(G, x) === b).length, "home")} heap waste here.</p>`;
+  } else h += `<p>${BUILD[b.type].desc}</p>`;
+  return h + standing(b);
+}
+function drawPlot() {
+  if (layer === "build") return drawBuild();
+  const { r, c } = sel, t = terrain(r, c), b = at(G, r, c); let h = "";
+  if (b) h = describe(b);
+  else {
+    h = `<h2>${LANDTEXT[t][0]}</h2><p>${LANDTEXT[t][1]}</p>`;
+    if (t === "R" && G.found.water === 2) { const q = riverWater(G, r); h += `<p class="soft">Fouled ${round(q.beast)} by beasts and floodwater, ${round(q.human)} by people's waste. ${q.germ > 0.25 ? "It carries well fever from upstream." : "No sign of well fever in it."}</p>`; }
+    if (G.soil[r][c] > 4) h += `<p class="soft">Old waste still lies in this ground.</p>`;
+    if (!"RSC".includes(t)) h += `<button data-layer="build">Build here</button>`;
+  }
+  $("plot").innerHTML = h;
+}
+
+const JOBS = { farm: "farms and forages", wood: "cuts wood", san: "hauls waste" };
+function person(p) {
+  const f = Object.keys(FOLK).reduce((a, k) => p.b[k] > p.b[a] ? k : a), k = Object.keys(PATHS).reduce((a, q) => p.b[q] > p.b[a] ? q : a), ill = [...new Set(p.inf.map(i => i.d === "wasting" ? "has a long cough" : "is sick"))];
+  const views = adult(p) ? [p.b[f] > 0.35 ? (p.b[f] > 0.6 ? "Sure of " : "Leans to ") + folkName(G, f).toLowerCase() + " (" + round(p.b[f] * 100) + ")" : "Holds no strong theory", p.b[k] > 0.3 ? (p.b[k] > 0.5 ? "convinced about " : "wonders about ") + PATHS[k].name.toLowerCase() : ""].filter(Boolean).join(", ") : "";
+  return `<li><span><strong>${p.n}</strong>, ${p.age < 1 ? "infant" : Math.floor(p.age)}${p.id === G.elder ? ", elder" : ""}<small>${[p.job ? JOBS[p.job] : canWork(p) ? "odd jobs" : "", ...ill].filter(Boolean).join(", ").replace(/^./, m => m.toUpperCase())}</small><small>${views}</small></span>${adult(p) && !G.over ? p.id === G.elder ? `<button data-elder="0">Step down</button>` : `<button data-elder="${p.id}">Make elder</button>` : ""}</li>`;
+}
+/* What an existing building is worth, and what can be done with it */
+function standing(b) {
+  if (G.over || b.type === "hub") return "";
+  const gone = !canRaze(G, b) ? null : compare(G, outlook(tryOut(s => strike(s, s.bld.find(x => x.id === b.id)))), NOW), mc = moveCost(G, b);
+  return (gone ? `<p class="soft" style="margin:8px 0 0">What it does now</p>${pm(gone, { sick: true })}` : "") + `<div class="acts"><button data-move="${b.id}">Move (${mc ? mc + " timber" : "free"})</button>` +
+    (gone ? `<button data-raze="${b.id}">${b.built === turn(G) ? "Undo" : "Pull down"} (+${refund(G, b)} timber)</button>` : "") + `</div>`;
+}
+function drawBuild() {
+  const t = toolType(), k = SITES && lensNow(), b = at(G, sel.r, sel.c), here = SITES && SITES.find(p => p.r === sel.r && p.c === sel.c);
+  const says = k ? `<p class="soft" style="margin:0 0 4px">Numbers on the map: ${lensName(k).toLowerCase()}. Pick a building, tap a plot, then build.</p>` : "";
+  let h = says + (moving ? `<p style="margin-top:4px">Moving the ${nameOf(t).toLowerCase()}. Tap where it should go. <button data-tool="${BUILD[tool].stage <= G.stage ? tool : "tent"}">Cancel move</button></p>`
+    : `<div id="tools">${Object.entries(BUILD).filter(([, d]) => d.stage <= G.stage + 1).map(([q, d]) => { const open = d.stage <= G.stage; return `<button data-tool="${q}" aria-pressed="${tool === q}" ${open ? "" : "disabled"}><svg viewBox="0 0 100 100" aria-hidden="true">${sprite({ type: q, r: 0, c: 0 }, false).replace(/class="puff"/g, "")}</svg>${{ smokehouse: "Cellar", shrine: "Shrine", well: "Well" }[q] || d.name}<small${open && G.fuel < d.cost ? ' class="bad"' : ""}>${open ? d.cost : STAGES[d.stage].name}</small></button>`; }).join("")}</div>`);
+  if (b && !here) {
+    h += moving ? `<h2>${nameOf(b.type)}</h2><p>Already built on. Pick an open plot.</p>` : describe(b);
+  } else if (!here) h += `<h2>${LANDTEXT[terrain(sel.r, sel.c)][0]}</h2><p>${siteError(G, sel.r, sel.c, t)}</p>`;
+  else {
+    const cost = moving ? moveCost(G, G.bld.find(x => x.id === moving)) : here.price.cost, short = Math.ceil(cost - G.fuel);
+    h += `<div class="site"><h2>${nameOf(t)}, ${{ F: "woodland", H: "high ground", M: "meadow" }[terrain(sel.r, sel.c)]}</h2><button class="go" data-site="1" ${short > 0 ? "disabled" : ""}>${short > 0 ? "Needs " + short + " more" : moving ? "Move here" : "Build here"}</button></div>` +
+      pm(here.list, { now: -cost, trust: here.price?.trust, sick: true, note: here.price && here.price.cost !== here.price.base ? ` (usually ${here.price.base})` : "" }) +
+      (here.price?.why.length ? `<p>${here.price.why.map(x => `<span class="${x.v > 0 ? "bad" : "good"}">${x.v > 0 ? "+" : "−"}${round(Math.abs(x.v) * 100)}% cost</span> ${x.text}, say ${x.idea === "custom" ? "the old hands" : "those " + (x.idea in FOLK ? FOLK[x.idea].who : "who know the water")}`).join("<br>")}</p>` : "") + (b ? `<p class="soft">Replaces the tent here. Its people move in.</p>` : "") + (moving ? "" : `<p class="soft">${BUILD[t].desc}</p>`);
+  }
+  if (SITES && SITES.length && k) h += `<div class="lens"><label for="lens">Show on map</label><select id="lens">${lensOptions().map(q => `<option value="${q}" ${q === k ? "selected" : ""}>${lensName(q)}</option>`).join("")}</select><small>${bestSites(k).length ? "Pale tags are the best plots for this figure alone." : "The same on every plot."}</small></div>`;
+  $("plot").innerHTML = h;
+}
+function drawPlan() {
+  const b = JSON.parse(base), list = compare(G, outlook(b), NOW), spent = Math.round(G.fuel - b.fuel);
+  const same = [b, G].map(q => JSON.stringify([q.bld.map(x => [x.id, x.r, x.c]).sort((a, z) => a[0] - z[0]), q.labor, [...q.ords].sort(), q.elder])).every((x, i, a) => x === a[0]);
+  $("planned").innerHTML = (same ? `<p class="soft">Nothing changed yet this season. Plus and minus figures compare the year ahead with and without a choice. They leave out disasters, births, deaths and newcomers.</p>` : `<p class="soft">All changes since the season opened, taken together.</p>${pm(list, { now: spent, trust: round(G.trust - b.trust), sick: true })}<button data-revert="1">Undo all</button>`) +
+    `<div class="row" style="margin-top:8px"><span>The year ahead</span><strong>${signed(NOW.food)} food, ${signed(NOW.fuel)} timber</strong></div>`;
+}
+
+/* ---------- progression ---------- */
+function drawStage() {
+  const g = goalsOf(G), st = STAGES[G.stage], next = STAGES[G.stage + 1];
+  const opens = n => [...Object.values(BUILD).filter(b => b.stage === n).map(b => b.name), ...Object.values(ORDS).filter(o => o.stage === n && !o.req).map(o => o.name.toLowerCase())].join(", ");
+  $("stage").innerHTML = (G.fanfare ? `<div class="cheer" role="status"><h2>You are now a ${st.name.toLowerCase()}</h2><p>${st.text}</p>${opens(G.stage) ? `<p>New: ${opens(G.stage)}.</p>` : ""}</div>` : "") +
+    `<ol class="steps">${STAGES.map((x, i) => `<li class="${i < G.stage ? "done" : i === G.stage ? "now" : ""}">${x.name.replace("Walled shire", "Shire")}</li>`).join("")}</ol>` +
+    (next ? `<h2>To become a ${next.name.toLowerCase()}</h2>` + g.map(x => `<div class="goal ${x.met ? "met" : ""}"><span>${x.name}${x.met ? " ✓" : ""}</span><strong>${Math.min(x.have, 999)} of ${x.need}</strong><div class="bar"><span style="width:${clamp(x.have / x.need * 100, 0, 100)}%;${x.met ? "background:var(--good)" : ""}"></span></div></div>`).join("") + (opens(G.stage + 1) ? `<small>Opens ${opens(G.stage + 1)}.</small>` : "")
+      : `<h2>The shire stands</h2><p>${G.ppl.length} people, ${G.totDeaths} buried since the first tents, ${Object.values(G.found).filter(v => v > 1).length} of 4 causes Known. Keep playing as long as you like.</p>`);
+}
+
+/* ---------- panels ---------- */
+function drawTop() {
+  const e = economy(G);
+  $("date").textContent = `${BIOME[G.biome].name.replace("Temperate woodland", "Woodland")} ${STAGES[G.stage].name.toLowerCase()}. ${SEASONS[G.si]}, year ${G.year}`;
+  const cell = (k, v, d, bad) => `<div><dt>${k}</dt><dd>${v} <span class="${bad ? "bad" : "soft"}">${d}</span></dd></div>`;
+  $("stores").innerHTML = cell("People", G.ppl.length, "room " + capacity(G), G.ppl.length > capacity(G)) + cell("Food", round(G.food), signed(e.food), G.food + e.food < G.ppl.length * .3) + cell("Timber", round(G.fuel), signed(e.fuel), G.fuel + e.fuel < 0) + cell("Trust", round(G.trust), "of 100", G.trust < 35);
+}
+function drawWork() {
+  const e = economy(G), idle = workers(G) - assigned(G), some = clamp(idle, 1, G.ppl.length < 60 ? 1 : 5);
+  const row = (k, name, note) => {
+    const five = compare(G, NOW, outlook(tryOut(s => { s.labor[k] += some; crews(s); }))), n = G.labor[k], crew = G.ppl.filter(p => p.job === k), pace = crew.length ? round(crew.reduce((a, p) => a + eff(G, { ...p, inf: [] }, k), 0) / crew.length * 100) : 0;
+    const btn = d => `<button data-lab="${k}" data-d="${d}" aria-label="${name} ${signed(d)}" ${(d > 0 ? idle > 0 : n > 0) ? "" : "disabled"}>${signed(d)}</button>`;
+    return `<div class="crew"><div><span>${name}</span><strong>${n}</strong></div><small>${note}${n ? `. Beliefs put this crew at ${pace}% of a full day` : ""}</small><div class="btns">${[-5, -1, 1, 5].map(btn).join("")}</div>${idle > 0 ? `<small>${some === 1 ? "One more hand" : some + " more hands"} from odd jobs</small>${pm(five, { sick: k === "san" })}` : ""}</div>`;
+  };
+  $("labor").innerHTML = row("farm", "Farming and foraging", `${round(e.grown)} food this season. Open meadow for ${e.room}`) + row("wood", "Woodcutting", `${round(e.cut)} timber this season`) + row("san", "Waste hauling", `Keeps ${round(sanPower(G) * 100)}% of waste out of the ground`) +
+    `<div class="row"><span>Odd jobs<br><small>Unassigned hands do a third of a hauler's work</small></span><strong>${idle}</strong></div>`;
+  const wq = waterAvg(G), line = (k, v) => `<div class="row"><span>${k}</span><strong>${v}</strong></div>`;
+  $("state").innerHTML = (e.traded > 0.5 ? line("Brought by traders", "+" + round(e.traded) + " food") : "") + line("Eaten this season", round(e.eaten)) + line("Spoiled this season", round(e.spoiled)) + line("Stores keeping well", round(G.pres) + "%") + line("Indoor crowding", round(crowding(G)) + "%") +
+    line("Drinking water", G.found.water === 2 ? round(100 - wq) + "% clean" : G.mud > 10 ? "Runs brown" : wq < 45 ? "Looks clear" : "Slightly cloudy") + line("Caravans", has(G, "close_trade") ? "Barred" : tradeLevel(G) < 0.4 ? "Hardly any" : tradeLevel(G) < 1.2 ? "A few" : "Many");
+}
+const SPAN = 24;
+function drawCharts() {
+  const H = G.hist.slice(-SPAN), max = Math.max(5, ...G.hist.slice(-SPAN).flatMap(x => [x.gi, x.resp, x.feb])), now = turn(G), t0 = Math.max(0, now - SPAN);
+  $("charts").innerHTML = Object.keys(SYN).map(k => `<figure class="chart"><figcaption><span><i style="background:${COLOR[k]}"></i>${SYN[k]}</span><strong>${H.length ? H.at(-1)[k] : "–"}</strong></figcaption><svg data-k="${k}" role="img" aria-label="${SYN[k]}, cases seen each season"></svg></figure>`).join("");
+  document.querySelectorAll(".chart svg").forEach(v => {
+    const w = v.clientWidth || 320, h = 64, X = t => 6 + (t - t0 + .5) * (w - 12) / SPAN, Y = n => h - 9 - n / max * (h - 17), k = v.dataset.k; v.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    let o = ""; for (let t = t0; t < t0 + SPAN; t++) if (t % 4 === 3) o += `<rect x="${X(t - .5)}" width="${(w - 12) / SPAN}" height="${h - 8}" fill="#ffffff0d"/>`;
+    o += `<path d="M6 ${h - 8.5}H${w - 6}" stroke="#4a5345"/>`;
+    for (const m of G.marks) if (m.t >= t0) o += `<path d="M${X(m.t - .5)} 2V${h - 8}" stroke="${m.on ? "#ece9df" : "#8b9382"}" stroke-dasharray="${m.on ? "" : "3 3"}" stroke-width="1.5"/>`;
+    o += `<g id="cross-${k}"></g>`;
+    if (H.length > 1) o += `<path d="M${H.map(q => X(q.t) + " " + Y(q[k])).join("L")}" fill="none" stroke="${COLOR[k]}" stroke-width="2" stroke-linejoin="round"/>`;
+    if (H.length) o += `<circle cx="${X(H.at(-1).t)}" cy="${Y(H.at(-1)[k])}" r="4" fill="${COLOR[k]}" stroke="#1e221d" stroke-width="2"/>`;
+    v.innerHTML = o;
+    v.onpointermove = v.onpointerdown = ev => { const box = v.getBoundingClientRect(), t = Math.floor((ev.clientX - box.left - 6) / (w - 12) * SPAN) + t0, q = H.find(x => x.t === t); if (!q) return;
+      for (const j in SYN) $("cross-" + j).innerHTML = `<path d="M${X(t)} 2V${h - 8}" stroke="#d8b06a"/>`;
+      const ms = G.marks.filter(m => m.t === t).map(m => ORDS[m.id].name + (m.on ? " began" : " ended"));
+      $("readout").textContent = `Year ${q.y} ${SEASONS[q.si].toLowerCase()}: ${q.gi} stomach, ${q.resp} cough, ${q.feb} chills, ${q.deaths} buried.` + (ms.length ? " " + ms.join(". ") + "." : ""); };
+  });
+  const l = H.at(-1);
+  $("readout").textContent = l ? `Last season ${l.deaths} buried, ${G.totDeaths} since the founding. Winters are shaded. A solid line marks a rule begun, a dashed line one ended.` : "Nothing recorded yet. Some sickness is only reported a season late.";
+  $("table").innerHTML = `<table><thead><tr><th>Season</th><th>Stomach</th><th>Cough</th><th>Chills</th><th>Buried</th></tr></thead><tbody>${[...H].reverse().map(q => `<tr><td>Y${q.y} ${SEASONS[q.si]}</td><td>${q.gi}</td><td>${q.resp}</td><td>${q.feb}</td><td>${q.deaths}</td></tr>`).join("")}</tbody></table>`;
+}
+const ideaName = k => k in FOLK ? folkName(G, k).toLowerCase() : "knowledge of " + PATHS[k].name.toLowerCase();
+const leanNote = o => o.req || o.backs in FOLK || o.resists in FOLK ? " " + [o.backs in FOLK || (o.req && o.backs) ? "Helped by " + ideaName(o.backs) : "", o.resists ? "hindered by " + ideaName(o.resists) : ""].filter(Boolean).join(", ").replace(/^./, m => m.toUpperCase()) + "." : "";
+/* The rule in force against the rule off, all else as it stands */
+function ruleEffect(k) {
+  const off = tryOut(s => { s.ords = s.ords.filter(o => o !== k); }), on = tryOut(s => { s.ords = [...s.ords.filter(o => o !== k && o !== EXCLUSIVE[k]), k]; });
+  return compare(G, outlook(off), outlook(on));
+}
+function drawRules() {
+  $("ords").innerHTML = Object.keys(CATS).map(cat => {
+    const list = Object.entries(ORDS).filter(([, o]) => o.cat === cat), open = list.filter(([k]) => ordOpen(G, k));
+    return `<p class="cat">${CATS[cat]}</p>` + (open.length ? open.map(([k, o]) => { const on = has(G, k), tr = G.trials[k]; return `<button class="ord" data-ord="${k}" aria-pressed="${on}" ${G.over ? "disabled" : ""}><b><span>${o.name}</span><em>${on ? `${round(following(G, k) * 100)}% follow it` : tr ? `${on ? "In force" : "Lifted"}` : `Off, ${round(following(G, k) * 100)}% would`}</em></b><small>${o.desc}${leanNote(o)}${tr ? ` Trial season ${tr.after.length + 1} of 4.` : ""}</small>${pm(ruleEffect(k), { sick: true })}</button>`; }).join("") : `<p class="soft">${cat === "empirical" ? "None yet. These open when a cause is Known." : "None yet. These open as the settlement grows."}</p>`);
+  }).join("");
+}
+function drawKnow() {
+  const cs = Object.entries(G.customs).filter(([, v]) => v > 0.1);
+  $("customs").innerHTML = cs.length ? `<p class="cat">Founding customs</p><ul class="folk">${cs.map(([k, v]) => `<li><span><strong>${CUSTOM[k].name}</strong><small>${CUSTOM[k].town}</small></span><span class="soft">${round(custom(G, k) * 100)}</span></li>`).join("")}</ul>` : "";
+  $("found").innerHTML = Object.entries(PATHS).map(([k, p]) => { const v = round(share(G, k) * 100), known = G.found[k] === 2; return `<div class="belief"><div style="display:flex;justify-content:space-between;gap:10px"><span>${p.name}</span><strong class="${["soft", "", "good"][G.found[k]]}">${["Unknown", "Rumored", "Known"][G.found[k]]}</strong></div>` +
+    (G.found[k] ? `<div class="bar plain"><span style="width:${v}%;background:var(--good)"></span></div><small>${v}% of adults are convinced.${known ? "" : " It becomes Known at 40%."}</small>` : "") +
+    (known ? `<ul class="folk">${Object.entries(DIS).filter(([i, d]) => d.path === k && (i !== "ague" || land(G).ague)).map(([i, d]) => `<li><span>${G.met[i] ? `<strong>${d.name}</strong> (resembles ${d.like})<small>${d.from}</small>` : `<span class="soft">Another sickness is suspected but has not been seen here.</span>`}</span></li>`).join("")}</ul>` : "") + `</div>`; }).join("");
+  $("beliefs").innerHTML = Object.entries(FOLK).map(([k, f]) => { const v = round(lean(G, k) * 100), n = round(share(G, k) * 100); return `<div class="belief"><div style="display:flex;justify-content:space-between"><span>${folkName(G, k)}</span><strong class="${v > 50 ? "myth" : ""}">${v} of 100</strong></div><div class="bar plain"><span style="width:${v}%;background:var(--myth)"></span></div><small>${n}% are firm believers. ${f.desc}</small></div>`; }).join("");
+}
+function drawLog() {
+  $("log").innerHTML = G.log.map(e => `<p class="${e.type}"><b>Y${e.y} ${SEASONS[e.si]}</b>${e.text}</p>`).join("");
+  $("news").textContent = G.over ? `The settlement fell in year ${G.year}. Start a new one below.` : G.log[0].text; $("news").className = G.log[0].type;
+  $("next").disabled = G.over;
+}
+function drawLayers() {
+  const known = G.found.water === 2; if (layer === "seep" && !known) layer = "land";
+  $("layers").innerHTML = [["land", "Look"], ["build", "Build"], ["sick", "Sick"], ["mind", "Minds"], ["seep", known ? "Seep" : "Seep?"]].map(([k, n]) => `<button data-layer="${k}" aria-pressed="${layer === k}" ${k === "seep" && !known ? "disabled" : ""}>${n}</button>`).join("");
+  $("syns").hidden = layer !== "sick" && layer !== "mind"; $("syns").innerHTML = layer === "mind" ? `<label for="mind">Show</label><select id="mind">${IDEAS.map(k => `<option value="${k}" ${k === mind ? "selected" : ""}>${k in FOLK ? folkName(G, k) : "Knows: " + PATHS[k].name.toLowerCase()}</option>`).join("")}</select><small style="flex-basis:100%">How strongly the adults in each home hold it, from 0 to 100.</small>` : Object.keys(SYN).map(k => `<button data-syn="${k}" aria-pressed="${syn === k}">${SYN[k]}</button>`).join("") + `<small style="flex-basis:100%">Cases seen at each home over the last four seasons.</small>`;
+}
+/* ============================================================
+   THE ROAD — drawing and input
+   ============================================================ */
+let hex = null, lens2 = "food", sure = "";
+const HW = 86.6, hx = (r, c) => c * HW + (r % 2 ? HW / 2 : 0) + HW / 2 + 5, hy = r => r * 75 + 54;
+const HEXPTS = [0, 1, 2, 3, 4, 5].map(i => [Math.sin(i * Math.PI / 3) * 50, -Math.cos(i * Math.PI / 3) * 50].map(v => v.toFixed(1)).join()).join(" ");
+const HCOL = { wood: "#5f8a4a", grass: "#a9b456", marsh: "#5c7d6c", jungle: "#1f6b43", dry: "#d0a765", high: "#8d8a80", cold: "#3f6660" };
+const tree = (x, y, a, b, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="3" cy="1" rx="13" ry="4" fill="#0003"/><path d="M0-34q17 22 13 34h-26q-4-12 13-34z" fill="${a}"/><path d="M0-34q-17 22-13 34h8q-2-14 5-34z" fill="${b}"/></g>`;
+const HART = {
+  wood: () => tree(-20, -4, "#3c6636", "#578443") + tree(6, -12, "#3c6636", "#578443") + tree(26, 4, "#3c6636", "#578443"),
+  grass: () => `<path d="M-32-8q6-10 4-18M-26-8q0-10 6-14M8-18q4-8 2-16M14-18q0-8 6-12M24 2q4-8 2-14" stroke="#7d8a35" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M-8 0q10-12 20-4l5-4-1 7q0 7-4 7v7h-3v-6h-10v6h-3v-8z" fill="#6b4a2c"/>`,
+  marsh: () => `<ellipse cx="-12" cy="-4" rx="22" ry="7" fill="#3f6673"/><ellipse cx="18" cy="-20" rx="15" ry="5" fill="#3f6673"/><path d="M-28-6v-22M-20-4v-26M24-20v-18M30-2v-20" stroke="#c4ba6d" stroke-width="3"/><path d="M-28-26v-8M-20-28v-8M24-36v-7" stroke="#5c4027" stroke-width="6" stroke-linecap="round"/>`,
+  jungle: () => [[-22, 0], [22, 4], [0, -10]].map(([x, y]) => `<path d="M${x} ${y}q-4-14 2-26" stroke="#6b4a2c" stroke-width="5" fill="none"/><path d="M${x + 2} ${y - 26}q-16-8-22 4q12-6 22-4q-12-14-2-18q4 8 2 18q8-16 18-10q-10 2-18 10q18-4 20 8q-10-8-20-8z" fill="#4fae5f"/>`).join(""),
+  dry: () => `<path d="M-38 0q20-16 40 0M-6-16q18-14 38 0" stroke="#a97f43" stroke-width="4" fill="none"/><path d="M-14-6v-26M-14-16h-9v-9M-14-13h9v-10" stroke="#5f7a3f" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+  high: () => `<path d="M-38 4l22-38 22 38z" fill="#6d6a62"/><path d="M-16-34l22 38h-14z" fill="#54514b"/><path d="M-16-34l-8 14 8-3 7 5z" fill="#fff"/><path d="M-4 6l20-30 22 30z" fill="#7b786f"/><path d="M16-24l22 30h-14z" fill="#5d5a54"/>`,
+  cold: () => [[-22, 0, 1], [4, -8, 1.1], [26, 4, .9]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0-38l14 20h-6l10 18h-36l10-18h-6z" fill="#1f423a"/><path d="M0-38l14 20q-8-6-14-4q-6-2-14 4z" fill="#dfe9e6"/></g>`).join("")
+};
+const pips = n => "●".repeat(round(n)) + "○".repeat(3 - round(n));
+function drawHexes() {
+  const o = [], s = roadSeason(J), cell = (r, c, f) => `<g transform="translate(${hx(r, c).toFixed(1)} ${hy(r)})">${f}</g>`, all = []; for (let r = 0; r < HR; r++) for (let c = 0; c < HC; c++) all.push([r, c, hexAt(J, r, c)]);
+  for (const [r, c, h] of all) if (h.seen) o.push(cell(r, c, `<polygon points="${HEXPTS}" fill="${HCOL[h.b]}" stroke="#1a1e19" stroke-width="3"/>${s === 3 && HEX[h.b].burn > .8 ? `<polygon points="${HEXPTS}" fill="#eef3f2" opacity=".5"/>` : s === 2 && h.b === "wood" ? `<polygon points="${HEXPTS}" fill="#b8752f" opacity=".3"/>` : ""}`));
+  for (const run of J.rivers) { const p = run.map((c, r) => [hx(r, c), hy(r) + 6]); const top = hexAt(J, 0, run[0]).seen, end = hexAt(J, HR - 1, run[HR - 1]).seen; let d = top ? `M${p[0][0]} -10L${p[0]}` : `M${p[0]}`; for (let i = 1; i < p.length; i++) { const y = (p[i - 1][1] + p[i][1]) / 2; d += `C${p[i - 1][0]},${y} ${p[i][0]},${y} ${p[i]}`; } o.push(`<path d="${d}${end ? "V800" : ""}" fill="none" stroke="#2f5b70" stroke-width="17" stroke-linecap="round"/><path d="${d}${end ? "V800" : ""}" fill="none" stroke="#5c9db8" stroke-width="11" stroke-linecap="round"/>`); }
+  for (const [r, c, h] of all) o.push(cell(r, c, h.seen ? HART[h.b]() : `<polygon points="${HEXPTS}" fill="#252a23" stroke="#1a1e19" stroke-width="3"/><path d="M-22 6q8-12 16 0t16 0t14-2" fill="none" stroke="#333a30" stroke-width="4"/>`));
+  if (J.trail.length) o.push(`<path d="M${[...J.trail, [J.r, J.c]].map(([r, c]) => hx(r, c).toFixed(1) + " " + (hy(r) + 12)).join("L")}" fill="none" stroke="#f4e3b8" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>`);
+  for (const [r, c, h] of all) if (h.seen && !(r === J.r && c === J.c)) { const v = Math.max(0, h[lens2] - (lens2 === "wood" ? 0 : h.used)); o.push(cell(r, c, `<rect x="-25" y="16" width="50" height="20" rx="10" fill="#10120f" opacity=".85"/>${[0, 1, 2].map(i => `<circle cx="${(i - 1) * 14}" cy="26" r="5" fill="${i < round(v) ? "#f4d27a" : "#4a5144"}"/>`).join("")}`)); }
+  for (const [r, c] of around(J.r, J.c)) o.push(cell(r, c, `<polygon points="${HEXPTS}" fill="none" stroke="#f4e3b8" stroke-width="3" stroke-dasharray="7 7" opacity=".8"/>`));
+  o.push(cell(J.r, J.c, `<ellipse cx="0" cy="26" rx="38" ry="10" fill="#0004"/><path d="M-14-8l22 34h-44z" fill="#e8d3a0"/><path d="M-14-8l22 34h-18z" fill="#0002"/><path d="M-14 6l7 20h-14z" fill="#3a2a1c"/><path d="M18 0l16 26h-32z" fill="#c9a876"/><path d="M18 0l16 26h-13z" fill="#0002"/><path d="M4 26v-62" stroke="#5d4128" stroke-width="4"/><path d="M4-36h26l-7 8 7 8h-26z" fill="#b8563f"/>`));
+  o.push(cell(hex.r, hex.c, `<polygon points="${HEXPTS}" fill="none" stroke="#111a" stroke-width="10"/><polygon points="${HEXPTS}" fill="none" stroke="#fff" stroke-width="5"/>`));
+  $("hexmap").innerHTML = o.join("");
+}
+const target = () => adjacent(J, hex.r, hex.c) ? hex : null;
+const li = (c, v, t) => `<li class="${c}"><b>${v}</b><span>${t}</span></li>`;
+const pm1 = (v, t, good = Math.sign(v)) => li(good > 0 ? "g" : good < 0 ? "b" : "n", (v < 0 ? "−" : "+") + Math.abs(v).toFixed(Math.abs(v) < 10 ? 1 : 0), t);
+function drawHexInfo() {
+  const h = hexAt(J, hex.r, hex.c), at0 = hex.r === J.r && hex.c === J.c, to = target(); let t = `<h2>${h.seen ? HEX[h.b].name + (h.river ? ", by the river" : "") : "Unknown country"}</h2>`;
+  if (h.seen) {
+    const cut = k => Math.max(0, h[k] - (k === "wood" ? 0 : h.used));
+    t += `<p>${HEX[h.b].text}${at0 ? (J.stay ? ` You have camped here ${plural(J.stay, "week")}.` : " You have just stopped.") : ""}${h.filth > 1.5 ? " Old camp waste lies here." : ""}</p><div class="pips"><span>Forage <b>${pips(cut("food"))}</b></span><span>Game <b>${pips(cut("game"))}</b></span><span>Wood <b>${pips(cut("wood"))}</b></span></div>`;
+  } else t += `<p>Nobody has been this way.</p>`;
+  if ((at0 || to) && !J.over) {
+    const w = weekAhead(J, to), blind = !h.seen;
+    t += `<p class="soft" style="margin:0">${at0 ? "Another week here" : "A week walking there"}</p>` + (blind ? "" : `<ul class="pm">${pm1(w.food, "Food")}${pm1(w.wood, "Wood")}${li(w.raid > .07 ? "b" : "n", round(w.raid * 100) + "%", "Chance of wolves or raiders")}${li("q", "?", "Risk of sickness unproven")}</ul>`) + (at0 ? `<p class="soft">Each week in one place thins the food and fouls the ground.</p>` : HEX[h.b].hard ? `<p class="soft">Hard going. A third of the usual work gets done.</p>` : `<p class="soft">Half the usual work gets done on a walking week.</p>`);
+  }
+  if (h.seen && h.river && h.b !== "marsh") {
+    const s = siteOf(J, hex.r, hex.c), bar = siteBar(J, hex.r, hex.c), pct = (v, n) => li(v > 1 ? "g" : v < 1 ? "b" : "n", (v >= 1 ? "+" : "−") + round(Math.abs(v - 1) * 100) + "%", n), cs = Object.keys(founding(J));
+    t += `<div class="found"><h2>A village here</h2><p>${BIOME[h.b].name}. ${BIOME[h.b].note}</p><ul class="pm">${pct(s.farm, "Harvests, from the land around")}${pct(s.wood, "Timber")}${pct(s.forage, "Marsh and game")}</ul>${s.unseen ? `<p class="soft">${plural(s.unseen, "plot")} around it not yet seen.</p>` : ""}<p class="soft">${cs.length ? "Customs they would bring: " + cs.map(k => CUSTOM[k].name.toLowerCase()).join(", ") + "." : "No custom is strong enough to bring yet."}</p>` +
+      (bar ? `<p class="soft">${bar}</p>` : `<button class="go" data-settle="1">${sure === "settle" ? "Tap again to end the journey" : "Found the village"}</button>`) + `</div>`;
+  }
+  t += `<div class="lens" style="margin-top:12px"><label for="lens2">Dots on map</label><select id="lens2">${[["food", "Forage"], ["game", "Game"], ["wood", "Wood"]].map(([k, n]) => `<option value="${k}" ${k === lens2 ? "selected" : ""}>${n}</option>`).join("")}</select></div>`;
+  $("hexinfo").innerHTML = t;
+}
+function drawRoad() {
+  const s = roadSeason(J), w = weekAhead(J, target()), n = J.ppl.length, sick = J.ppl.filter(p => p.inf.length).length, idle = hands(J) - busy(J);
+  $("date").textContent = `Week ${J.week}, ${SEASONS[s].toLowerCase()}. On the road`;
+  const cell = (k, v, d, bad) => `<div><dt>${k}</dt><dd>${v} <span class="${bad ? "bad" : "soft"}">${d}</span></dd></div>`, unk = !hexAt(J, hex.r, hex.c).seen;
+  $("stores").innerHTML = cell("People", n, sick ? sick + " sick" : "all well", sick) + cell("Food", round(J.food), unk ? "?" : signed(w.food), J.food + w.food < n * .5) + cell("Wood", round(J.wood), unk ? "?" : signed(w.wood), J.wood + w.wood < 0) + cell("Heart", round(J.trust), "of 100", J.trust < 30);
+  const card = (attr, on, name, tag, desc) => `<button class="ord" ${attr} aria-pressed="${on}" ${J.over ? "disabled" : ""}><b><span>${name}</span><em>${tag}</em></b><small>${desc}</small></button>`;
+  $("practice").innerHTML = `<p class="cat">Water</p>` + card('data-water="river"', J.water === "river", "Drink straight from it", "costs nothing", "River, stream or pool, whatever is nearest.") + card('data-water="seep"', J.water === "seep", "Dig a seep well", "−1 hand", "A hole back from the bank that fills through sand.") + card('data-water="boil"', J.water === "boil", "Boil it", `−${(n * R.boilWood).toFixed(1)} wood a week`, "Kettles on every night.") +
+    `<p class="cat">Camp</p>` + card('data-flag="latrine"', J.latrine, "Dig a latrine", "−1 hand", "Otherwise people go where they like.") + card('data-flag="apart"', J.apart, "Keep the sick apart", "−0.5 heart a week", "A tent downwind, and food left at the flap.") + card('data-flag="half"', J.half, "Half rations", `+${(n * R.hunger * .4).toFixed(1)} food a week, −2.5 heart`, "Hungry people die more easily.") + `<p class="soft">Nobody can say yet which of these keeps people well.</p>`;
+  const ex = (k, f) => { const q = { ...J, jobs: { ...J.jobs, [k]: J.jobs[k] + 1 } }; return f(weekAhead(q, target())) - f(w); };
+  const row = (k, name, note) => `<div class="row"><span>${name}<br><small>${note}</small></span><span class="step"><button data-job="${k}" data-d="-1" aria-label="Fewer: ${name}" ${J.jobs[k] ? "" : "disabled"}>−</button><strong>${J.jobs[k]}</strong><button data-job="${k}" data-d="1" aria-label="More: ${name}" ${idle > 0 ? "" : "disabled"}>+</button></span></div>`;
+  $("handlist").innerHTML = row("forage", "Forage", `+${ex("forage", x => x.forage).toFixed(1)} food per hand. Steady`) + row("hunt", "Hunt", `+${ex("hunt", x => x.hunt).toFixed(1)} food per hand. Some come back hurt`) + row("wood", "Gather wood", `+${ex("wood", x => x.chop).toFixed(1)} wood per hand`) + row("guard", "Stand guard", `−${Math.abs(ex("guard", x => x.raid * 100)).toFixed(1)}% danger, and strength in a fight`) +
+    `<div class="row"><span>Idle<br><small>${plural(J.ppl.filter(canWork).length - J.ppl.filter(fit).length, "worker")} too sick to work${chores(J) ? `, ${chores(J)} digging` : ""}</small></span><strong>${idle}</strong></div>`;
+  const H = Object.entries(J.habit).filter(([, v]) => v > .04).sort((a, b) => b[1] - a[1]);
+  $("habitlist").innerHTML = H.length ? H.map(([k, v]) => `<div class="belief"><div style="display:flex;justify-content:space-between"><span>${v >= .4 ? `<strong>${CUSTOM[k].name}</strong>` : CUSTOM[k].like}</span><strong>${round(v * 100)}</strong></div><div class="bar plain" style="--at:40%"><span style="width:${v * 100}%;${v >= .4 ? "" : "background:#7d765f"}"></span></div>${v >= .4 ? `<small>In the village: ${CUSTOM[k].town}</small>` : ""}</div>`).join("") : `<p class="soft">Nothing is habit yet.</p>`;
+  $("blame").innerHTML = Object.entries(FOLK).map(([k, f]) => { const v = round(lean(J, k) * 100); return `<div class="belief"><div style="display:flex;justify-content:space-between"><span>${f.names[0]}</span><strong>${v} of 100</strong></div><div class="bar plain"><span style="width:${v}%;background:var(--myth)"></span></div></div>`; }).join("");
+  $("bandlist").innerHTML = `<ul class="folk">${[...J.ppl].sort((a, b) => b.inf.length - a.inf.length || a.fam - b.fam || b.age - a.age).map(p => `<li><span><strong>${p.n}</strong>, ${p.age < 1 ? "infant" : Math.floor(p.age)}</span><span class="${p.inf.length ? "bad" : "soft"}">${p.inf.length ? [...new Set(p.inf.map(i => ROAD[i.d].sign))].join(", ") : "well"}</span></li>`).join("")}</ul>` + (J.dead.length ? `<p class="cat">${J.dead.length} on the trail behind</p><ul class="folk">${J.dead.map(d => `<li><span>${d.n}, ${d.age}</span><span class="soft">${CAUSE[d.why] || ROAD[d.why].sign}, week ${d.w}</span></li>`).join("")}</ul>` : "");
+  $("roadlog").innerHTML = J.log.map(e => `<p style="padding:7px 0;margin:0;border-top:1px solid #2c332a" class="${e.type}"><b style="color:var(--gold);font-weight:600;margin-right:6px">Week ${e.w}</b>${e.text}</p>`).join("");
+  $("news").textContent = J.over ? "The band is gone. Start again below." : J.log[0].text; $("news").className = J.log[0].type;
+  $("next").disabled = J.over || !!J.event || !!J.result; $("next").textContent = target() ? "Walk there" : "Camp a week";
+  const e = J.event, res = J.result, was = $("event").hidden; $("event").hidden = !e && !res;
+  if (!e && res) {
+    const d = Object.entries(res.d).filter(([, v]) => v).map(([k, v]) => { const g = k === "Sick or hurt" ? -v : v; return `<li class="${g > 0 ? "g" : "b"}"><b>${v > 0 ? "+" : "−"}${Math.abs(v)}</b><span>${k}</span></li>`; }).join("");
+    $("event").innerHTML = `<div><h2 id="etitle">${res.title}</h2><p>${res.text}</p><ul class="pm">${d || `<li class="n"><b>0</b><span>Nothing lost or gained that you can see</span></li>`}</ul><button class="go" data-ok="1">Go on</button></div>`; $("event").querySelector("button").focus({ preventScroll: true });
+  }
+  if (e) { const E = EVENTS[e.id], a = { ...e, id: e.pid }; $("event").innerHTML = `<div><p class="soft" style="margin:0 0 4px">Week ${J.week - 1}: something happens. Pick one.</p><h2 id="etitle">${E.title(J, a)}</h2><p>${E.text(J, a)}</p>${choices(J).map((o, i) => `<button data-choose="${i}" ${o.off ? "disabled" : ""}>${o.t}<small>${o.n}</small></button>`).join("")}</div>`; if (was) $("event").querySelector("button:not(:disabled)").focus({ preventScroll: true }); }
+}
+function renderRoad() { if (!hex) hex = { r: J.r, c: J.c }; drawHexes(); drawHexInfo(); drawRoad(); drawCoach(); saveRoad(); }
+function startRoad(seed) { J = newRoad(seed); hex = null; sure = ""; render(); scrollTo(0, 0); }
+function enterVillage(g) { G = g; J = null; hex = null; sure = ""; saveRoad(); base = JSON.stringify(G); layer = "land"; tool = "tent"; moving = null; lens = {}; sel = { r: 3, c: 3 }; $("seed").value = G.seed; render(); scrollTo(0, 0); }
+$("hexmap").addEventListener("click", ev => {
+  const b = $("hexmap").getBoundingClientRect(), x = (ev.clientX - b.left) / b.width * 748, y = (ev.clientY - b.top) / b.height * 790; let best = 1e9;
+  for (let r = 0; r < HR; r++) for (let c = 0; c < HC; c++) { const d = Math.hypot(x - hx(r, c), y - hy(r)); if (d < best) { best = d; hex = { r, c }; } } sure = ""; renderRoad();
+});
+$("hexmap").addEventListener("keydown", ev => { const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[ev.key]; if (!d) return; ev.preventDefault(); hex = { r: clamp(hex.r + d[0], 0, HR - 1), c: clamp(hex.c + d[1], 0, HC - 1) }; sure = ""; renderRoad(); });
+document.addEventListener("change", ev => { if (ev.target.id === "lens2") { lens2 = ev.target.value; renderRoad(); $("lens2").focus({ preventScroll: true }); } });
+function roadClick(d) {
+  if (d.choose) choose(J, +d.choose);
+  else if (d.ok) J.result = null;
+  else if (d.water) { J.water = d.water; trimJobs(J); }
+  else if (d.flag) { J[d.flag] = !J[d.flag]; trimJobs(J); }
+  else if (d.job) setJob(J, d.job, +d.d);
+  else if (d.settle) { if (sure === "settle") return enterVillage(found(J)); sure = "settle"; }
+  else if (d.fresh) { if (sure !== d.fresh) { sure = d.fresh; document.querySelectorAll("[data-fresh]").forEach(b => { b.textContent = b.dataset.fresh === sure ? "Tap again to replace this game" : b.dataset.fresh === "road" ? "New journey" : "Skip to a woodland camp"; }); return; } return d.fresh === "road" ? startRoad(newSeed()) : enterVillage(newGame(newSeed())); }
+  else return;
+  render();
+}
+
+/* ---------- what to do next ---------- */
+function coach() {
+  if (J) {
+    const w = weekAhead(J, target()), at0 = hex.r === J.r && hex.c === J.c, sick = J.ppl.filter(p => p.inf.length).length, seen = J.hex.some(h => h.seen && h.river && h.b !== "marsh"), left = w.food < 0 ? Math.floor(J.food / -w.food) : 99;
+    if (J.over) return ["The band is gone", "Open Other starts below to try again."];
+    if (J.week === 1 && at0) return ["Find a river and settle by it", "The flag is your band. Tap a dashed plot beside it, then press Walk there."];
+    if (left < 3) return [left < 1 ? "Food runs out this week" : `About ${plural(left, "week")} of food left`, "Move hands to forage or hunt below, or camp where the map shows more dots."];
+    if (target()) return ["Walking takes a week", "People gather about half as much on the way. Press Walk there to go, or tap your flag to stay."];
+    if (!siteBar(J, J.r, J.c)) return ["You can settle here", "Look at the land around it. Settle if it is good, or walk on and risk another week."];
+    if (sick > 2) return [`${sick} people are sick`, "Under How the band camps, change how they drink, where waste goes, or who sleeps where."];
+    return seen ? ["You have seen a river", "Walk onto a plot it crosses. Any land but marsh can be settled."] : ["Keep looking for a river", "Tap a dashed plot, then press Walk there. High ground lets you see further."];
+  }
+  if (G.over) return ["The settlement has fallen", "Start a new journey at the bottom of the page."];
+  const e = economy(G), n = G.ppl.length, room = capacity(G) - n, g = goalsOf(G).filter(x => !x.met), next = STAGES[G.stage + 1]?.name.toLowerCase();
+  if (G.food + e.food < n * 0.3) return ["Food is running out", "In Labor, move hands to farming before pressing Next season."];
+  if (G.fuel + e.fuel < 0) return ["Timber is running out", "In Labor, move hands to woodcutting. Cold homes kill in winter."];
+  if (!g.length) return next ? ["All goals met", "Press Next season."] : ["Your shire stands", "Keep it healthy for as long as you like."];
+  const x = g.find(q => BUILD[q.k]) || g.find(q => q.k === "pop") || g[0], b = BUILD[x.k], goal = `To become a ${next}: `;
+  if (b) return G.fuel < b.cost ? [goal + `save timber for a ${b.name.toLowerCase()}`, `It costs about ${b.cost} and you have ${round(G.fuel)}. Put hands on woodcutting, then press Next season.`] : [goal + `build a ${b.name.toLowerCase()}`, `Tap Build under the map, choose ${{ smokehouse: "Cellar", well: "Well", shrine: "Shrine" }[x.k] || b.name}, tap an open plot, then Build here.`];
+  if (x.k === "pop") return room < 3 ? [goal + "make room for more people", `You need ${x.need} people and every bed is taken. Tap Build and add a ${G.stage ? "cottage" : "tent"}.`] : [goal + `grow to ${x.need} people`, "You have beds free. Families come when food and trust hold up. Press Next season."];
+  if (x.k === "rumored" || x.k === "known") return [goal + "learn what makes people ill", "Change one ordinance, keep it a full year, and see whether sickness falls."];
+  return [goal + (x.k === "year" ? "see out the year" : `raise ${x.name.toLowerCase()} to ${x.need}`), "Press Next season to let time pass."];
+}
+function drawCoach() {
+  const [a, b] = coach(); $("coach").innerHTML = `<p><strong>${a}.</strong> ${b}</p>`;
+  if (J) { $("habits").hidden = J.week < 3; return; }
+  // Panels arrive as they start to matter
+  const t = G.stage ? 9 : turn(G); $("sick").hidden = t < 1; $("rules").hidden = t < 2; $("know").hidden = t < 3; $("plan").hidden = t < 1;
+}
+let intro = true;
+function drawIntro() {
+  $("intro").hidden = !intro; if (!intro) return;
+  const going = J ? J.week > 1 && !J.over ? `Continue the journey|Week ${J.week}, ${J.ppl.length} people` : "" : `Continue your ${STAGES[G.stage].name.toLowerCase()}|Year ${G.year}, ${G.ppl.length} people`, [a, b] = going.split("|");
+  $("intro").innerHTML = `<div><h2 id="ititle">Hearth & Humour</h2><p>Keep a small group of people alive and find out what is making them sick. Nobody tells you the cause. You watch, change something, and see if it helps.</p>
+    <ol><li><strong>The journey.</strong> Lead your band across unknown land, a week at a time, until you find a river worth settling.</li><li><strong>The village.</strong> Build it up from a few tents, a season at a time. What people believed and did on the road comes with them.</li></ol>
+    ${a ? `<button class="go" data-intro="go">${a}<small>${b}</small></button><button data-intro="new">Start a new journey<small>Replaces your current game</small></button>` : `<button class="go" data-intro="go">Begin the journey<small>Four families, 34 food, no map</small></button>`}</div>`;
+  $("intro").querySelector("button").focus({ preventScroll: true });
+}
+
+function render() {
+  $("road").hidden = !J; $("town").hidden = !!J; if (!J) $("event").hidden = true;
+  if (J) { const f = document.activeElement, key = f && [...(f.attributes || [])].filter(a => a.name.startsWith("data-")).map(a => `[${a.name}="${a.value}"]`).join(""); renderRoad(); if (key && !document.contains(f) && !J.event) document.querySelector("#road button" + key)?.focus({ preventScroll: true }); if (!sure) document.querySelectorAll("[data-fresh]").forEach(b => { b.textContent = b.dataset.fresh === "road" ? "New journey" : "Skip to a woodland camp"; }); return; }
+  $("next").textContent = "Next season";
+  const f = document.activeElement, key = f && f !== document.body && [...f.attributes].filter(a => a.name.startsWith("data-")).map(a => `[${a.name}="${a.value}"]`).join("");
+  survey(); drawTop(); drawLayers(); drawMap(); drawPlot(); drawStage(); drawPlan(); drawWork(); drawCharts(); drawRules(); drawKnow(); drawLog(); drawCoach(); if (!$("sick").hidden) drawCharts(); save();
+  if (key && !document.contains(f)) document.querySelector("button" + key)?.focus({ preventScroll: true });
+}
+
+/* ---------- input ---------- */
+$("map").addEventListener("click", ev => { const b = $("map").getBoundingClientRect(); sel = { r: clamp(Math.floor((ev.clientY - b.top) / b.height * ROWS), 0, ROWS - 1), c: clamp(Math.floor((ev.clientX - b.left) / b.width * COLS), 0, COLS - 1) }; drawMap(); drawPlot(); });
+$("map").addEventListener("keydown", ev => { const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[ev.key]; if (!d) return; ev.preventDefault(); sel = { r: clamp(sel.r + d[0], 0, ROWS - 1), c: clamp(sel.c + d[1], 0, COLS - 1) }; drawMap(); drawPlot(); });
+document.addEventListener("click", ev => {
+  const d = ev.target.closest("button")?.dataset; if (!d) return;
+  if (d.intro) { intro = false; $("intro").hidden = true; if (d.intro === "new") startRoad(newSeed()); return; }
+  if (J) return roadClick(d);
+  if (d.site) { if (moving) { if (relocate(G, G.bld.find(b => b.id === moving), sel.r, sel.c)) moving = null; } else build(G, tool, sel.r, sel.c); }
+  else if (d.tool) { tool = d.tool; moving = null; }
+  else if (d.move) { moving = +d.move; layer = "build"; }
+  else if (d.elder !== undefined) G.elder = +d.elder;
+  else if (d.revert) { G = JSON.parse(base); moving = null; }
+  else if (d.raze) raze(G, G.bld.find(b => b.id === +d.raze));
+  else if (d.lab) setLabor(G, d.lab, +d.d);
+  else if (d.ord) toggleOrd(G, d.ord);
+  else if (d.layer) layer = d.layer;
+  else if (d.syn) syn = d.syn;
+  else return;
+  render();
+});
+document.addEventListener("change", ev => { if (ev.target.id === "mind") { mind = ev.target.value; drawMap(); }
+  if (ev.target.id === "lens") { lens[toolType()] = ev.target.value; drawMap(); drawPlot(); $("lens").focus({ preventScroll: true }); } });
+$("next").addEventListener("click", () => { if (J) { const to = target(); march(J, to); hex = { r: J.r, c: J.c }; sure = ""; render(); return; } step(G); base = JSON.stringify(G); moving = null; render(); });
+$("dice").addEventListener("click", () => { $("seed").value = 1 + Math.floor(Math.random() * 99999); });
+$("newform").addEventListener("submit", ev => {
+  ev.preventDefault();
+  if (!armed) { armed = true; $("restart").textContent = "Tap again to replace this game"; setTimeout(() => { armed = false; $("restart").textContent = "Start over"; }, 4000); return; }
+  armed = false; $("restart").textContent = "Start over";
+  startRoad(clamp(Math.floor(+$("seed").value) || 1, 1, 999999));
+});
+$("seed").value = G.seed;
+let lastW = 0; new ResizeObserver(() => { const w = $("charts").clientWidth; if (w !== lastW) { lastW = w; drawCharts(); } }).observe($("charts"));
+render(); drawIntro();
+}
+</script>
+</body>
+</html>
