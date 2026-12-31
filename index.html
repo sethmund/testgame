@@ -1905,6 +1905,76 @@ const CURE = {
   },
 };
 
+/* sim/02b-strains.js */
+// no two canyons get the same sickness, or the same disaster, even when they have the same name. Rolled once, when the game begins.
+// say: what anybody would notice. It never says why, and nothing in the game says it is a rule
+const WHO = {
+    any: { cf: [1.35, 0.75, 0.95, 1.6], say: "It did not seem to care who anybody was." },
+    small: { cf: [2.3, 1.7, 0.7, 0.9], say: "It went for the little ones. Their grandmothers nursed them and were fine." },
+    strong: { cf: [0.5, 0.6, 1.3, 0.7], say: "It took the strong ones, and left their mothers to dig." },
+    old: { cf: [0.9, 0.4, 0.75, 2.3], say: "There is hardly anybody left who remembers the road here." },
+  },
+  PACE = {
+    even: { R: 1, cf: 1, say: "" },
+    fast: { R: 1.3, cf: 0.72, say: "It was in every street by the end of the week." },
+    slow: { R: 0.8, cf: 1.28, say: "It went from door to door as though it were reading the numbers." },
+  },
+  TIME = {
+    any: { a: 0, at: 0, say: "" },
+    rains: { a: 0.28, at: 10, say: "It got its breath back whenever it rained." },
+    dry: { a: 0.28, at: 22, say: "It was worst when the dust was." },
+  };
+const PLAIN = { who: "any", pace: "even", time: "any", big: 1, odds: 1 },
+  sortOf = (S, k) => S.sorts?.[k] || PLAIN,
+  cfAge = (S, k, a) => WHO[sortOf(S, k).who].cf[a < 6 ? 0 : a < 14 ? 1 : a < 55 ? 2 : 3] * PACE[sortOf(S, k).pace].cf,
+  Rnow = (S, k) => {
+    const q = sortOf(S, k),
+      t = TIME[q.time];
+    return PACE[q.pace].R * (1 + t.a * Math.cos((((S.t % TICKS) - t.at) / TICKS) * 6.2832));
+  },
+  noticed = (S, k) => {
+    const q = sortOf(S, k);
+    return [WHO[q.who].say, PACE[q.pace].say, TIME[q.time].say].filter(Boolean).slice(0, 2).join(" ");
+  };
+// years: how much of it comes in each. z: which levels it is hardest on. say: what they notice while there is still time
+const SHAPES = {
+  flood: [
+    { yrs: [1, 0.3], z: [0.45, 0.95, 1.1], say: "" },
+    { yrs: [1.25], z: [0.45, 0.95, 1.1], say: "The old mark is one clean line. Whatever drew it did it once." },
+    { yrs: [0.35, 1], z: [0.45, 0.95, 1.1], say: "There are two old marks on the rock. The second is higher." },
+    { yrs: [0.95, 0.35], z: [1.1, 0.95, 0.6], say: "It is the lake they are looking at, not the river." },
+    { yrs: [0.55, 0.45, 0.45], z: [0.5, 1, 1], say: "There are three old marks on the rock, a hand apart." },
+  ],
+  drought: [
+    { yrs: [1, 1, 1], z: [0.75, 1.05, 1.05], say: "" },
+    { yrs: [1.6, 1.4], z: [0.8, 1.05, 1.05], say: "Two of the old rings are so thin that they split when you touch them." },
+    { yrs: [0.5, 0.8, 1, 0.7], z: [0.75, 1.05, 1.05], say: "The old rings get thinner one after another." },
+    { yrs: [1, 1, 1], z: [1.05, 1.1, 0.8], say: "The streams up the hill have gone first. The marsh is still wet." },
+  ],
+  plague: [
+    { yrs: [1.08, 0.35], z: [1, 1, 1], say: "" },
+    { yrs: [1.2], z: [1, 1, 1], say: "Every gate down the valley has one mark on it." },
+    { yrs: [0.5, 0.85], z: [1, 1, 1], say: "They say the next town rang the bells for the end of it, and then stopped ringing them." },
+    { yrs: [0.7, 0.55, 0.4], z: [1, 1, 1], say: "Every gate down the valley has three marks on it." },
+  ],
+};
+const shape = (S) => SHAPES[S.fate.k][S.fate.sh || 0];
+function strains(S, seed) {
+  // its own dice, so that everything else about a canyon stays as it was
+  let q = (Math.imul((seed | 0) ^ 0x5bd1e995, 1597334677) >>> 0) || 1;
+  const d = () => ((q = (Math.imul(q, 1664525) + 1013904223) >>> 0), ((q >>> 8) & 0xffffff) / 0x1000000),
+    one = (o) => ((k) => k[(d() * k.length) | 0])(Object.keys(o));
+  for (let i = 0; i < 8; i++) d();
+  S.sorts = {};
+  for (const k in HARD)
+    S.sorts[k] = { who: one(WHO), pace: one(PACE), time: one(TIME), big: 0.75 + d() * 0.75, odds: 0.5 + d() * 1.2 };
+  S.peak = Object.fromEntries(Object.keys(SOFT).map((k) => [k, Math.round((d() - 0.5) * 8)]));
+  const F = S.fate;
+  F.sh = (d() * SHAPES[F.k].length) | 0;
+  // what matters most against it is never quite the same twice either
+  F.nw = Array.from({ length: 12 }, () => 0.55 + d() * 0.9);
+}
+
 /* sim/03-schemes.js */
 const trust = (S, z, v) => {
   S.stand[z] = clampN(S.stand[z] + v, 0, 100);
@@ -2212,9 +2282,9 @@ const TUNE = Object.assign(
     quiet: 8,
     many: 900,
     slip: 0.6,
-    rust: 0.18,
-    nag: 0.12,
-    nagm: 0.6,
+    rust: 0.14,
+    nag: 0.15,
+    nagm: 0.8,
   },
   typeof process !== "undefined" && process.env.TUNE ? JSON.parse(process.env.TUNE) : {},
 );
@@ -3948,6 +4018,13 @@ function needs(S, c = count(S), fk = S.fate.k) {
     big9(1, 0.14, "Pipes from the lake");
     big9(0, 0.08, "Iron stoves, to boil the water and the bedding");
   }
+  // the same things help, but not by the same amount in every canyon
+  if (fk === S.fate.k && S.fate.nw) {
+    const a = L.reduce((q, x) => q + x.w, 0);
+    L.forEach((x, i) => (x.w *= S.fate.nw[i]));
+    const b = L.reduce((q, x) => q + x.w, 0);
+    for (const x of L) x.w *= a / b;
+  }
   return L;
 }
 // how near they are to being ready for it, from nothing to one
@@ -4932,7 +5009,7 @@ function great(S, c, tk) {
   if (!F.on && tk === 5 && F.said < 4 && y >= F.at[F.said]) {
     const i = F.said++,
       wrong = !i && F.lie[0] ? FATE[F.lie[0]] : q,
-      t = i === 1 ? `${q.hint[1]} ${q.hint[2]}` : i === 2 ? q.near : wrong.hint[i];
+      t = i === 1 ? `${q.hint[1]} ${q.hint[2]}` : i === 2 ? `${q.near} ${shape(S).say}`.trim() : wrong.hint[i];
     S.heard.push({ y, t });
     note(
       S,
@@ -4965,8 +5042,8 @@ function great(S, c, tk) {
     p = (F.p = Math.max(ready(S, c), F.p * 0.98)),
     v = takes9(S, p);
   if (F.k === "flood" && tk === 10) {
-    const w = i ? 0.3 : 1,
-      n = kill8(S, (x) => Math.min(0.97, w * v * [0.45, 0.95, 1.1][x.z] * (x.a < 6 || x.a > 55 ? 1.2 : 0.95)), "great");
+    const w = shape(S).yrs[i] ?? 0.3,
+      n = kill8(S, (x) => Math.min(0.97, w * v * shape(S).z[x.z] * (x.a < 6 || x.a > 55 ? 1.2 : 0.95)), "great");
     let b = 0;
     for (const h of [...S.P])
       if (
@@ -4995,8 +5072,8 @@ function great(S, c, tk) {
     );
   }
   if (F.k === "drought" && tk === 20) {
-    const e = 1 - (1 - v) ** (1 / 2.6),
-      n = kill8(S, (x) => Math.min(0.95, e * (x.a < 6 || x.a > 55 ? 1.35 : 0.9) * [0.75, 1.05, 1.05][x.z]), "great");
+    const e = 1 - (1 - v) ** ((shape(S).yrs[i] ?? 1) / 2.6),
+      n = kill8(S, (x) => Math.min(0.95, e * (x.a < 6 || x.a > 55 ? 1.35 : 0.9) * shape(S).z[x.z]), "great");
     note(
       S,
       2,
@@ -5013,7 +5090,7 @@ function great(S, c, tk) {
     ])
       sore(S, a, b, 2, 14 * v);
   }
-  if (F.k === "plague" && (!S.out || !S.out.great) && F.waves < 2 && tk === (F.waves ? 6 : 1) && i >= F.waves) {
+  if (F.k === "plague" && (!S.out || !S.out.great) && F.waves < shape(S).yrs.length && tk === (F.waves ? 6 : 1) && i >= F.waves) {
     S.lastK = "";
     for (const x of S.ppl) {
       x.h = 0;
@@ -5031,7 +5108,7 @@ function great(S, c, tk) {
     F.waves++;
     c.ill = count(S).ill;
   }
-  if (i >= q.d && tk === 0 && !S.out) {
+  if (i >= shape(S).yrs.length && tk === 0 && !S.out) {
     F.done = 1;
     const left = c.n,
       ok = left >= Math.max(150, F.n0 * 0.6);
@@ -5079,7 +5156,7 @@ function learn(S, O) {
   const n = Math.min(3, was + 1 + ((O.apart ?? 0) > 0.5 && S.r() < 0.4 ? 1 : 0));
   S.know[O.k] = n;
   for (let i = was; i < n; i++) {
-    const t = i < 2 ? CLUES[O.k][i] : `They have a name for it now. They call it ${HARD[O.k].n}. ${HARD[O.k].how}`;
+    const t = i < 2 ? (i ? CLUES[O.k][i] : `${CLUES[O.k][i]} ${noticed(S, O.k)}`) : `They have a name for it now. They call it ${HARD[O.k].n}. ${HARD[O.k].how}`;
     S.heard.push({ y: year(S), t, k: O.k });
     note(
       S,
@@ -5348,6 +5425,7 @@ function newGame(seed, bare) {
     S.softT[k] = [0, 0];
   }
   S.pow = Object.fromEntries(Object.keys(HARD).map((k) => [k, 0.98 + r() * 0.36]));
+  strains(S, seed);
   S.due = TICKS * (17 + r() * 11) * S.mul.due;
   S.lead = [0, 1, 2].map((z) => heir(S, z, null));
   bind5(S);
@@ -6537,7 +6615,7 @@ function step(S) {
     const f = SOFT[k][3],
       l = S.L[k],
       pre = [...l],
-      sea = 1 + SH[k].amp * Math.cos(((tk - PEAK[k]) / TICKS) * 6.2832);
+      sea = 1 + SH[k].amp * Math.cos(((tk - PEAK[k] - (S.peak?.[k] || 0)) / TICKS) * 6.2832);
     for (let z = 0; z < 3; z++) {
       const t =
         sea *
@@ -6633,6 +6711,7 @@ function step(S) {
             (P.sick === 2 ? (z === 1 ? 1.22 : 0.76) : 1) *
             tired *
             (1 + TUNE.slip * (S.slip || 0)) *
+            (O.great ? 1 : Rnow(S, O.k)) *
             ((0.86 * ill[z]) / Math.max(8, c.z[z]) +
               [0, 1, 2].reduce(
                 (a, b) =>
@@ -6720,13 +6799,13 @@ function step(S) {
         if (O.k === "moth") p.im = true;
         if (O.k === "ember" && r() < 0.2) p.c = 1;
         const cf = O.great
-          ? Math.min(0.97, takes9(S, S.fate.p) * (O.great > 1 ? 0.35 : 1.08) * (a < 6 || a > 55 ? 1.12 : 0.97))
+          ? Math.min(0.97, takes9(S, S.fate.p) * (shape(S).yrs[O.great - 1] ?? 0.35) * (a < 6 || a > 55 ? 1.12 : 0.97))
           : Math.min(
               0.85,
               HK.cf *
                 S.pow[O.k] *
                 era2 *
-                (a < 6 ? 1.35 : a < 14 ? 0.75 : a < 55 ? 0.95 : 1.6) *
+                cfAge(S, O.k, a) *
                 (1 + 0.7 * h + 0.9 * ld) *
                 (1 - [0.64, 0.61, 0.55][S.era] * apart2) *
                 (O.nurse && p.z === 1 ? 0.62 : 1),
@@ -7329,6 +7408,7 @@ function comes(S, q) {
   let sum = 0;
   for (const k in w) {
     if (S.gone[k] || S.never.includes(k)) w[k] = 0;
+    w[k] *= sortOf(S, k).odds;
     if (S.lastK === k) w[k] *= 0.2;
     w[k] = Math.max(0, w[k]);
     sum += w[k];
@@ -7374,7 +7454,7 @@ function spark(S, k) {
 // in a small place it runs out of people and is gone. In a big one there is always somebody it has not met: a baby, or a family off the road
 const STAYS = ["moth", "glass", "thorn", "lodger", "ember", "vow"];
 function lingers(S, O, n) {
-  if (O.great || S.gone[O.k] || !STAYS.includes(O.k) || n < TUNE.ccs || O.sick < n * 0.02) return false;
+  if (O.great || S.gone[O.k] || !STAYS.includes(O.k) || n < TUNE.ccs * sortOf(S, O.k).big || O.sick < n * 0.02) return false;
   if (S.stay && S.stay.k !== O.k) return false;
   const was = S.stay;
   S.stay = was || { k: O.k, t0: S.t, dead: 0 };
@@ -7393,7 +7473,7 @@ function lingers(S, O, n) {
 }
 function smoulder(S, c, care, dt) {
   const s = S.stay;
-  if (S.gone[s.k] || c.n < TUNE.ccs * 0.7) {
+  if (S.gone[s.k] || c.n < TUNE.ccs * sortOf(S, s.k).big * 0.7) {
     for (const p of S.ppl) p.m = 0;
     S.stay = null;
     if (!S.gone[s.k]) tell(S, "Nobody has had it in months. Nobody wants to be the one to say so.", "");
@@ -7410,7 +7490,7 @@ function smoulder(S, c, care, dt) {
     if (S.r() >= TUNE.stay * dt * (1 - Math.max(0, care)) * (1 + 0.6 * (S.slip || 0))) return true;
     T.sick++;
     p.m = 1;
-    if (S.r() < Math.min(0.8, H.cf * S.pow[s.k] * TUNE.deadly[S.era] * (p.a < 6 || p.a > 55 ? 1.3 : 0.8) * TUNE.toll)) {
+    if (S.r() < Math.min(0.8, H.cf * S.pow[s.k] * TUNE.deadly[S.era] * cfAge(S, s.k, p.a) * TUNE.toll)) {
       T.dead++;
       s.dead++;
       s.yr = (s.yr || 0) + 1;
@@ -7695,13 +7775,19 @@ const ASKS = {
   forget: {
     gap: 9,
     when: (S, c) =>
-      !S.out && !S.omen && !S.slip && S.since && c.n > TUNE.many && S.t - S.since > TUNE.quiet * TICKS,
+      // nobody asks what it costs while the barns are full
+      S.t % TICKS > 8 &&
+      S.t % TICKS < 14 &&
+      !S.out &&
+      !S.omen &&
+      !S.slip &&
+      S.since && c.n > TUNE.many && S.t - S.since > TUNE.quiet * TICKS,
     z: 1,
     h: (S) => (S.stay ? "Somebody always has it" : "It was a long time ago"),
     p: (S) =>
       S.stay
         ? "“It only takes the ones who were poorly anyway.”"
-        : ["“Nobody has died of that since my gran.”", "“What are we even paying for?”", "“My lad thinks we made it up.”"][
+        : ["“Nobody has died of that since my gran.”", "“There’s children on half a loaf, and you’ve a man paid to sweep empty beds.”", "“My lad thinks we made it up.”"][
             Math.min(2, S.nag || 0)
           ],
     a: [
@@ -7725,7 +7811,7 @@ const ASKS = {
         (S) => `Food −${nagged(S)}${S.nag ? `\nLast time −${S.nagP}` : ""}`,
         (S) => {
           const n = nagged(S),
-            v = Math.min(0.6, n / Math.max(1, total(S)));
+            v = Math.min(0.9, n / Math.max(1, total(S)));
           S.fd = S.fd.map((f) => f * (1 - v));
           S.nagP = n;
           S.nag = (S.nag || 0) + 1;
@@ -12624,7 +12710,7 @@ requestAnimationFrame((t) => {
 
 /* ui/20-version.js */
 /* the page fetches a newer one by itself, if there is one and nobody has started playing yet */
-const VERSION = "8dae9b5";
+const VERSION = "e0c687f";
 fetch("version.txt?" + Date.now(), { cache: "no-store" })
   .then((r) => (r.ok ? r.text() : VERSION))
   .then((t) => {
@@ -12633,5 +12719,5 @@ fetch("version.txt?" + Date.now(), { cache: "no-store" })
   })
   .catch(() => {});
 </script>
-<script type="module" src="engine.js?v=8dae9b5"></script>
+<script type="module" src="engine.js?v=e0c687f"></script>
 </body></html>

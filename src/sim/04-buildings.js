@@ -96,9 +96,9 @@ const TUNE = Object.assign(
     quiet: 8,
     many: 900,
     slip: 0.6,
-    rust: 0.18,
-    nag: 0.12,
-    nagm: 0.6,
+    rust: 0.14,
+    nag: 0.15,
+    nagm: 0.8,
   },
   typeof process !== "undefined" && process.env.TUNE ? JSON.parse(process.env.TUNE) : {},
 );

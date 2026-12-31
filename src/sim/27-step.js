@@ -792,7 +792,7 @@ function step(S) {
     const f = SOFT[k][3],
       l = S.L[k],
       pre = [...l],
-      sea = 1 + SH[k].amp * Math.cos(((tk - PEAK[k]) / TICKS) * 6.2832);
+      sea = 1 + SH[k].amp * Math.cos(((tk - PEAK[k] - (S.peak?.[k] || 0)) / TICKS) * 6.2832);
     for (let z = 0; z < 3; z++) {
       const t =
         sea *
@@ -888,6 +888,7 @@ function step(S) {
             (P.sick === 2 ? (z === 1 ? 1.22 : 0.76) : 1) *
             tired *
             (1 + TUNE.slip * (S.slip || 0)) *
+            (O.great ? 1 : Rnow(S, O.k)) *
             ((0.86 * ill[z]) / Math.max(8, c.z[z]) +
               [0, 1, 2].reduce(
                 (a, b) =>
@@ -975,13 +976,13 @@ function step(S) {
         if (O.k === "moth") p.im = true;
         if (O.k === "ember" && r() < 0.2) p.c = 1;
         const cf = O.great
-          ? Math.min(0.97, takes9(S, S.fate.p) * (O.great > 1 ? 0.35 : 1.08) * (a < 6 || a > 55 ? 1.12 : 0.97))
+          ? Math.min(0.97, takes9(S, S.fate.p) * (shape(S).yrs[O.great - 1] ?? 0.35) * (a < 6 || a > 55 ? 1.12 : 0.97))
           : Math.min(
               0.85,
               HK.cf *
                 S.pow[O.k] *
                 era2 *
-                (a < 6 ? 1.35 : a < 14 ? 0.75 : a < 55 ? 0.95 : 1.6) *
+                cfAge(S, O.k, a) *
                 (1 + 0.7 * h + 0.9 * ld) *
                 (1 - [0.64, 0.61, 0.55][S.era] * apart2) *
                 (O.nurse && p.z === 1 ? 0.62 : 1),

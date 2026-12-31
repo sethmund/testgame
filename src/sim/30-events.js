@@ -252,13 +252,19 @@ const ASKS = {
   forget: {
     gap: 9,
     when: (S, c) =>
-      !S.out && !S.omen && !S.slip && S.since && c.n > TUNE.many && S.t - S.since > TUNE.quiet * TICKS,
+      // nobody asks what it costs while the barns are full
+      S.t % TICKS > 8 &&
+      S.t % TICKS < 14 &&
+      !S.out &&
+      !S.omen &&
+      !S.slip &&
+      S.since && c.n > TUNE.many && S.t - S.since > TUNE.quiet * TICKS,
     z: 1,
     h: (S) => (S.stay ? "Somebody always has it" : "It was a long time ago"),
     p: (S) =>
       S.stay
         ? "“It only takes the ones who were poorly anyway.”"
-        : ["“Nobody has died of that since my gran.”", "“What are we even paying for?”", "“My lad thinks we made it up.”"][
+        : ["“Nobody has died of that since my gran.”", "“There’s children on half a loaf, and you’ve a man paid to sweep empty beds.”", "“My lad thinks we made it up.”"][
             Math.min(2, S.nag || 0)
           ],
     a: [
@@ -282,7 +288,7 @@ const ASKS = {
         (S) => `Food −${nagged(S)}${S.nag ? `\nLast time −${S.nagP}` : ""}`,
         (S) => {
           const n = nagged(S),
-            v = Math.min(0.6, n / Math.max(1, total(S)));
+            v = Math.min(0.9, n / Math.max(1, total(S)));
           S.fd = S.fd.map((f) => f * (1 - v));
           S.nagP = n;
           S.nag = (S.nag || 0) + 1;

@@ -242,6 +242,7 @@ function newGame(seed, bare) {
     S.softT[k] = [0, 0];
   }
   S.pow = Object.fromEntries(Object.keys(HARD).map((k) => [k, 0.98 + r() * 0.36]));
+  strains(S, seed);
   S.due = TICKS * (17 + r() * 11) * S.mul.due;
   S.lead = [0, 1, 2].map((z) => heir(S, z, null));
   bind5(S);

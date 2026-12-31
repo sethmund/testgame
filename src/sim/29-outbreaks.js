@@ -87,6 +87,7 @@ function comes(S, q) {
   let sum = 0;
   for (const k in w) {
     if (S.gone[k] || S.never.includes(k)) w[k] = 0;
+    w[k] *= sortOf(S, k).odds;
     if (S.lastK === k) w[k] *= 0.2;
     w[k] = Math.max(0, w[k]);
     sum += w[k];
@@ -132,7 +133,7 @@ function spark(S, k) {
 // in a small place it runs out of people and is gone. In a big one there is always somebody it has not met: a baby, or a family off the road
 const STAYS = ["moth", "glass", "thorn", "lodger", "ember", "vow"];
 function lingers(S, O, n) {
-  if (O.great || S.gone[O.k] || !STAYS.includes(O.k) || n < TUNE.ccs || O.sick < n * 0.02) return false;
+  if (O.great || S.gone[O.k] || !STAYS.includes(O.k) || n < TUNE.ccs * sortOf(S, O.k).big || O.sick < n * 0.02) return false;
   if (S.stay && S.stay.k !== O.k) return false;
   const was = S.stay;
   S.stay = was || { k: O.k, t0: S.t, dead: 0 };
@@ -151,7 +152,7 @@ function lingers(S, O, n) {
 }
 function smoulder(S, c, care, dt) {
   const s = S.stay;
-  if (S.gone[s.k] || c.n < TUNE.ccs * 0.7) {
+  if (S.gone[s.k] || c.n < TUNE.ccs * sortOf(S, s.k).big * 0.7) {
     for (const p of S.ppl) p.m = 0;
     S.stay = null;
     if (!S.gone[s.k]) tell(S, "Nobody has had it in months. Nobody wants to be the one to say so.", "");
@@ -168,7 +169,7 @@ function smoulder(S, c, care, dt) {
     if (S.r() >= TUNE.stay * dt * (1 - Math.max(0, care)) * (1 + 0.6 * (S.slip || 0))) return true;
     T.sick++;
     p.m = 1;
-    if (S.r() < Math.min(0.8, H.cf * S.pow[s.k] * TUNE.deadly[S.era] * (p.a < 6 || p.a > 55 ? 1.3 : 0.8) * TUNE.toll)) {
+    if (S.r() < Math.min(0.8, H.cf * S.pow[s.k] * TUNE.deadly[S.era] * cfAge(S, s.k, p.a) * TUNE.toll)) {
       T.dead++;
       s.dead++;
       s.yr = (s.yr || 0) + 1;
