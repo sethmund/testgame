@@ -142,7 +142,7 @@ function lingers(S, O, n) {
       S,
       2,
       "It has not gone",
-      "It used to run out of people. There are too many of us now. There is always a new baby, or somebody off the road, and it finds them.",
+      "They burned the beds and rang the bell for it. By the end of the month there were three more.",
       1,
       "bad",
       "",
@@ -154,7 +154,7 @@ function smoulder(S, c, care, dt) {
   if (S.gone[s.k] || c.n < TUNE.ccs * 0.7) {
     for (const p of S.ppl) p.m = 0;
     S.stay = null;
-    if (!S.gone[s.k]) tell(S, `Nobody has had it in months. There are not enough of us left for it.`, "");
+    if (!S.gone[s.k]) tell(S, "Nobody has had it in months. Nobody wants to be the one to say so.", "");
     return;
   }
   if (S.out && S.out.k === s.k) return;

@@ -70,12 +70,21 @@ const feel9 = (p) => {
           ? ["Most of them would live", 0]
           : ["Nearly all of them would live", 0];
 };
+// what anybody could see by walking about. What it means is for them to work out
+const lapsed = () =>
+  [
+    S.slip && S.slipY ? `Nobody has kept it up since year ${S.slipY}.` : "",
+    S.stay ? "There is always somebody in the sick beds." : "",
+  ]
+    .filter(Boolean)
+    .map((t) => `<p class="bad" style="margin:4px 0 0">${t}</p>`)
+    .join("");
 const coming = () => {
   const F = S.fate,
     p = F.on ? F.p : ready(S),
     [t, b] = feel9(p);
   veil(
-    `<h2>${FATE[F.k].n}</h2><p class="bad">${F.on ? "It is here." : left9()}</p><p>${FATE[F.k].hint[1]}</p><p>${FATE[F.k].hint[2]}</p><div class="rd9"><div class="meter"><b style="width:${Math.round(p * 100)}%"></b></div><div style="display:flex;justify-content:space-between;gap:10px"><b class="said" style="font-weight:400;flex:none">${pct(p)} ready</b><span class="${b ? "bad" : "good"}" style="text-align:right">${t}</span></div></div><p class="dim">${F.on ? "There is nothing more to be done about it now." : `What can be built, decided or agreed says for itself what it would be worth. ${F.k === "plague" ? "This wants very nearly all of it." : "It wants most of it."}`}</p>${X}`,
+    `<h2>${FATE[F.k].n}</h2><p class="bad">${F.on ? "It is here." : left9()}</p><p>${FATE[F.k].hint[1]}</p><p>${FATE[F.k].hint[2]}</p><div class="rd9"><div class="meter"><b style="width:${Math.round(p * 100)}%"></b></div><div style="display:flex;justify-content:space-between;gap:10px"><b class="said" style="font-weight:400;flex:none">${pct(p)} ready</b><span class="${b ? "bad" : "good"}" style="text-align:right">${t}</span></div></div>${lapsed()}<p class="dim">${F.on ? "There is nothing more to be done about it now." : `What can be built, decided or agreed says for itself what it would be worth. ${F.k === "plague" ? "This wants very nearly all of it." : "It wants most of it."}`}</p>${X}`,
     "coming",
   );
 };

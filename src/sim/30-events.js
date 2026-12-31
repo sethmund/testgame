@@ -104,6 +104,8 @@ const LATER = {
     trust(S, 1, 6);
   },
 };
+// what it costs to keep them careful. More every time they are asked
+const nagged = (S) => Math.round(S.ppl.length * Math.min(TUNE.nagm, TUNE.nag * (1 + (S.nag || 0))));
 const ASKS = {
   dead1: {
     gap: 300,
@@ -252,32 +254,41 @@ const ASKS = {
     when: (S, c) =>
       !S.out && !S.omen && !S.slip && S.since && c.n > TUNE.many && S.t - S.since > TUNE.quiet * TICKS,
     z: 1,
-    h: "It was a long time ago",
-    p: (S) => S.stay
-        ? `“It only takes the ones who were poorly anyway.” ${S.lead[1].n} wants to stop paying for it.`
-        : `“Nobody has died of that since my gran.” ${S.lead[1].n} wants to stop paying for it.`,
+    h: (S) => (S.stay ? "Somebody always has it" : "It was a long time ago"),
+    p: (S) =>
+      S.stay
+        ? "“It only takes the ones who were poorly anyway.”"
+        : ["“Nobody has died of that since my gran.”", "“What are we even paying for?”", "“My lad thinks we made it up.”"][
+            Math.min(2, S.nag || 0)
+          ],
     a: [
       [
         "Let them stop",
-        (S) => (S.B.far ? "Half the sick beds come down, and you get the lumber" : "Nobody has to do anything any more"),
+        (S) =>
+          S.B.far ? `Sick beds −${Math.ceil(S.B.far / 2) * 40}\nLumber +${Math.ceil(S.B.far / 2) * 10}` : "Nothing to pay",
         (S) => {
           const F = S.P.filter((p) => p.k === "far"),
             n = Math.ceil(F.length / 2);
           for (const p of F.slice(0, n)) gone8(S, p);
           S.Tz[1] = Math.min(capT(S, 1), S.Tz[1] + n * 10);
           S.slip = 1;
+          S.slipY = year(S);
+          S.nag = 0;
           trust(S, 1, 6);
         },
       ],
       [
         "Keep them at it",
-        (S) => `${Math.round(S.ppl.length * 0.1)} food, and they will not thank you`,
+        (S) => `Food −${nagged(S)}${S.nag ? `\nLast time −${S.nagP}` : ""}`,
         (S) => {
-          const v = Math.min(0.5, (S.ppl.length * 0.1) / Math.max(1, total(S)));
+          const n = nagged(S),
+            v = Math.min(0.6, n / Math.max(1, total(S)));
           S.fd = S.fd.map((f) => f * (1 - v));
+          S.nagP = n;
+          S.nag = (S.nag || 0) + 1;
           S.since = S.t;
           [0, 1, 2].forEach((z) => trust(S, z, -5));
-          sore(S, 2, 1, 1, 8);
+          sore(S, 2, 1, 1, 8 * S.nag);
         },
       ],
     ],
