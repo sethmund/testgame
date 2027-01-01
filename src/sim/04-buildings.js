@@ -102,6 +102,13 @@ const TUNE = Object.assign(
     // whoever got up from one sickness, when the other one it opens the door to comes round
     wake: 1.6,
     wakecf: 1.3,
+    // nobody sleeps well in turf, in a shack or in a hut. What it takes off a day's work if all of them do, and what it adds to the babies
+    poor: [0.18, 0.2, 0.18],
+    cot: [0.3, 0.45, 0.42],
+    // a level with no proper houses in it is not ready for anything
+    roof: [0.03, 0.18, 0.17],
+    // building it properly is free to decide and dearer to do
+    proper: 1.5,
   },
   typeof process !== "undefined" && process.env.TUNE ? JSON.parse(process.env.TUNE) : {},
 );

@@ -2031,7 +2031,7 @@ const SCHEMES = {
       [
         "brick",
         "Build it properly",
-        "In time every barracks holds half as many again, with a window in each, and burns less",
+        "In time every barracks holds half as many again, with a window in each, and burns less. New ones cost half as much more",
         10,
         [],
       ],
@@ -2235,6 +2235,13 @@ const TUNE = Object.assign(
     // whoever got up from one sickness, when the other one it opens the door to comes round
     wake: 1.6,
     wakecf: 1.3,
+    // nobody sleeps well in turf, in a shack or in a hut. What it takes off a day's work if all of them do, and what it adds to the babies
+    poor: [0.18, 0.2, 0.18],
+    cot: [0.3, 0.45, 0.42],
+    // a level with no proper houses in it is not ready for anything
+    roof: [0.03, 0.18, 0.17],
+    // building it properly is free to decide and dearer to do
+    proper: 1.5,
   },
   typeof process !== "undefined" && process.env.TUNE ? JSON.parse(process.env.TUNE) : {},
 );
@@ -2514,6 +2521,8 @@ function settle(S, z, n) {
     S.sanN = sn / m;
   }
 }
+// in a small place somebody takes you in. In a big one nobody knows your name
+const alone = (n) => clampN((n - 150) / 500, 0, 1);
 const gone8 = (S, p) => {
   S.P.splice(S.P.indexOf(p), 1);
   S.B[p.k]--;
@@ -3247,7 +3256,8 @@ const cost = (S, k) => {
       3.4,
       1 + TUNE.grow * GROW[k] * Math.max(0, S.B[k] + S.q.filter((o) => o.k === k).length - (S.B0[k] || 0)),
     );
-  return { t: Math.round(q.t * m), i: Math.round(q.i * m) };
+  const d = k === "barr" && has(S, "brick") ? TUNE.proper : 1;
+  return { t: Math.round(q.t * m * d), i: Math.round(q.i * m * d) };
 };
 
 /* sim/09-orders.js */
@@ -3972,7 +3982,7 @@ function needs(S, c = count(S), fk = S.fate.k) {
 }
 // how near they are to being ready for it, from nothing to one
 const ready = (S, c = count(S)) =>
-  needs(S, c).reduce((a, q) => a + q.w * q.v, 0) * (1 - TUNE.rust * (S.slip || 0)) * (S.stay ? 1 - TUNE.worn : 1);
+  needs(S, c).reduce((a, q) => a + q.w * q.v, 0) * (1 - TUNE.rust * (S.slip || 0)) * (1 - alone(c.n) * S.shsh.reduce((a, v, z) => a + v * TUNE.roof[z], 0)) * (S.stay ? 1 - TUNE.worn : 1);
 // what share of them it takes. There is not much between being ready and not
 const takes9 = (S, p) => {
   const [lo, hi] = { flood: [0.45, 0.9], drought: [0.5, 0.92], plague: [0.55, 0.94] }[S.fate.k];
@@ -5926,7 +5936,8 @@ function step(S) {
           0 -
           S.load[z] * TUNE.sl -
           (S.out ? (S.ill3 || [0, 0, 0])[z] / Math.max(8, n) : 0) -
-          Math.max(0, S.walk[z] - 7) * 0.013,
+          Math.max(0, S.walk[z] - 7) * 0.013 -
+          TUNE.poor[z] * S.shsh[z] * alone(c.n),
         0.25,
         1,
       ),
@@ -6783,7 +6794,7 @@ function step(S) {
         birth *
           dry9[p.z] *
           (1 - Math.min(0.85, h * 1.9)) *
-          (p.z === 0 ? 0.62 : p.z === 2 ? 0.86 + 0.42 * S.shsh[2] : 1) *
+          ([0.62, 1, 0.86][p.z] + TUNE.cot[p.z] * S.shsh[p.z]) *
           settled *
           (crowd[p.z] > 1.5 ? 0.85 : 1)
     ) {
@@ -10820,6 +10831,9 @@ const lapsed = () =>
   [
     S.slip && S.slipY ? `Nobody has kept it up since year ${S.slipY}.` : "",
     S.stay ? "There is always somebody in the sick beds." : "",
+    ...[0, 1, 2].map((z) =>
+      S.shsh[z] > 0.25 && S.shk[z] > 8 ? `${fmt(S.shk[z])} in the ${LEVELS[z]} have nothing better than ${OWN[z]}.` : "",
+    ),
   ]
     .filter(Boolean)
     .map((t) => `<p class="bad" style="margin:4px 0 0">${t}</p>`)
@@ -11944,7 +11958,9 @@ const HOW = {
     "Anybody without a bed puts something up for themselves, near their work. It costs you nothing at first.",
     [
       "Sickness gets round faster in them, and more people die of it",
-      "In the Highlands they freeze, and in the Lowlands they drown",
+      "Nobody sleeps well in one, and it shows in the work, on every level",
+      "There are always more babies in them",
+      "In the Highlands they freeze, in the Midlands they burn, and in the Lowlands they drown",
       "After about year 12, people start to blame you for them",
     ],
     [
@@ -12667,7 +12683,7 @@ requestAnimationFrame((t) => {
 
 /* ui/20-version.js */
 /* the page fetches a newer one by itself, if there is one and nobody has started playing yet */
-const VERSION = "fac8467";
+const VERSION = "04f84b1";
 fetch("version.txt?" + Date.now(), { cache: "no-store" })
   .then((r) => (r.ok ? r.text() : VERSION))
   .then((t) => {
@@ -12676,5 +12692,5 @@ fetch("version.txt?" + Date.now(), { cache: "no-store" })
   })
   .catch(() => {});
 </script>
-<script type="module" src="engine.js?v=fac8467"></script>
+<script type="module" src="engine.js?v=04f84b1"></script>
 </body></html>

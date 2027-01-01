@@ -75,6 +75,9 @@ const lapsed = () =>
   [
     S.slip && S.slipY ? `Nobody has kept it up since year ${S.slipY}.` : "",
     S.stay ? "There is always somebody in the sick beds." : "",
+    ...[0, 1, 2].map((z) =>
+      S.shsh[z] > 0.25 && S.shk[z] > 8 ? `${fmt(S.shk[z])} in the ${LEVELS[z]} have nothing better than ${OWN[z]}.` : "",
+    ),
   ]
     .filter(Boolean)
     .map((t) => `<p class="bad" style="margin:4px 0 0">${t}</p>`)

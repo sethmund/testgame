@@ -158,7 +158,8 @@ function step(S) {
           0 -
           S.load[z] * TUNE.sl -
           (S.out ? (S.ill3 || [0, 0, 0])[z] / Math.max(8, n) : 0) -
-          Math.max(0, S.walk[z] - 7) * 0.013,
+          Math.max(0, S.walk[z] - 7) * 0.013 -
+          TUNE.poor[z] * S.shsh[z] * alone(c.n),
         0.25,
         1,
       ),
@@ -1015,7 +1016,7 @@ function step(S) {
         birth *
           dry9[p.z] *
           (1 - Math.min(0.85, h * 1.9)) *
-          (p.z === 0 ? 0.62 : p.z === 2 ? 0.86 + 0.42 * S.shsh[2] : 1) *
+          ([0.62, 1, 0.86][p.z] + TUNE.cot[p.z] * S.shsh[p.z]) *
           settled *
           (crowd[p.z] > 1.5 ? 0.85 : 1)
     ) {
