@@ -1581,3 +1581,24 @@ ul.how li {
   font-size: 20px;
   margin-bottom: 4px;
 }
+.pic .two2 button > span {
+  display: block;
+  white-space: nowrap;
+}
+.pic .two2 button > span.bad {
+  white-space: normal;
+}
+.pic .up {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-left: 6px;
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom: 8px solid currentcolor;
+  vertical-align: 1px;
+}
+#veil .later {
+  text-align: center;
+  margin-top: 10px;
+}

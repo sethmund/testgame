@@ -243,9 +243,7 @@ const HOW = {
     () => S.done.length > 0 || Object.keys(S.seen).length > 0,
     "Ways of doing things. Each one is a decision: a quick way, or a slow one. They cost nothing and start at once, and nobody can go back on them.",
     [
-      "The quick way does all it ever will on the first day. After 30 years it does less than half of that",
-      "What is wrong with the quick way starts small, and is about four times worse after 30 years",
-      "The slow way does a quarter of what it should at first. After 25 years it does more than it should",
+      "The cards say what each way does on the first day. An arrow means it gets better",
       "If a bank or a dam gives way, that decision is open again",
     ],
     [
