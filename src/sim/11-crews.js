@@ -27,8 +27,9 @@ function major8(S, dt) {
     const p = S.pj[z],
       [t, i] = pjPay(S),
       kp = kept9(S, z),
-      T = Math.max(0, S.Tz[z] - (kp ? kp.t : 0)),
-      I = Math.max(0, S.Iz[z] - (kp ? kp.i : 0)),
+      // it never takes the last of it. There is always enough left to put up a house
+      T = Math.max(0, S.Tz[z] - Math.max(TUNE.leave[0], kp ? kp.t : 0)),
+      I = Math.max(0, S.Iz[z] - Math.max(TUNE.leave[1], kp ? kp.i : 0)),
       took = (T1, I1) => {
         S.Tz[z] -= T1;
         S.Iz[z] -= I1;

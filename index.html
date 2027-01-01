@@ -1607,6 +1607,8 @@ ul.how li {
   text-align: center;
   margin-top: 10px;
 }
+.two2 button{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.two2 button *{white-space:normal}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script></head>
 <body><h1 hidden>Foulground</h1><p id="wait">Unrolling the map</p><div id="dull"></div>
@@ -2393,6 +2395,8 @@ const TUNE = Object.assign(
     carts: 1.5,
     // how much of the quick way the slow way gains in a year
     grow: 0.06,
+    // lumber and iron a major build has to leave behind in each level
+    leave: [20, 5],
     weigh: 6,
     birth: 0.195,
     frail: 1.2,
@@ -3600,8 +3604,9 @@ function major8(S, dt) {
     const p = S.pj[z],
       [t, i] = pjPay(S),
       kp = kept9(S, z),
-      T = Math.max(0, S.Tz[z] - (kp ? kp.t : 0)),
-      I = Math.max(0, S.Iz[z] - (kp ? kp.i : 0)),
+      // it never takes the last of it. There is always enough left to put up a house
+      T = Math.max(0, S.Tz[z] - Math.max(TUNE.leave[0], kp ? kp.t : 0)),
+      I = Math.max(0, S.Iz[z] - Math.max(TUNE.leave[1], kp ? kp.i : 0)),
       took = (T1, I1) => {
         S.Tz[z] -= T1;
         S.Iz[z] -= I1;
@@ -9391,9 +9396,9 @@ const SAID = {
   shack: ["“I’ve got the stairs on Mondays. Tuesdays I’m under them.”", [["Beds +75%"], ["Fires 3% a year", 1]], [["Beds +2% a year", 0, 1], ["Barracks cost +50%", 1]]],
   muck: ["“Lost a boot on Mill Street. Went back with a rake and found two.”", [["Filth −30%"], ["Lowlands grudge", 1]], [["Filth −3% a year", 0, 1]]],
   flood: ["“Woke up and the bed had moved. I was in next door’s beans.”", [["Floods −70%"]], [["Floods −5% a year", 0, 1]]],
-  soil: ["“Nothing comes up past my knee now. Except behind the privy.”", [["Harvest +35%"], ["Highlands grudge", 1], ["Midlands grudge", 1]], [["Harvest +1.5% a year", 0, 1]]],
+  soil: ["“Nothing comes up past my knee now. Except behind the privy.”", [["Harvest +35%"], ["Highlands grudge", 1], ["Midlands grudge", 1]], [["Crops +1.5% a year", 0, 1]]],
   marsh: ["“I slept in a sack. By Thursday they knew about sacks.”", [["Gnats −80%"], ["Opens the marsh"]], [["Gnats −4% a year", 0, 1]]],
-  peace: ["“My sister married up the hill. I know because somebody told me.”", [["Old grudges −50%"]], [["Forgiving +2% a year", 0, 1]]],
+  peace: ["“My sister married up the hill. I know because somebody told me.”", [["Old grudges −50%"]], [["Grudges fade +2% a year", 0, 1]]],
 };
 const schCard = (id, at) => {
   const q = SCHEMES[id],
@@ -10209,7 +10214,7 @@ const going9 = (k) => {
     bar = (n, v, bad, w) =>
       `<div class="gr"><div style="display:flex;justify-content:space-between"><span>${n}</span><span class="${bad ? "bad" : "dim"}">${w}</span></div><i><b style="width:${Math.round(Math.min(1, v) * 100)}%${bad ? ";background:var(--red)" : ""}"></b></i></div>`,
     top = QUICK[k] || g >= 2;
-  return `<span class="dim" style="display:block;margin-top:3px">Since year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}</span>${bar("What it does", g / 2, 0, QUICK[k] ? "all of it" : top ? "as much as it will" : "more every year")}${vsW(k)}`;
+  return `<span class="dim" style="display:block;margin-top:3px">Since year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}</span>${bar("What it does", QUICK[k] ? 1 : g / 2, 0, QUICK[k] ? "all of it" : top ? "as much as it will" : "more every year")}${vsW(k)}`;
 };
 const BIGW = [
   [
@@ -10289,7 +10294,7 @@ const big = (z) => {
 };
 const yet = (z) => {
   const l = Object.keys(SCHEMES).filter((id) => !S.seen[id] && (SCHEMES[id].all ? z < 0 : SCHEMES[id].z === z));
-  return l.length ? `<p class="dim">They would ask for more after: ${l.map((id) => SCHEMES[id].need.toLowerCase()).join("; ")}.</p>` : "";
+  return l.length ? `<p class="dim" style="margin:6px 0 2px">Still to earn</p><ul class="rows">${l.map((id) => `<li><span>${SCHEMES[id].need}</span></li>`).join("")}</ul>` : "";
 };
 const schemes = () => {
   const s = seen(),
@@ -10301,7 +10306,7 @@ const schemes = () => {
         : `<button type="button" class="opt" data-sch="${id}"><b>${q.n}</b><span>${SAID[id][0]}</span></button>`;
     };
   veil(
-    `<h2>Schemes</h2><p class="dim">They have to have been through something first. No going back.</p>${[
+    `<h2>Schemes</h2><p class="dim">A level asks once it has earned it. There is no going back.</p>${[
       0, 1, 2,
     ]
       .map((z) => {
@@ -12874,7 +12879,7 @@ requestAnimationFrame((t) => {
 
 /* ui/20-version.js */
 /* the page fetches a newer one by itself, if there is one and nobody has started playing yet */
-const VERSION = "81a5fd7";
+const VERSION = "262243d";
 fetch("version.txt?" + Date.now(), { cache: "no-store" })
   .then((r) => (r.ok ? r.text() : VERSION))
   .then((t) => {
@@ -12883,5 +12888,5 @@ fetch("version.txt?" + Date.now(), { cache: "no-store" })
   })
   .catch(() => {});
 </script>
-<script type="module" src="engine.js?v=81a5fd7"></script>
+<script type="module" src="engine.js?v=262243d"></script>
 </body></html>

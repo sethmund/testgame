@@ -1602,3 +1602,5 @@ ul.how li {
   text-align: center;
   margin-top: 10px;
 }
+.two2 button{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.two2 button *{white-space:normal}

@@ -161,7 +161,7 @@ const going9 = (k) => {
     bar = (n, v, bad, w) =>
       `<div class="gr"><div style="display:flex;justify-content:space-between"><span>${n}</span><span class="${bad ? "bad" : "dim"}">${w}</span></div><i><b style="width:${Math.round(Math.min(1, v) * 100)}%${bad ? ";background:var(--red)" : ""}"></b></i></div>`,
     top = QUICK[k] || g >= 2;
-  return `<span class="dim" style="display:block;margin-top:3px">Since year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}</span>${bar("What it does", g / 2, 0, QUICK[k] ? "all of it" : top ? "as much as it will" : "more every year")}${vsW(k)}`;
+  return `<span class="dim" style="display:block;margin-top:3px">Since year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}</span>${bar("What it does", QUICK[k] ? 1 : g / 2, 0, QUICK[k] ? "all of it" : top ? "as much as it will" : "more every year")}${vsW(k)}`;
 };
 const BIGW = [
   [
@@ -241,7 +241,7 @@ const big = (z) => {
 };
 const yet = (z) => {
   const l = Object.keys(SCHEMES).filter((id) => !S.seen[id] && (SCHEMES[id].all ? z < 0 : SCHEMES[id].z === z));
-  return l.length ? `<p class="dim">They would ask for more after: ${l.map((id) => SCHEMES[id].need.toLowerCase()).join("; ")}.</p>` : "";
+  return l.length ? `<p class="dim" style="margin:6px 0 2px">Still to earn</p><ul class="rows">${l.map((id) => `<li><span>${SCHEMES[id].need}</span></li>`).join("")}</ul>` : "";
 };
 const schemes = () => {
   const s = seen(),
@@ -253,7 +253,7 @@ const schemes = () => {
         : `<button type="button" class="opt" data-sch="${id}"><b>${q.n}</b><span>${SAID[id][0]}</span></button>`;
     };
   veil(
-    `<h2>Schemes</h2><p class="dim">They have to have been through something first. No going back.</p>${[
+    `<h2>Schemes</h2><p class="dim">A level asks once it has earned it. There is no going back.</p>${[
       0, 1, 2,
     ]
       .map((z) => {
