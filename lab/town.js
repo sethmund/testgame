@@ -64,10 +64,10 @@ const held = (m, b, r) => (r === "water" || r === "gnat" || r === "fly" || r ===
 const LEAK = (m) => (m.shut ? 0.004 : 0.1 * (1 + 0.25 * m.market));
 function shape(N, m) {
   const mk = (w, as) => { const tot = [0, 1, 2].map((p) => { let t = 0; for (let a = 0; a < A; a++) t += w[a] * N[p * A + a]; return t || 1; }), lk = LEAK(m);
-    return Array.from({ length: K }, (_, g) => Float64Array.from({ length: K }, (_, h) => { const p = (g / A) | 0, q = (h / A) | 0, a = g % A, b = h % A; return w[a] * (p === q ? 1 - lk : lk / 2) * ((1 - as) * w[b] * N[h] / tot[q] + (a === b ? as : 0)); })); };
+    return Array.from({ length: K }, (_, g) => Float64Array.from({ length: K }, (_, h) => { const p = (g / A) | 0, q = (h / A) | 0, a = g % A, b = h % A; return w[a] * (p === q ? 0.9 : lk / 2) * ((1 - as) * w[b] * N[h] / tot[q] + (a === b ? as : 0)); })); };
   return { meet: mk(MEETS, 0.35), sex: mk(COURTS, 0.3) };
 }
-const flow = (r, p, q, m) => (FLOW[r] ? FLOW[r][p][q] : p === q ? 1 - LEAK(m) : LEAK(m) / 2);
+const flow = (r, p, q, m) => (FLOW[r] ? FLOW[r][p][q] : p === q ? 0.9 : LEAK(m) / 2);
 // next-generation matrix: who each case in h gives it to in g, over all routes
 function ngm(b, N, m, M, beta = 1) {
   const G = Array.from({ length: K }, () => new Float64Array(K)), np = [0, 1, 2].map((p) => { let t = 0; for (let a = 0; a < A; a++) t += N[p * A + a]; return t || 1; });
