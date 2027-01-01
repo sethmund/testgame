@@ -1004,7 +1004,8 @@ function step(S) {
           sick: O.sick,
           dead: O.dead,
           share: O.dead / O.n,
-          ill: O.sick / O.n,
+          // out of everybody who was here for any of it, and that means the newcomers and the newborn too
+          ill: Math.min(1, O.sick / (O.n + S.tally.born + S.tally.came - (O.in0 ?? S.tally.born + S.tally.came))),
           apart: O.apart ?? 0,
         });
         if (!O.great) learn(S, O);

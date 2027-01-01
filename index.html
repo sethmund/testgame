@@ -6927,7 +6927,8 @@ function step(S) {
           sick: O.sick,
           dead: O.dead,
           share: O.dead / O.n,
-          ill: O.sick / O.n,
+          // out of everybody who was here for any of it, and that means the newcomers and the newborn too
+          ill: Math.min(1, O.sick / (O.n + S.tally.born + S.tally.came - (O.in0 ?? S.tally.born + S.tally.came))),
           apart: O.apart ?? 0,
         });
         if (!O.great) learn(S, O);
@@ -7458,6 +7459,7 @@ function begun9(S, k, n, z) {
     sick: n,
     dead: 0,
     n: S.ppl.length,
+    in0: S.tally.born + S.tally.came,
     w: [],
     road: k === "moth" && z != null && S.world > 0,
     z: z ?? by.indexOf(Math.max(...by)),
@@ -12879,7 +12881,7 @@ requestAnimationFrame((t) => {
 
 /* ui/20-version.js */
 /* the page fetches a newer one by itself, if there is one and nobody has started playing yet */
-const VERSION = "5299290";
+const VERSION = "8859966";
 fetch("version.txt?" + Date.now(), { cache: "no-store" })
   .then((r) => (r.ok ? r.text() : VERSION))
   .then((t) => {
@@ -12888,5 +12890,5 @@ fetch("version.txt?" + Date.now(), { cache: "no-store" })
   })
   .catch(() => {});
 </script>
-<script type="module" src="engine.js?v=5299290"></script>
+<script type="module" src="engine.js?v=8859966"></script>
 </body></html>
