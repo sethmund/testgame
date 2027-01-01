@@ -134,7 +134,7 @@ function needs(S, c = count(S), fk = S.fate.k) {
 }
 // how near they are to being ready for it, from nothing to one
 const ready = (S, c = count(S)) =>
-  needs(S, c).reduce((a, q) => a + q.w * q.v, 0) * (1 - TUNE.rust * (S.slip || 0)) * (1 - alone(c.n) * S.shsh.reduce((a, v, z) => a + v * TUNE.roof[z], 0)) * (S.stay ? 1 - TUNE.worn : 1);
+  needs(S, c).reduce((a, q) => a + q.w * q.v, 0) * (1 - TUNE.rust * (S.slip || 0)) * (1 - alone(c.n) * S.shsh.reduce((a, v, z) => a + v * TUNE.roof[z], 0));
 // what share of them it takes. There is not much between being ready and not
 const takes9 = (S, p) => {
   const [lo, hi] = { flood: [0.45, 0.9], drought: [0.5, 0.92], plague: [0.55, 0.94] }[S.fate.k];

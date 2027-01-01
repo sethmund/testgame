@@ -97,6 +97,8 @@ const save = () => {
           +!!p.back,
           +!!p.road,
           p.lent || 0,
+          p.x || 0,
+          p.wk || 0,
         ]),
       }),
     );
@@ -106,7 +108,7 @@ const load = () => {
   try {
     const o = JSON.parse(localStorage.getItem(KEY));
     if (!o || o.over) return null;
-    o.ppl = o.ppl.map(([a, z, f, im, i, h, c, back, road, lent]) => ({
+    o.ppl = o.ppl.map(([a, z, f, im, i, h, c, back, road, lent, x, wk]) => ({
       a,
       z,
       f: !!f,
@@ -117,6 +119,8 @@ const load = () => {
       back,
       road,
       ...(lent ? { lent } : {}),
+      ...(x ? { x } : {}),
+      ...(wk ? { wk } : {}),
     }));
     o.r = rng(o);
     bind5(o);

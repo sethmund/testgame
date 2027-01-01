@@ -67,7 +67,6 @@ const TUNE = Object.assign(
     sw: 0.024,
     sl: 0.8,
     sd: 0.22,
-    hr: { moth: 1.3, glass: 1.6, kneel: 2.2, thorn: 1.6, lodger: 1.6, ember: 1.7, vow: 1.5, mega: 1.5 },
     slag: 0.018,
     big: 1.4,
     lo: 0.55,
@@ -82,16 +81,12 @@ const TUNE = Object.assign(
     vec: 0.8,
     wat: 0.5,
     boma: 0.13,
-    deadly: [0.89, 2.5, 3.95],
     last: 0.2,
-    // how many people it takes before a sickness never runs out of somebody new, and how hard it goes on them after that
-    ccs: 1000,
-    stay: 0.2,
-    toll: 0.5,
-    wane: 0.15,
-    // the share of the sick beds it never gives back, and how much less ready it leaves them for anything else
-    beds: 0.35,
-    worn: 0.16,
+    // how often an everyday sickness comes in off the road, each year, and how much of the work it takes with it
+    carts: 1.5,
+    weigh: 6,
+    birth: 0.195,
+    frail: 1.2,
     // years without one before they start to forget, how many of them there have to be, and what forgetting costs when it comes
     quiet: 8,
     many: 900,

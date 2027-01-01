@@ -44,9 +44,9 @@ const old = (k, c, g, e) => (a) => (a < 5 ? k : a < 15 ? c : a < 55 ? g : e);
 const SICK = {
   moth: { n: "Pale Moth", kin: "smallpox", R0: 5.5, via: { air: 0.75, bed: 0.25 }, linger: { bed: 14 }, lat: [12, 9], inf: [9, 5], quiet: 0, cf: old(0.42, 0.25, 0.26, 0.45), wane: 0 },
   glass: { n: "Glasswater", kin: "cholera", R0: 2.4, via: { water: 0.8, food: 0.2 }, linger: { water: 14 }, lat: [2, 2], inf: [6, 2], quiet: 0.6, cf: old(0.55, 0.4, 0.4, 0.6), wane: 3, learns: 0.5 },
-  kneel: { n: "The Kneeling", kin: "anthrax", R0: 0, via: {}, wild: { soil: 260 }, lat: [4, 2], inf: [10, 3], quiet: 0, cf: old(0.45, 0.4, 0.44, 0.5), wane: 8 },
+  kneel: { n: "The Kneeling", kin: "anthrax", R0: 0, via: {}, wild: { soil: 900 }, lat: [4, 2], inf: [10, 3], quiet: 0, cf: old(0.45, 0.4, 0.44, 0.5), wane: 8 },
   thorn: { n: "Thornface", kin: "louse-borne typhus", R0: 2.8, via: { bed: 0.85, touch: 0.15 }, linger: { bed: 21 }, lat: [11, 6], inf: [14, 4], quiet: 0.1, cf: old(0.12, 0.1, 0.35, 0.6), wane: 20 },
-  lodger: { n: "The Lodger", kin: "tuberculosis", R0: 3, via: { air: 1 }, lat: [240, 2], inf: [600, 2], quiet: 0, cf: old(0.6, 0.35, 0.5, 0.6), wane: 0, nap: [0.1, 0.0025], back: 1 },
+  lodger: { n: "The Lodger", kin: "tuberculosis", R0: 4.5, via: { air: 1 }, lat: [240, 2], inf: [600, 2], quiet: 0, cf: old(0.6, 0.35, 0.5, 0.6), wane: 0, nap: [0.15, 0.006], back: 1 },
   ember: { n: "Slow Ember", kin: "typhoid", R0: 2.6, via: { water: 0.45, food: 0.55 }, linger: { water: 21 }, lat: [14, 4], inf: [28, 2], quiet: 0.3, cf: old(0.12, 0.1, 0.2, 0.3), wane: 2, carry: (a) => (a < 20 ? 0.005 : a < 45 ? 0.03 : 0.08), carrier: 0.03, learns: 0.3 },
   vow: { n: "The Long Promise", kin: "syphilis, and a little HIV", R0: 2.2, via: { sex: 1 }, lat: [25, 3], inf: [520, 2], quiet: 0.5, cf: old(0, 0, 0.35, 0.4), wane: 0 },
   quick: { n: "Quickhand", kin: "bacillary dysentery", R0: 2, via: { fly: 0.7, touch: 0.3 }, linger: { fly: 3 }, lat: [2, 2], inf: [10, 2], quiet: 0.3, cf: old(0.05, 0.008, 0.006, 0.05), wane: 1, learns: 0.7 },

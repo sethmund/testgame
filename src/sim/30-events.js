@@ -381,7 +381,7 @@ const ASKS = {
             t = CURE[k].f(S);
           if (S.know[k] > 2 || S.r() < 0.6) {
             S.gone[k] = year(S);
-            for (const p of S.ppl) p.i = 0;
+            EPI.rid(S, k);
             tell(S, t, "bad");
             note(S, 2, `They are rid of ${HARD[k].n}`, `${t} ${HARD[k].how}`, 1, "good", "");
           } else {
@@ -427,8 +427,8 @@ const ASKS = {
           S.fd[2] -= v;
           S.fd[1] += v;
           for (const p of S.ppl)
-            if (p.z === 2 && p.a > 14 && p.a < 50 && !p.i && !p.h && !(S.out.k === "moth" && p.im) && S.r() < 0.05)
-              p.i = 1;
+            if (p.z === 2 && p.a > 14 && p.a < 50 && !EPI.has9(p, S.out.k) && S.r() < 0.05)
+              EPI.give(S, p, S.out.k);
           ease(S, 1, 2, 0.45);
           trust(S, 1, 12);
           trust(S, 2, -7);

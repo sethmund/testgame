@@ -55,7 +55,7 @@ function extra(S, c, tk) {
     tell(S, `${n} of the ${S.loan.n} who were lent have gone home.`, "", S.loan.from);
     S.loan = null;
   }
-  for (const k in S.soft) if (S.soft[k] && r() < TUNE.shift * dt) S.imm[k] = S.imm[k].map((v) => v * 0.25);
+  for (const k in S.soft) if (S.soft[k] && r() < TUNE.shift * dt) EPI.shift(S, k);
   if (c.n > 90)
     for (const z of [1, 2])
       if (S.load[z] > 0.3 && S.t - (S.told["bed" + z] ?? -9999) > TICKS * 6) {
@@ -176,13 +176,15 @@ function great(S, c, tk) {
     for (const x of S.ppl) {
       x.h = 0;
       x.i = 0;
+      if (x.x) delete x.x.mega;
     }
+    S.out = null;
     spark(S, "mega");
     if (S.out) {
       S.out.great = F.waves + 1;
       for (const x of S.ppl)
         if (!x.i && S.r() < 0.03) {
-          x.i = 1;
+          EPI.give(S, x, "mega");
           S.out.sick++;
         }
     }
