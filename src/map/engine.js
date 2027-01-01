@@ -2451,7 +2451,10 @@ async function start() {
   okT.minFilter = okT.magFilter = THREE.LinearFilter;
   okT.needsUpdate = true;
   const siltU = { value: 0 },
-    levelU = { value: -9 };
+    levelU = { value: -9 },
+    // x: what people leave in the river. y: what the works leave. z: how far it has got into the fields
+    polU = { value: new THREE.Vector3() },
+    polTo = new THREE.Vector3();
   let cellH = null;
   gm.onBeforeCompile = (sh) => {
     sh.uniforms.wearMap = { value: wearTex };
@@ -2465,6 +2468,7 @@ async function start() {
     sh.uniforms.uRise = riseU;
     sh.uniforms.uBog = bogU;
     sh.uniforms.uLow = lowU;
+    sh.uniforms.uPol = polU;
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying float gH; varying vec3 gP3, gN3;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\ngH = position.y; gP3 = position; gN3 = normal;");
@@ -2472,7 +2476,7 @@ async function start() {
       .replace(
         "#include <common>",
         `#include <common>
-      uniform sampler2D wearMap, muckMap, uField, okMap; uniform float uOk; uniform float uRise, uBog, uLow, uSilt, uDirt, uTime; varying float gH; varying vec3 gP3, gN3;
+      uniform sampler2D wearMap, muckMap, uField, okMap; uniform float uOk; uniform float uRise, uBog, uLow, uSilt, uDirt, uTime; uniform vec3 uPol; varying float gH; varying vec3 gP3, gN3;
       float h2(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }`,
       )
@@ -2493,10 +2497,22 @@ async function start() {
           float w = clamp(bog * 7., 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.47, .60, .60), w * .34); float l = (1. - smoothstep(.075, .075 + px * .30, abs(fy - .5))) * run * w; diffuseColor.rgb = mix(diffuseColor.rgb, blue, l * mix(.35, .85, near)); }
         // gravel
         if (F.a > .1 && rise9 < 2.) { vec2 gc = floor(q * .95); float gr = h2(gc), s = step(.62, gr) * (1. - smoothstep(.13 + gr * .12, .19 + gr * .12 + px * .5, length(fract(q * .95) - vec2(.35 + .3 * h2(gc + 9.), .35 + .3 * h2(gc + 4.))))) * near; diffuseColor.rgb = mix(mix(vec3(.80, .77, .66), vec3(.62, .60, .52), n2 + .5), ink, s * .55); }
+        // what it has left on the banks below the city, and what will not grow there
+        if (uPol.z > .01 && q.x > 770. && F.r > -2.) { float w = vn(q * .045 + 5.), k = (1. - smoothstep(10. + 30. * uPol.z, 26. + 62. * uPol.z, F.r + (w - .5) * 34.)) * smoothstep(770., 850., q.x) * smoothstep(0., .25, uPol.z); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.47, .40, .24), vec3(.33, .30, .22), w), k * .62);
+          vec2 g = floor(q * .32); float h = h2(g + 31.); vec2 o = fract(q * .32) - vec2(.3 + .4 * h2(g + 2.), .3 + .4 * h2(g + 6.)); diffuseColor.rgb = mix(diffuseColor.rgb, ink, step(.66, h) * k * near * (1. - smoothstep(.05, .05 + px * .32, min(abs(o.x + o.y * .5) + step(.22, abs(o.y)), abs(o.x - o.y * .6) + step(.16, abs(o.y)))))); }
         if (in1 > 0.) { float deep = smoothstep(1., 22., d + n1 * 6.); vec3 c = mix(vec3(.40, .575, .665), vec3(.265, .425, .525), deep), hi = vec3(.62, .75, .80);
           c = mix(c, hi, smoothstep(.62, .74, vn(q * vec2(.05, .16) + vec2(-uTime * .04, 0.))) * .22);
           // lines that follow the bank in, broken where the ink ran out
           float e = d + n2 * 1.3 + n1 * 1.4; for (int i = 0; i < 6; i++) { float L = i == 0 ? 3.2 : i == 1 ? 7. : i == 2 ? 12. : i == 3 ? 18.5 : i == 4 ? 28. : 41., a2 = max(px * .55, .17), run = smoothstep(.30 + .07 * float(i), .42 + .07 * float(i), vn(q * .055 + float(i) * 7.7)); c = mix(c, blue, (1. - smoothstep(a2, a2 * 2.4, abs(e - L))) * run * max(.16, .66 - .12 * float(i)) * mix(.4, 1., near)); }
+          // it goes in at the banks in the city, and by the Lowlands it is everybody's
+          if (river > stream && q.x > 430.) { float go9 = clamp((q.x - 470.) / 330., 0., 1.), far9 = mix(2.5, 46., go9), a9 = uPol.x * smoothstep(430., 540., q.x), b9 = uPol.y * smoothstep(520., 640., q.x);
+            float drift = vn(q * vec2(.022, .17) + vec2(-uTime * .22, n1 * 2.)), curl = vn(q * vec2(.06, .30) + vec2(-uTime * .30, 9.));
+            float m9 = a9 * (1. - smoothstep(far9 * .55, far9, d + (drift - .5) * 14.)) * mix(.72, 1., drift); c = mix(c, mix(vec3(.235, .20, .075), vec3(.125, .115, .05), curl), clamp(m9 * 1.05, 0., .93));
+            float s9 = b9 * smoothstep(.50, .64, vn(q * vec2(.016, .24) + vec2(-uTime * .20, 21.))); c = mix(c, vec3(.035, .036, .042), s9 * .78);
+            // the lines on it thicken, and things go by
+            c = mix(c, ink, smoothstep(.70, .76, curl) * m9 * .5 * mix(.4, 1., near));
+            vec2 f9 = vec2(q.x - uTime * 7., q.y) * .17, i9 = floor(f9); float h9 = h2(i9 + 3.); vec2 o9 = fract(f9) - vec2(.25 + .5 * h2(i9 + 8.), .25 + .5 * h2(i9 + 5.)); float l9 = length(o9 * vec2(.7, 1.5)); float on9 = step(1. - .42 * m9, h9);
+            c = mix(c, vec3(.60, .56, .36), on9 * (1. - smoothstep(.10, .10 + px * .2, l9))); c = mix(c, ink, on9 * (1. - smoothstep(.02, .02 + px * .17, abs(l9 - .13))) * .9); }
           c = mix(c, blue, (1. - smoothstep(.3, 2.3, d)) * .62);
           diffuseColor.rgb = mix(diffuseColor.rgb, c, in1); WQ = in1; }
         float gw = length(vec2(dFdx(d), dFdy(d))) / max(px * .7, .001), d0 = abs(d) / clamp(gw, .12, 1.), w0 = max(px * .75, mix(.75, .45, smoothstep(2., -2., F.g) * step(river, 0.))), brk = max(smoothstep(.18, .3, vn(q * .09 + 11.)), .55); diffuseColor.rgb = mix(diffuseColor.rgb, ink, (1. - smoothstep(w0, w0 + max(px, .35), d0)) * brk * (F.b > .01 && river < -3. && stream < -3. ? .8 : 1.)); }
@@ -3066,6 +3082,8 @@ async function start() {
         l = typeof S !== "undefined" && S ? Math.max(S.sky === "drought" ? 1 : 0, S.sg ? lev9(S, "drought") * 0.35 : 0) : 0;
       bogU.value += (b - bogU.value) * Math.min(1, dt * 1.2);
       lowU.value += (l - lowU.value) * Math.min(1, dt * 0.5);
+      if (typeof S !== "undefined" && S && S.filth != null) polTo.set(murk(S), cinder(S), Math.min(1, ((S.sour || 0) + (S.slag || 0)) / 0.3));
+      polU.value.lerp(polTo, Math.min(1, dt * 0.7));
     }
     if (rain.visible) {
       const R = Math.max(130, Math.min(900, cam.position.distanceTo(orbit.target) * 0.42)),

@@ -713,12 +713,59 @@ canvas {
   display: flex;
   gap: 6px;
 }
+#go {
+  width: calc(100vw - 20px);
+  max-width: 560px;
+}
 #go button {
+  flex: 1;
   background: var(--card);
   border: 1.5px solid var(--ink);
-  min-height: 44px;
-  padding: 0 10px;
-  font-size: 14.5px;
+  min-height: 50px;
+  padding: 3px 4px 4px;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+}
+#go [data-fly="all"] {
+  flex: 0 0 42px;
+}
+#go [data-fly="high"] {
+  border-top: 5px solid var(--high);
+}
+#go [data-fly="mid"] {
+  border-top: 5px solid var(--mid);
+}
+#go [data-fly="low"] {
+  border-top: 5px solid var(--low);
+}
+#go b {
+  display: block;
+  font-weight: 400;
+}
+#go span {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+}
+#go i {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-style: normal;
+  font-size: 12.5px;
+  font-variant-numeric: lining-nums;
+}
+#go i svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+#go .bad {
+  color: var(--red);
 }
 #bar {
   position: fixed;
@@ -1233,7 +1280,7 @@ canvas {
 #chips {
   position: fixed;
   z-index: 1;
-  top: calc(127px + env(safe-area-inset-top));
+  top: calc(134px + env(safe-area-inset-top));
   left: calc(10px + env(safe-area-inset-left));
   max-width: calc(100vw - 20px);
   display: flex;

@@ -44,6 +44,9 @@ const FISH = [
     "the lower stream on the left",
   ],
   fishOf = (S, q) => 16 * S.fi[q] * (S.sky === "drought" ? 0.35 : S.sky === "flood" ? 0.8 : 1);
+// what is in the river below the city, from nothing to one: what people leave, and what the works leave
+const murk = (S) => clampN((S.filth * wr9(S, "pipe", 1.5) - 0.11) / 0.36, 0, 1),
+  cinder = (S) => clampN((S.slag || 0) / 0.25, 0, 1);
 function streams(S, c, tk) {
   const dt = 1 / TICKS,
     to = (S.sky === "flood" ? 0.86 : S.sky === "drought" ? 0.08 : 0.4) * dn9(S, "ditch", 0.5);

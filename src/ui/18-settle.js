@@ -44,7 +44,9 @@ const TURNUP = [
 function begin(fresh) {
   S = (!fresh && load()) || newGame((Math.random() * 1e9) | 0, 1, KN.last);
   // so that the next one is not this one again
-  KN.last = { fate: S.fate.k, hard: Object.keys(HARD).filter((k) => !S.never.includes(k)) };
+  const hard = Object.keys(HARD).filter((k) => !S.never.includes(k));
+  KN.last = { hard, dealt: S.dealt ? KN.last?.dealt || [hard] : [hard, ...(KN.last?.dealt || [])].slice(0, 3) };
+  S.dealt = 1;
   keepK();
   document.body.classList.toggle("first", S.first != null);
   S.skies = S.skies || [];

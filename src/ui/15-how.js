@@ -465,6 +465,31 @@ const thing3 = (q) => {
     "thing",
   );
 };
+// what is in the river, whose it is, and what it does further down. What it does to people is for them to notice
+const thing5 = () => {
+  const c = count(S),
+    m = murk(S),
+    w = cinder(S),
+    a = [
+      ["People in the city, and how crowded they are", (c.z[1] / 900) ** 0.6 * Math.min(1.6, c.n ? c.z[1] / Math.max(6, S.beds[1]) : 0) * [1.35, 0.85, 0.42][S.pol.pits] * (1 - 0.6 * S.bathd) * dn9(S, "lined", 0.55) * dn9(S, "pipe", 0.7) * (1 - 0.25 * S.served[1]) * (0.85 + 0.2 * S.close[1] + 0.5 * S.shsh[1])],
+      ["The works", Math.min(0.2, S.B.works * 0.011) + 0.14 * hm(S, "night")],
+    ],
+    t = Math.max(0.01, a.reduce((q, x) => q + x[1], 0)),
+    say = m > 0.75 ? "You can hear it. It has stopped sounding like water." : m > 0.45 ? "The Lowlands have started letting it stand in a bucket overnight. Something settles." : m > 0.15 ? "It goes past the city blue on one side and not on the other." : w > 0.2 ? "There are black streaks in it below the works." : "You can see the stones.";
+  veil(
+    `<h2>The river, below the city</h2><p class="${m > 0.45 ? "bad" : ""}">${say}</p>${
+      m > 0.05 || w > 0.05
+        ? rows9("Where the filth comes from", a.filter((x) => x[1] / t > 0.03).sort((x, y) => y[1] - x[1]).map(([h, v]) => [h, pct(v / t), 0]))
+        : ""
+    }${rows9("What it is doing further down", [
+      ["Harvest, from filth", S.sour > 0.005 ? `−${pct(S.sour)}` : "nothing", S.sour > 0.05 ? 1 : 0],
+      ["Harvest, from the works", S.slag > 0.005 ? `−${pct(S.slag)}` : "nothing", S.slag > 0.05 ? 1 : 0],
+      ["Fish, every year", S.filth > 0.05 ? `−${Math.max(1, Math.round(20 * S.filth * Math.min(1, c.w[2] / 45)))}%` : "nothing", S.filth > 0.4 ? 1 : 0],
+      ["The Lowlands", S.filth > 0.3 ? "know whose it is" : "have not said anything", S.filth > 0.3 ? 1 : 0],
+    ])}<div class="act2" style="grid-template-columns:1fr 1.6fr"><button type="button" data-shut>Leave it</button><button type="button" data-how="filth">What can be done</button></div>`,
+    "thing",
+  );
+};
 const thing4 = () =>
   veil(
     `<h2>The marsh</h2><p>${S.bog > 0.55 ? "It has come up a long way. It will go back when the wet years do." : S.bog < 0.25 ? "It has gone back further than anybody remembers." : "It comes up in wet years and goes back in dry ones."}</p>${rows9("Now", HOW.marsh[5]())}<div class="act2" style="grid-template-columns:1fr 1.6fr"><button type="button" data-shut>Leave it</button><button type="button" data-how="marsh">How the marsh works</button></div>`,

@@ -718,12 +718,59 @@ canvas {
   display: flex;
   gap: 6px;
 }
+#go {
+  width: calc(100vw - 20px);
+  max-width: 560px;
+}
 #go button {
+  flex: 1;
   background: var(--card);
   border: 1.5px solid var(--ink);
-  min-height: 44px;
-  padding: 0 10px;
-  font-size: 14.5px;
+  min-height: 50px;
+  padding: 3px 4px 4px;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+}
+#go [data-fly="all"] {
+  flex: 0 0 42px;
+}
+#go [data-fly="high"] {
+  border-top: 5px solid var(--high);
+}
+#go [data-fly="mid"] {
+  border-top: 5px solid var(--mid);
+}
+#go [data-fly="low"] {
+  border-top: 5px solid var(--low);
+}
+#go b {
+  display: block;
+  font-weight: 400;
+}
+#go span {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+}
+#go i {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-style: normal;
+  font-size: 12.5px;
+  font-variant-numeric: lining-nums;
+}
+#go i svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+#go .bad {
+  color: var(--red);
 }
 #bar {
   position: fixed;
@@ -1238,7 +1285,7 @@ canvas {
 #chips {
   position: fixed;
   z-index: 1;
-  top: calc(127px + env(safe-area-inset-top));
+  top: calc(134px + env(safe-area-inset-top));
   left: calc(10px + env(safe-area-inset-left));
   max-width: calc(100vw - 20px);
   display: flex;
@@ -1648,7 +1695,7 @@ ul.how li {
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script></head>
 <body><h1 hidden>Foulground</h1><p id="wait">Unrolling the map</p><div id="dull"></div>
 <div id="top" class="sheet"><div id="yr"><b></b><span></span></div><button id="folk" type="button" aria-label="The count"><b></b><u>people</u></button><button class="tick" id="pause" type="button"></button><button class="tick" id="fast" type="button"></button></div>
-<div id="go"><button type="button" data-fly="all">All of it</button><button type="button" data-fly="high">Highlands</button><button type="button" data-fly="mid">Midlands</button><button type="button" data-fly="low">Lowlands</button></div>
+<div id="go"><button type="button" data-fly="all">All</button><button type="button" data-fly="high"><b>Highlands</b><span></span></button><button type="button" data-fly="mid"><b>Midlands</b><span></span></button><button type="button" data-fly="low"><b>Lowlands</b><span></span></button></div>
 <div id="chips"><button id="dis" type="button" data-coming hidden></button><button id="owe" type="button" data-prom hidden></button></div>
 <p id="line" aria-live="polite"></p>
 <nav id="bar" class="sheet" aria-label="Menu"><button type="button" data-bar="build">Build</button><button type="button" data-bar="acc">Stores</button><button type="button" data-bar="deals">Trade</button><button type="button" data-bar="sch">Schemes</button><button type="button" data-bar="ways">Rules</button><button type="button" data-bar="book">Book</button></nav>
@@ -3054,6 +3101,13 @@ const rivAt = (x) => {
   return { y: a[1] + (b[1] - a[1]) * f, w: a[2] + (b[2] - a[2]) * f, a: Math.atan2(b[1] - a[1], 40) };
 };
 // how far to the water's edge
+// from the bank of the river itself. Less than nothing is in it
+const riverD = (x, y) => {
+  let d = 1e9;
+  for (let i = 0; i + 1 < RIV.length; i++)
+    d = Math.min(d, segD(x, y, RIV[i], RIV[i + 1]) - (RIV[i][2] + RIV[i + 1][2]) / 4);
+  return d;
+};
 const waterD = (x, y) => {
   let d = 1e9;
   for (let i = 0; i + 1 < RIV.length; i++)
@@ -4384,6 +4438,9 @@ const FISH = [
     "the lower stream on the left",
   ],
   fishOf = (S, q) => 16 * S.fi[q] * (S.sky === "drought" ? 0.35 : S.sky === "flood" ? 0.8 : 1);
+// what is in the river below the city, from nothing to one: what people leave, and what the works leave
+const murk = (S) => clampN((S.filth * wr9(S, "pipe", 1.5) - 0.11) / 0.36, 0, 1),
+  cinder = (S) => clampN((S.slag || 0) / 0.25, 0, 1);
 function streams(S, c, tk) {
   const dt = 1 / TICKS,
     to = (S.sky === "flood" ? 0.86 : S.sky === "drought" ? 0.08 : 0.4) * dn9(S, "ditch", 0.5);
@@ -5652,7 +5709,14 @@ function newGame(seed, bare, last) {
         .sort((x, y) => x[0] - y[0])
         .map((x) => x[1]),
     roll = mixup(Object.keys(SOFT));
-  do S.never = mixup(Object.keys(HARD)).slice(0, 5);
+  // two of them in each canyon. Any two, but the ones from the last three canyons are less likely
+  const lately = (k) => (last?.dealt || []).filter((g) => g.includes(k)).length;
+  do
+    S.never = Object.keys(HARD)
+      .map((k) => [r() ** (1 + 2 * lately(k)), k])
+      .sort((x, y) => x[0] - y[0])
+      .map((x) => x[1])
+      .slice(0, 5);
   while (last?.hard && last.hard.every((k) => !S.never.includes(k)));
   for (const k in SOFT) {
     const at = roll.indexOf(k);
@@ -9954,6 +10018,7 @@ function draw() {
   $("#yr span").textContent =
     `${season(S.t)}${S.sky === "drought" && S.t % TICKS >= 7 ? ", no rain" : S.sky === "flood" && S.t % TICKS >= 9 && S.t % TICKS < 14 ? ", flood" : ""}`;
   $("#folk b").textContent = fmt(c.n);
+  stocks(c);
   $("#pause").innerHTML = play
     ? '<svg viewBox="0 0 15 17"><path d="M1 0h4v17H1zM10 0h4v17h-4z" fill="var(--ink)"/></svg>'
     : '<svg viewBox="0 0 15 17"><path d="M1 0 15 8.5 1 17z" fill="var(--ink)"/></svg>';
@@ -10279,6 +10344,34 @@ Object.assign(SIGN9, {
     '<path d="M18 40V20h16v20zM16 20l4-7h12l4 7zM26 13V6M14 42h24"/><path d="M21 25l10 10M31 25 21 35" fill="none"/>',
   ),
 });
+
+/* ui/03b-stocks.js */
+/* what each level has, on the button that takes you there: months of food, lumber, iron. Red when there is not enough to put up a house, or to see the winter out */
+const PIC9 = {
+  f: '<svg viewBox="0 0 12 12"><path d="M6 12V3M6 5Q3 5 2.6 2Q5.6 2 6 5Q6.400 2 9.400 2Q9 5 6 5M6 8.500Q3 8.500 2.600 5.500Q5.600 5.500 6 8.500Q6.400 5.500 9.400 5.500Q9 8.500 6 8.500"/></svg>',
+  t: '<svg viewBox="0 0 12 12"><path d="M1 3.500 9 1.500 11 3 3 5zM1 3.500V6L3 7.500V5M3 7.500 11 5.500V3M1 7V9.500L3 11 11 9V6.500"/></svg>',
+  i: '<svg viewBox="0 0 12 12"><path d="M3 4H9L11 9.500H1zM3 4 4 2.500H8L9 4"/></svg>',
+};
+const k9 = (v) => (v < 1000 ? `${Math.floor(v)}` : `${(v / 1000).toFixed(1)}k`);
+const stocks = (c) => {
+  ["high", "mid", "low"].forEach((k, z) => {
+    const b = $(`#go [data-fly=${k}]`);
+    if (!b) return;
+    const m = months(S, c, z),
+      C = cost(S, HOME[z]),
+      few = (v, n) => v < Math.max(1, n),
+      R = [
+        ["f", c.z[z] ? (m > 99 ? "99" : m < 1 ? "0" : `${Math.round(m)}`) : "–", c.z[z] > 0 && m < 3, "months of food"],
+        ["t", k9(S.Tz[z]), few(S.Tz[z], C.t), "lumber"],
+        ["i", k9(S.Iz[z]), few(S.Iz[z], C.i), "iron"],
+      ],
+      h = R.map(([g, v, bad]) => `<i class="${bad ? "bad" : ""}">${PIC9[g]}${v}</i>`).join("");
+    if (b.dataset.g === h) return;
+    b.dataset.g = h;
+    b.lastElementChild.innerHTML = h;
+    b.setAttribute("aria-label", `${LEVELS[z]}. ${R.map(([, v, , n]) => `${v} ${n}`).join(", ")}`);
+  });
+};
 
 /* ui/04-build.js */
 let tabZ = 1,
@@ -11968,6 +12061,7 @@ window.onMapTap = (x, y, id) => {
   const q = patchAt(S, x, y);
   if (q) thing2(q);
   else if (x > 760 && strD(x, y) < 13) thing3([0, 1, 2, 3].sort((a, b) => strD(x, y, a) - strD(x, y, b))[0]);
+  else if (x > 340 && riverD(x, y) < 4) thing5();
   else if (bogAt(S, x, y)) thing4();
   else if (open) shut();
 };
@@ -12449,6 +12543,31 @@ const thing3 = (q) => {
     "thing",
   );
 };
+// what is in the river, whose it is, and what it does further down. What it does to people is for them to notice
+const thing5 = () => {
+  const c = count(S),
+    m = murk(S),
+    w = cinder(S),
+    a = [
+      ["People in the city, and how crowded they are", (c.z[1] / 900) ** 0.6 * Math.min(1.6, c.n ? c.z[1] / Math.max(6, S.beds[1]) : 0) * [1.35, 0.85, 0.42][S.pol.pits] * (1 - 0.6 * S.bathd) * dn9(S, "lined", 0.55) * dn9(S, "pipe", 0.7) * (1 - 0.25 * S.served[1]) * (0.85 + 0.2 * S.close[1] + 0.5 * S.shsh[1])],
+      ["The works", Math.min(0.2, S.B.works * 0.011) + 0.14 * hm(S, "night")],
+    ],
+    t = Math.max(0.01, a.reduce((q, x) => q + x[1], 0)),
+    say = m > 0.75 ? "You can hear it. It has stopped sounding like water." : m > 0.45 ? "The Lowlands have started letting it stand in a bucket overnight. Something settles." : m > 0.15 ? "It goes past the city blue on one side and not on the other." : w > 0.2 ? "There are black streaks in it below the works." : "You can see the stones.";
+  veil(
+    `<h2>The river, below the city</h2><p class="${m > 0.45 ? "bad" : ""}">${say}</p>${
+      m > 0.05 || w > 0.05
+        ? rows9("Where the filth comes from", a.filter((x) => x[1] / t > 0.03).sort((x, y) => y[1] - x[1]).map(([h, v]) => [h, pct(v / t), 0]))
+        : ""
+    }${rows9("What it is doing further down", [
+      ["Harvest, from filth", S.sour > 0.005 ? `−${pct(S.sour)}` : "nothing", S.sour > 0.05 ? 1 : 0],
+      ["Harvest, from the works", S.slag > 0.005 ? `−${pct(S.slag)}` : "nothing", S.slag > 0.05 ? 1 : 0],
+      ["Fish, every year", S.filth > 0.05 ? `−${Math.max(1, Math.round(20 * S.filth * Math.min(1, c.w[2] / 45)))}%` : "nothing", S.filth > 0.4 ? 1 : 0],
+      ["The Lowlands", S.filth > 0.3 ? "know whose it is" : "have not said anything", S.filth > 0.3 ? 1 : 0],
+    ])}<div class="act2" style="grid-template-columns:1fr 1.6fr"><button type="button" data-shut>Leave it</button><button type="button" data-how="filth">What can be done</button></div>`,
+    "thing",
+  );
+};
 const thing4 = () =>
   veil(
     `<h2>The marsh</h2><p>${S.bog > 0.55 ? "It has come up a long way. It will go back when the wet years do." : S.bog < 0.25 ? "It has gone back further than anybody remembers." : "It comes up in wet years and goes back in dry ones."}</p>${rows9("Now", HOW.marsh[5]())}<div class="act2" style="grid-template-columns:1fr 1.6fr"><button type="button" data-shut>Leave it</button><button type="button" data-how="marsh">How the marsh works</button></div>`,
@@ -12759,7 +12878,9 @@ const TURNUP = [
 function begin(fresh) {
   S = (!fresh && load()) || newGame((Math.random() * 1e9) | 0, 1, KN.last);
   // so that the next one is not this one again
-  KN.last = { fate: S.fate.k, hard: Object.keys(HARD).filter((k) => !S.never.includes(k)) };
+  const hard = Object.keys(HARD).filter((k) => !S.never.includes(k));
+  KN.last = { hard, dealt: S.dealt ? KN.last?.dealt || [hard] : [hard, ...(KN.last?.dealt || [])].slice(0, 3) };
+  S.dealt = 1;
   keepK();
   document.body.classList.toggle("first", S.first != null);
   S.skies = S.skies || [];
@@ -13101,7 +13222,7 @@ requestAnimationFrame((t) => {
 
 /* ui/20-version.js */
 /* the page fetches a newer one by itself, if there is one and nobody has started playing yet */
-const VERSION = "31b113c";
+const VERSION = "2f7e3c8";
 fetch("version.txt?" + Date.now(), { cache: "no-store" })
   .then((r) => (r.ok ? r.text() : VERSION))
   .then((t) => {
@@ -13110,5 +13231,5 @@ fetch("version.txt?" + Date.now(), { cache: "no-store" })
   })
   .catch(() => {});
 </script>
-<script type="module" src="engine.js?v=31b113c"></script>
+<script type="module" src="engine.js?v=2f7e3c8"></script>
 </body></html>

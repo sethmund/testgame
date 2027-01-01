@@ -160,6 +160,7 @@ function draw() {
   $("#yr span").textContent =
     `${season(S.t)}${S.sky === "drought" && S.t % TICKS >= 7 ? ", no rain" : S.sky === "flood" && S.t % TICKS >= 9 && S.t % TICKS < 14 ? ", flood" : ""}`;
   $("#folk b").textContent = fmt(c.n);
+  stocks(c);
   $("#pause").innerHTML = play
     ? '<svg viewBox="0 0 15 17"><path d="M1 0h4v17H1zM10 0h4v17h-4z" fill="var(--ink)"/></svg>'
     : '<svg viewBox="0 0 15 17"><path d="M1 0 15 8.5 1 17z" fill="var(--ink)"/></svg>';

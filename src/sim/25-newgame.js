@@ -234,7 +234,14 @@ function newGame(seed, bare, last) {
         .sort((x, y) => x[0] - y[0])
         .map((x) => x[1]),
     roll = mixup(Object.keys(SOFT));
-  do S.never = mixup(Object.keys(HARD)).slice(0, 5);
+  // two of them in each canyon. Any two, but the ones from the last three canyons are less likely
+  const lately = (k) => (last?.dealt || []).filter((g) => g.includes(k)).length;
+  do
+    S.never = Object.keys(HARD)
+      .map((k) => [r() ** (1 + 2 * lately(k)), k])
+      .sort((x, y) => x[0] - y[0])
+      .map((x) => x[1])
+      .slice(0, 5);
   while (last?.hard && last.hard.every((k) => !S.never.includes(k)));
   for (const k in SOFT) {
     const at = roll.indexOf(k);

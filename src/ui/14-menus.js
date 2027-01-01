@@ -164,6 +164,7 @@ window.onMapTap = (x, y, id) => {
   const q = patchAt(S, x, y);
   if (q) thing2(q);
   else if (x > 760 && strD(x, y) < 13) thing3([0, 1, 2, 3].sort((a, b) => strD(x, y, a) - strD(x, y, b))[0]);
+  else if (x > 340 && riverD(x, y) < 4) thing5();
   else if (bogAt(S, x, y)) thing4();
   else if (open) shut();
 };
