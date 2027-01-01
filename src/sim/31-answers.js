@@ -74,7 +74,7 @@ function decide(S, c) {
   if (S.t - (S.lastAsk || -99) < TICKS * 1.6 || S.out) return;
   for (const id in SCHEMES) {
     // one at a time. They have to live with the last one for a while first
-    if (!S.seen[id] && S.t - (S.last9 ?? -999) < TICKS * 5) continue;
+    if (!S.seen[id] && S.t - (S.sch9 ?? -999) < TICKS * 5) continue;
     const q = SCHEMES[id],
       g = SCHEMES[id].w;
     if (
@@ -84,7 +84,7 @@ function decide(S, c) {
     )
       continue;
     S.offer[id] = S.t;
-    if (!S.seen[id]) S.last9 = S.t;
+    if (!S.seen[id]) S.sch9 = S.t;
     S.seen[id] = S.seen[id] || S.t;
     S.lastAsk = S.t;
     S.ask = {

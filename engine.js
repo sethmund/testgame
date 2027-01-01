@@ -13,12 +13,12 @@ const between = (a, b) => a + rnd() * (b - a);
 const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 async function start() {
-  const map = await (await fetch("map/map.json?v=262243d")).json();
+  const map = await (await fetch("map/map.json?v=5299290")).json();
   const extra = { spots: map.spots };
   map.b0 = map.b;
   map.b = [];
   const texs = await Promise.all(
-    ["map/ground-1.jpg?v=262243d", "map/ground-2.jpg?v=262243d", "map/ground-3.jpg?v=262243d"].map((f) => new THREE.TextureLoader().loadAsync(f)),
+    ["map/ground-1.jpg?v=5299290", "map/ground-2.jpg?v=5299290", "map/ground-3.jpg?v=5299290"].map((f) => new THREE.TextureLoader().loadAsync(f)),
   );
   await Promise.race([
     Promise.all([

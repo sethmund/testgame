@@ -8788,7 +8788,7 @@ function decide(S, c) {
   if (S.t - (S.lastAsk || -99) < TICKS * 1.6 || S.out) return;
   for (const id in SCHEMES) {
     // one at a time. They have to live with the last one for a while first
-    if (!S.seen[id] && S.t - (S.last9 ?? -999) < TICKS * 5) continue;
+    if (!S.seen[id] && S.t - (S.sch9 ?? -999) < TICKS * 5) continue;
     const q = SCHEMES[id],
       g = SCHEMES[id].w;
     if (
@@ -8798,7 +8798,7 @@ function decide(S, c) {
     )
       continue;
     S.offer[id] = S.t;
-    if (!S.seen[id]) S.last9 = S.t;
+    if (!S.seen[id]) S.sch9 = S.t;
     S.seen[id] = S.seen[id] || S.t;
     S.lastAsk = S.t;
     S.ask = {
@@ -9398,7 +9398,7 @@ const SAID = {
   flood: ["“Woke up and the bed had moved. I was in next door’s beans.”", [["Floods −70%"]], [["Floods −5% a year", 0, 1]]],
   soil: ["“Nothing comes up past my knee now. Except behind the privy.”", [["Harvest +35%"], ["Highlands grudge", 1], ["Midlands grudge", 1]], [["Crops +1.5% a year", 0, 1]]],
   marsh: ["“I slept in a sack. By Thursday they knew about sacks.”", [["Gnats −80%"], ["Opens the marsh"]], [["Gnats −4% a year", 0, 1]]],
-  peace: ["“My sister married up the hill. I know because somebody told me.”", [["Old grudges −50%"]], [["Grudges fade +2% a year", 0, 1]]],
+  peace: ["“My sister married up the hill. I know because somebody told me.”", [["Old grudges −50%"]], [["Peace +2% a year", 0, 1]]],
 };
 const schCard = (id, at) => {
   const q = SCHEMES[id],
@@ -12879,7 +12879,7 @@ requestAnimationFrame((t) => {
 
 /* ui/20-version.js */
 /* the page fetches a newer one by itself, if there is one and nobody has started playing yet */
-const VERSION = "262243d";
+const VERSION = "5299290";
 fetch("version.txt?" + Date.now(), { cache: "no-store" })
   .then((r) => (r.ok ? r.text() : VERSION))
   .then((t) => {
@@ -12888,5 +12888,5 @@ fetch("version.txt?" + Date.now(), { cache: "no-store" })
   })
   .catch(() => {});
 </script>
-<script type="module" src="engine.js?v=262243d"></script>
+<script type="module" src="engine.js?v=5299290"></script>
 </body></html>

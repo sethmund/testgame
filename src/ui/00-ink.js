@@ -430,7 +430,7 @@ const SAID = {
   flood: ["“Woke up and the bed had moved. I was in next door’s beans.”", [["Floods −70%"]], [["Floods −5% a year", 0, 1]]],
   soil: ["“Nothing comes up past my knee now. Except behind the privy.”", [["Harvest +35%"], ["Highlands grudge", 1], ["Midlands grudge", 1]], [["Crops +1.5% a year", 0, 1]]],
   marsh: ["“I slept in a sack. By Thursday they knew about sacks.”", [["Gnats −80%"], ["Opens the marsh"]], [["Gnats −4% a year", 0, 1]]],
-  peace: ["“My sister married up the hill. I know because somebody told me.”", [["Old grudges −50%"]], [["Grudges fade +2% a year", 0, 1]]],
+  peace: ["“My sister married up the hill. I know because somebody told me.”", [["Old grudges −50%"]], [["Peace +2% a year", 0, 1]]],
 };
 const schCard = (id, at) => {
   const q = SCHEMES[id],
