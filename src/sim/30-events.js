@@ -104,6 +104,8 @@ const LATER = {
     trust(S, 1, 6);
   },
 };
+// what it costs to keep them careful. More every time they are asked
+const nagged = (S) => Math.round(S.ppl.length * Math.min(TUNE.nagm, TUNE.nag * (1 + (S.nag || 0))));
 const ASKS = {
   dead1: {
     gap: 300,
@@ -246,6 +248,57 @@ const ASKS = {
       S.broken = null;
     },
   },
+  // the longer it stays away, the sillier it all looks
+  forget: {
+    gap: 9,
+    when: (S, c) =>
+      // nobody asks what it costs while the barns are full
+      S.t % TICKS > 8 &&
+      S.t % TICKS < 14 &&
+      !S.out &&
+      !S.omen &&
+      !S.slip &&
+      S.since && c.n > TUNE.many && S.t - S.since > TUNE.quiet * TICKS,
+    z: 1,
+    h: (S) => (S.stay ? "Somebody always has it" : "It was a long time ago"),
+    p: (S) =>
+      S.stay
+        ? "“It only takes the ones who were poorly anyway.”"
+        : ["“Nobody has died of that since my gran.”", "“There’s children on half a loaf, and you’ve a man paid to sweep empty beds.”", "“My lad thinks we made it up.”"][
+            Math.min(2, S.nag || 0)
+          ],
+    a: [
+      [
+        "Let them stop",
+        (S) =>
+          S.B.far ? `Sick beds −${Math.ceil(S.B.far / 2) * 40}\nLumber +${Math.ceil(S.B.far / 2) * 10}` : "Nothing to pay",
+        (S) => {
+          const F = S.P.filter((p) => p.k === "far"),
+            n = Math.ceil(F.length / 2);
+          for (const p of F.slice(0, n)) gone8(S, p);
+          S.Tz[1] = Math.min(capT(S, 1), S.Tz[1] + n * 10);
+          S.slip = 1;
+          S.slipY = year(S);
+          S.nag = 0;
+          trust(S, 1, 6);
+        },
+      ],
+      [
+        "Keep them at it",
+        (S) => `Food −${nagged(S)}${S.nag ? `\nLast time −${S.nagP}` : ""}`,
+        (S) => {
+          const n = nagged(S),
+            v = Math.min(0.9, n / Math.max(1, total(S)));
+          S.fd = S.fd.map((f) => f * (1 - v));
+          S.nagP = n;
+          S.nag = (S.nag || 0) + 1;
+          S.since = S.t;
+          [0, 1, 2].forEach((z) => trust(S, z, -5));
+          sore(S, 2, 1, 1, 8 * S.nag);
+        },
+      ],
+    ],
+  },
   marks: {
     gap: 0,
     when: (S, c) => S.out && !S.out.told && S.out.sick > Math.max(5, c.n * 0.014),
@@ -328,7 +381,7 @@ const ASKS = {
             t = CURE[k].f(S);
           if (S.know[k] > 2 || S.r() < 0.6) {
             S.gone[k] = year(S);
-            for (const p of S.ppl) p.i = 0;
+            EPI.rid(S, k);
             tell(S, t, "bad");
             note(S, 2, `They are rid of ${HARD[k].n}`, `${t} ${HARD[k].how}`, 1, "good", "");
           } else {
@@ -374,8 +427,8 @@ const ASKS = {
           S.fd[2] -= v;
           S.fd[1] += v;
           for (const p of S.ppl)
-            if (p.z === 2 && p.a > 14 && p.a < 50 && !p.i && !p.h && !(S.out.k === "moth" && p.im) && S.r() < 0.05)
-              p.i = 1;
+            if (p.z === 2 && p.a > 14 && p.a < 50 && !EPI.has9(p, S.out.k) && S.r() < 0.05)
+              EPI.give(S, p, S.out.k);
           ease(S, 1, 2, 0.45);
           trust(S, 1, 12);
           trust(S, 2, -7);

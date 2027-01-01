@@ -391,7 +391,9 @@ const HOW = {
     "Anybody without a bed puts something up for themselves, near their work. It costs you nothing at first.",
     [
       "Sickness gets round faster in them, and more people die of it",
-      "In the Highlands they freeze, and in the Lowlands they drown",
+      "Nobody sleeps well in one, and it shows in the work, on every level",
+      "There are always more babies in them",
+      "In the Highlands they freeze, in the Midlands they burn, and in the Lowlands they drown",
       "After about year 12, people start to blame you for them",
     ],
     [

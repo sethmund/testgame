@@ -15,7 +15,8 @@ function found(S, at) {
   }
   return true;
 }
-function newGame(seed, bare) {
+// last: what the canyon before this one had. Nobody gets the same two sicknesses, or the same thing coming, twice running
+function newGame(seed, bare, last) {
   const S = {
       rs: seed | 0,
       t: 0,
@@ -187,7 +188,8 @@ function newGame(seed, bare) {
     if (S.mul.dam) S.dam = 2.2;
     S.B0 = { ...S.B };
     const F = Object.keys(FATE),
-      k = F[(r() * F.length) | 0],
+      F1 = F.filter((q) => q !== last?.fate),
+      k = F1[(r() * F1.length) | 0],
       Y = 84 + ((r() * 22) | 0),
       lie = () => (r() < 0.35 ? F.filter((q) => q !== k)[(r() * 2) | 0] : "");
     S.fate = {
@@ -234,14 +236,14 @@ function newGame(seed, bare) {
         .sort((x, y) => x[0] - y[0])
         .map((x) => x[1]),
     roll = mixup(Object.keys(SOFT));
-  S.never = mixup(Object.keys(HARD)).slice(0, 5);
+  do S.never = mixup(Object.keys(HARD)).slice(0, 5);
+  while (last?.hard && last.hard.every((k) => !S.never.includes(k)));
   for (const k in SOFT) {
     const at = roll.indexOf(k);
     S.soft[k] = at < 3 ? 1.05 + r() * 0.85 : 0;
     S.L[k] = [0, 0, 0];
     S.softT[k] = [0, 0];
   }
-  S.pow = Object.fromEntries(Object.keys(HARD).map((k) => [k, 0.98 + r() * 0.36]));
   S.due = TICKS * (17 + r() * 11) * S.mul.due;
   S.lead = [0, 1, 2].map((z) => heir(S, z, null));
   bind5(S);

@@ -106,7 +106,7 @@ const SCHEMES = {
       [
         "brick",
         "Build it properly",
-        "In time every barracks holds half as many again, with a window in each, and burns less",
+        "In time every barracks holds half as many again, with a window in each, and burns less. New ones cost half as much more",
         10,
         [],
       ],

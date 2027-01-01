@@ -235,3 +235,20 @@ const CURE = {
     },
   },
 };
+// some of them leave a door open for another. Always the same ones, in every canyon. The words are what anybody would notice, and no more
+const OPENS = {
+  moth: {
+    lodger: "The thin ones are mostly the ones who still have the pale marks.",
+    thorn: "It went first to the houses that had buried somebody with the pale marks.",
+  },
+  glass: {
+    lodger: "Nobody who drank all those buckets ever got properly fat again. Now they are thinner.",
+    ember: "The ones up talking all night are the ones who could not stop drinking.",
+  },
+  kneel: { lodger: "He got up off his knees, that year. He has not got up this year." },
+  thorn: { vow: "They noticed it on the scarred ones first. The scarred ones had noticed already." },
+  vow: { lodger: "It is in the same beds. They have hardly had time to change the straw." },
+  ember: { moth: "The cook’s houses had it first, and had it worst." },
+  lodger: { ember: "The thin ones do not sleep now, either." },
+};
+const opened = (p, k) => !!(p.wk && OPENS[p.wk]?.[k]);

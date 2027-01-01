@@ -110,6 +110,8 @@ function settle(S, z, n) {
     S.sanN = sn / m;
   }
 }
+// in a small place somebody takes you in. In a big one nobody knows your name
+const alone = (n) => clampN((n - 150) / 500, 0, 1);
 const gone8 = (S, p) => {
   S.P.splice(S.P.indexOf(p), 1);
   S.B[p.k]--;

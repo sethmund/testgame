@@ -1557,6 +1557,35 @@ ul.how li {
   padding: 5px 0;
   margin: 2px 0 12px;
 }
+/* a question with a picture */
+.ink {
+  display: block;
+  width: 100%;
+  border-bottom: 1.5px solid var(--ink);
+}
+#veil .pic h2 {
+  padding: 0;
+  margin-top: 12px;
+  text-align: center;
+}
+#veil .pic .q {
+  font:
+    italic 400 21px/1.25 "IM Fell English",
+    Georgia,
+    serif;
+  text-align: center;
+  margin: 7px 4px 14px;
+}
+.pic .two2 button {
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.45;
+  padding: 11px 6px;
+}
+.pic .two2 b {
+  font-size: 20px;
+  margin-bottom: 4px;
+}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script></head>
 <body><h1 hidden>Foulground</h1><p id="wait">Unrolling the map</p><div id="dull"></div>
@@ -1875,6 +1904,167 @@ const CURE = {
     },
   },
 };
+// some of them leave a door open for another. Always the same ones, in every canyon. The words are what anybody would notice, and no more
+const OPENS = {
+  moth: {
+    lodger: "The thin ones are mostly the ones who still have the pale marks.",
+    thorn: "It went first to the houses that had buried somebody with the pale marks.",
+  },
+  glass: {
+    lodger: "Nobody who drank all those buckets ever got properly fat again. Now they are thinner.",
+    ember: "The ones up talking all night are the ones who could not stop drinking.",
+  },
+  kneel: { lodger: "He got up off his knees, that year. He has not got up this year." },
+  thorn: { vow: "They noticed it on the scarred ones first. The scarred ones had noticed already." },
+  vow: { lodger: "It is in the same beds. They have hardly had time to change the straw." },
+  ember: { moth: "The cook’s houses had it first, and had it worst." },
+  lodger: { ember: "The thin ones do not sleep now, either." },
+};
+const opened = (p, k) => !!(p.wk && OPENS[p.wk]?.[k]);
+
+/* sim/02c-epi.js */
+/* Every sickness, on every person, a day at a time. Susceptible, exposed, ill, carrying, immune, and back again.
+   Nothing that happens in the canyon names a sickness in here. It acts on a route, and each sickness goes by the routes it goes by.
+   The same models on their own, with their checks, are in lab/ */
+const EPI = (() => {
+const CUT = [0, 1, 5, 10, 15, 20, 30, 45, 60], A = CUT.length, P = 3, K = A * P, H = 0, MI = 1, L = 2, DAYS = 15;
+const E_ = 1, I_ = 2, C_ = 3, R_ = 4, Z_ = 6;
+const MEETS = [0.5, 0.9, 1.7, 1.9, 1.6, 1.1, 1, 0.9, 0.6], COURTS = [0, 0, 0, 0, 1, 1.6, 1.2, 0.5, 0.1];
+const ageOf = (a) => { let g = A - 1; while (a < CUT[g]) g--; return g; };
+/* ------------------------------------------------ an ordinary town, which every R0 below is quoted for */
+const PLAIN = {
+  rough: [0.4, 0.3, 0.5], // share without a proper house
+  crowd: [0.9, 1.1, 0.9], served: [0.2, 0.2, 0.2], hunger: [0, 0, 0],
+  filth: 0.4, sour: 0.05, silt: 0.03, months: 9, graves: 0, smoke: 0.2,
+  pits: 1, // 0 buried nearby, 1 carted, 2 carted far
+  bath: 0, market: 0, beds: 0, shun: 0, court: 0, shut: 0, nurse: 0, // beds: share of the sick who get one
+  sky: "fair", // fair, flood, drought
+  lined: 0, pipe: 0, ditch: 0, nets: 0, stack: 0, brick: 0, fresh: 0, rot: 0, bank: 0, // schemes, 0 to 1 (a slow one goes on to 1.4)
+  lids: 0, fire: 0, shutters: 0, irons: 0, hoops: 0, damp: 0, lantern: 0, // habits
+};
+const cut = (f, g) => Math.max(0.1, 1 - (1 - f) * g), add = (f, g) => 1 + (f - 1) * g;
+const rainy = (d) => { const k = ((d % 360) / 360) * 24; return k >= 7 && k < 14; }, first = (d) => { const k = ((d % 360) / 360) * 24; return k >= 7 && k < 9; };
+// in the game the filth already knows about the pits and what was done to them
+const sludge = (m) => m.done ? Math.min(1.4, m.filth) : Math.min(1.4, m.filth * [1.45, 1, 0.55][m.pits] * cut(0.55, m.lined) * cut(0.7, m.pipe));
+/* ------------------------------------------------ the routes. m: the town, p: the level, d: the day */
+const ROUTE = {
+  air: (m, p) => (0.55 + 0.45 * m.crowd[p]) * (0.88 + 0.55 * m.rough[p]) * (p === MI ? cut(0.5, m.brick) * add(1.2, m.stack) : 1) * (1 - 0.35 * m.shutters),
+  touch: (m, p) => (0.7 + 0.3 * m.crowd[p]) * (0.88 + 0.55 * m.rough[p]) * (1 - 0.2 * m.served[p]) * (p === MI ? 1 - 0.35 * m.bath : 1) * (m.sky === "drought" ? 1.25 : 1),
+  bed: (m, p) => (0.6 + 0.4 * m.crowd[p]) * (0.7 + 0.9 * m.rough[p]) * (1 - 0.3 * m.served[p]) * (p === MI ? 1 - 0.45 * m.bath : 1) * (m.sky === "drought" ? 1.35 : 1) * (p === MI ? add(1.2, m.stack) : 1),
+  water: (m, p, d) => [0.15, 0.3 + 1.7 * sludge(m), (0.3 + 1.6 * sludge(m)) * (1 - 0.4 * m.bank) * (0.75 + 0.5 * m.rough[L]) * add(1.5, m.pipe)][p] * (p ? 1 + 2 * m.sour : 1) * (1 - 0.5 * m.served[p]) * (p ? 1 + 1.7 * m.graves : 1) * add(1.25, m.fresh) * add(1.15, m.ditch) * (m.sky === "flood" ? 1.5 : 1) * (d === undefined ? 1 : first(d) ? 1.9 : rainy(d) ? 1.1 : 0.8),
+  barrel: (m, p, d) => [0.15, 1, 1][p] * (m.sky === "drought" ? 4 : m.sky === "flood" ? 0.6 : 1) * (1 - 0.5 * m.served[p]) * (1 - 0.5 * m.irons) * (d === undefined ? 1 : rainy(d) ? 0.5 : 1.3),
+  fly: (m, p, d) => [0.3, 1, 0.95][p] * (0.15 + 2 * sludge(m)) * (1 - 0.3 * m.served[p]) * (1 - 0.5 * m.lids) * add(1.7, m.fresh) * (d === undefined ? 1 : rainy(d) ? 1.4 : 0.8),
+  food: (m, p) => (0.8 + 0.5 * sludge(m)) * (1 + 0.25 * m.market),
+  gnat: (m, p, d) => [0.02, 0.12, (0.4 + 4 * m.silt) * (m.marsh ?? 1)][p] * (p === L ? 0.45 + 1.1 * m.rough[L] : 1) * cut(0.2, m.ditch) * cut(0.35, m.nets) * (1 - 0.5 * m.damp) * (m.sky === "flood" ? 1.8 : m.sky === "drought" ? 0.4 : 1) * (d === undefined ? 1 : rainy(d) ? 1.5 : 0.65),
+  sex: (m) => [1, 0.66, 1.25][m.court] * (1 - 0.35 * m.lantern) * (1 + 0.25 * m.market),
+  // these three do not come from people at all
+  rats: (m, p) => [0.4, 1, 0.9][p] * (0.3 + 1.6 * sludge(m)) * (0.4 + m.months / 15) * (1 - 0.5 * m.hoops) * (1 - 0.2 * m.served[p]) * (p === L ? 0.7 + 0.6 * m.rough[L] : 1) * (m.sky === "flood" ? 1.6 : 1),
+  grain: (m, p, d) => (m.months / 9) * (m.sky === "flood" ? 3 : 1) * (1 - 0.5 * m.fire) * (d === undefined ? 1 : rainy(d) ? 1.6 : 0.6),
+  soil: (m, p) => [0, 0.06, 1][p] * (m.dug ?? (m.sky === "flood" ? 1 : 0.02)) * (1 - 0.45 * m.bank),
+};
+const POOL = { water: 1, barrel: 1, fly: 1, bed: 1, gnat: 1 }, MEET = ["air", "touch", "food"], WILD = ["rats", "grain", "soil"];
+// what leaves the city in the river arrives in the Lowlands
+const FLOW = { water: [[0.3, 0, 0], [0.5, 1, 0], [0.2, 0.6, 1]], barrel: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
+/* ------------------------------------------------ the fourteen
+   kin: what it is modeled on. via: share of R0 by route. lat, inf: [days, shape]. quiet: share who never look ill, and never die of it. cf(age): deaths among those who do. learns: each time, this much less likely to fall ill again.
+   wane: years of immunity (0 for life). nap: [share who fall ill soon, yearly chance of waking later]. wild: cases a year per 1,000, from no person */
+const old = (k, c, g, e) => (a) => (a < 5 ? k : a < 15 ? c : a < 55 ? g : e);
+const SICK = {
+  moth: { n: "Pale Moth", kin: "smallpox", R0: 5.5, via: { air: 0.75, bed: 0.25 }, linger: { bed: 14 }, lat: [12, 9], inf: [9, 5], quiet: 0, cf: old(0.42, 0.25, 0.26, 0.45), wane: 0 },
+  glass: { n: "Glasswater", kin: "cholera", R0: 2.4, via: { water: 0.8, food: 0.2 }, linger: { water: 14 }, lat: [2, 2], inf: [6, 2], quiet: 0.6, cf: old(0.55, 0.4, 0.4, 0.6), wane: 3, learns: 0.5 },
+  kneel: { n: "The Kneeling", kin: "anthrax", R0: 0, via: {}, wild: { soil: 900 }, lat: [4, 2], inf: [10, 3], quiet: 0, cf: old(0.45, 0.4, 0.44, 0.5), wane: 8 },
+  thorn: { n: "Thornface", kin: "louse-borne typhus", R0: 2.8, via: { bed: 0.85, touch: 0.15 }, linger: { bed: 21 }, lat: [11, 6], inf: [14, 4], quiet: 0.1, cf: old(0.12, 0.1, 0.35, 0.6), wane: 20 },
+  lodger: { n: "The Lodger", kin: "tuberculosis", R0: 4.5, via: { air: 1 }, lat: [240, 2], inf: [600, 2], quiet: 0, cf: old(0.6, 0.35, 0.5, 0.6), wane: 0, nap: [0.15, 0.006], back: 1 },
+  ember: { n: "Slow Ember", kin: "typhoid", R0: 2.6, via: { water: 0.45, food: 0.55 }, linger: { water: 21 }, lat: [14, 4], inf: [28, 2], quiet: 0.3, cf: old(0.12, 0.1, 0.2, 0.3), wane: 2, carry: (a) => (a < 20 ? 0.005 : a < 45 ? 0.03 : 0.08), carrier: 0.03, learns: 0.3 },
+  vow: { n: "The Long Promise", kin: "syphilis, and a little HIV", R0: 2.2, via: { sex: 1 }, lat: [25, 3], inf: [520, 2], quiet: 0.5, cf: old(0, 0, 0.35, 0.4), wane: 0 },
+  quick: { n: "Quickhand", kin: "bacillary dysentery", R0: 2, via: { fly: 0.7, touch: 0.3 }, linger: { fly: 3 }, lat: [2, 2], inf: [10, 2], quiet: 0.3, cf: old(0.05, 0.008, 0.006, 0.05), wane: 1, learns: 0.7 },
+  rye: { n: "Crow Rye", kin: "ergotism, a poison", R0: 0, via: {}, wild: { grain: 22 }, lat: [5, 2], inf: [30, 2], quiet: 0, cf: old(0.06, 0.04, 0.03, 0.06), wane: 0.03 },
+  bell: { n: "Bellringer", kin: "influenza", R0: 1.9, via: { air: 1 }, lat: [1.5, 2], inf: [4, 3], quiet: 0.3, cf: old(0.015, 0.002, 0.004, 0.05), wane: 3 },
+  dregs: { n: "Dregs", kin: "cryptosporidium", R0: 1.3, via: { barrel: 0.85, touch: 0.15 }, linger: { barrel: 20 }, lat: [7, 3], inf: [12, 2], quiet: 0.3, cf: old(0.04, 0.004, 0.003, 0.03), wane: 1.5 },
+  gold: { n: "Ditch Gold", kin: "leptospirosis", R0: 0, via: {}, wild: { rats: 14 }, lat: [10, 4], inf: [14, 3], quiet: 0.4, cf: old(0.05, 0.05, 0.08, 0.16), wane: 4 },
+  third: { n: "Thirdnight", kin: "malaria", R0: 3, via: { gnat: 1 }, linger: { gnat: 18 }, lat: [13, 6], inf: [150, 2], quiet: 0.3, cf: old(0.06, 0.01, 0.006, 0.02), wane: 0.8, learns: 0.6 },
+  mega: { n: "The great sickness", kin: "plague, more or less", R0: 8, via: { air: 0.6, bed: 0.25, water: 0.15 }, linger: { bed: 10, water: 10 }, lat: [4, 3], inf: [9, 3], quiet: 0, cf: () => 0.5, wane: 0 },
+  court: { n: "Sweetheart’s Itch", kin: "scabies and its friends", R0: 1.25, via: { sex: 0.7, bed: 0.3 }, linger: { bed: 3 }, lat: [20, 3], inf: [90, 2], quiet: 0.2, cf: old(0, 0, 0, 0), wane: 0.02 },
+};
+/* how hard it goes on whoever has it */
+const harsh = (m, p, b) => (1 + 0.7 * m.hunger[p]) * (1 - 0.5 * (b.quiet > 0.5 ? 0.9 : 1) * m.beds * (0.6 + 0.4 * m.nurse)) * (b.via.air > 0.5 ? 1 + 0.5 * (m.smoke - 0.2) * (p === MI) : 1);
+// what a sick bed keeps in. It does nothing for anybody who does not know they have it, and nothing for water
+const held = (m, b, r) => (r === "water" || r === "gnat" || r === "fly" || r === "barrel" ? 1 - 0.2 * m.beds * (1 - b.quiet) : 1 - 0.55 * m.beds * (1 - b.quiet)) * (m.shun && MEET.includes(r) ? 0.8 : m.shun && r === "bed" ? 0.9 : 1);
+const LEAK = (m, p, q) => m.leak ? 2 * m.leak(p, q) : (m.shut ? 0.004 : 0.1 * (1 + 0.25 * m.market));
+function shape(N, m) {
+  const mk = (w, as) => { const tot = [0, 1, 2].map((p) => { let t = 0; for (let a = 0; a < A; a++) t += w[a] * N[p * A + a]; return t || 1; }), lk = (p, q) => LEAK(m, p, q);
+    return Array.from({ length: K }, (_, g) => Float64Array.from({ length: K }, (_, h) => { const p = (g / A) | 0, q = (h / A) | 0, a = g % A, b = h % A; return w[a] * (p === q ? 0.9 : lk(p, q) / 2) * ((1 - as) * w[b] * N[h] / tot[q] + (a === b ? as : 0)); })); };
+  return { meet: mk(MEETS, 0.35), sex: mk(COURTS, 0.3) };
+}
+const flow = (r, p, q, m) => (FLOW[r] ? FLOW[r][p][q] : p === q ? 0.9 : LEAK(m, p, q) / 2);
+// next-generation matrix: who each case in h gives it to in g, over all routes
+function ngm(b, N, m, M, beta = 1) {
+  const G = Array.from({ length: K }, () => new Float64Array(K)), np = [0, 1, 2].map((p) => { let t = 0; for (let a = 0; a < A; a++) t += N[p * A + a]; return t || 1; });
+  for (const r in b.via) { const c = beta * b.via[r] * b.inf[0] * held(m, b, r);
+    for (let g = 0; g < K; g++) { const p = (g / A) | 0, x = c * ROUTE[r](m, p); for (let h = 0; h < K; h++) if (N[h]) G[g][h] += POOL[r] ? x * flow(r, p, (h / A) | 0, m) * N[g] / np[p] : (x * (r === "sex" ? M.sex : M.meet)[g][h] * N[g]) / N[h]; } }
+  return G;
+}
+function top(G) { let v = new Float64Array(K).fill(1), l = 0; for (let i = 0; i < 300; i++) { const w = G.map((R) => R.reduce((a, x, h) => a + x * v[h], 0)); l = Math.max(...w); if (l < 1e-12) return 0; v = w.map((x) => x / l); } return l; }
+
+// worked out once: how catching each has to be for R0 to come out as it says above, in an ordinary town
+const BETA = {}, ORD = [0.18, 0.5, 0.32].flatMap((w) => [0.033, 0.11, 0.123, 0.11, 0.1, 0.18, 0.2, 0.1, 0.044].map((v) => v * w * 1500));
+const beta = (k) => { if (BETA[k] !== undefined) return BETA[k]; const b = SICK[k]; if (!b.R0) return (BETA[k] = 0); const N = Float64Array.from(ORD); return (BETA[k] = b.R0 / (b.nap ? b.nap[0] + (1 - b.nap[0]) * (1 - Math.exp(-25 * b.nap[1])) : 1) / top(ngm(b, N, PLAIN, shape(N, PLAIN)))); };
+const erl = (r, mean, k) => { let x = 0; for (let i = 0; i < k; i++) x -= Math.log(1 - r()); return (x * mean) / k; };
+const binom = (r, n, p) => { if (n <= 0 || p <= 0) return 0; if (p >= 1) return n; if (p > 0.5) return n - binom(r, n, 1 - p); let k = -1, c = 0; const q = Math.log(1 - p); for (;;) { k += 1 + Math.floor(Math.log(1 - r()) / q); if (k >= n) return c; c++; } };
+const now = (S) => S.t * DAYS;
+/* somebody's record of one sickness: [state, the day it changes, times had, whether anybody can tell] */
+const put = (S, p, k, st, day) => { const x = (p.x ??= {}), e = (x[k] ??= [0, 0, 0, 0]); e[0] = st; e[1] = day; if (k === "moth") p.im = true; return e; };
+const fallIll = (S, p, k, day) => { const b = SICK[k], e = put(S, p, k, I_, day + Math.max(1, Math.round(erl(S.r, ...b.inf)))); e[3] = S.r() < (1 - b.quiet) * (b.learns ? b.learns ** e[2] : 1) ? 1 : 0; if (HARD[k] && e[3]) p.i = 1; return e; };
+// from the first day that has not happened yet
+const give = (S, p, k) => fallIll(S, p, k, S.day9 ?? now(S));
+const has9 = (p, k) => p.x?.[k]?.[0] || 0;
+const rid = (S, k) => { for (const p of S.ppl) { if (p.x?.[k]) p.x[k] = [R_, 1e9, 1, 0]; p.i = 0; } if (S.pool9) delete S.pool9[k]; };
+// it changes, or they do. Most of what they had against it is gone
+const shift = (S, k) => { for (const p of S.ppl) if (has9(p, k) === R_ && S.r() < 0.75) p.x[k][0] = 0; };
+function day15(S, m, list) {
+  const r = S.r, t0 = S.day9 ?? now(S), N = new Float64Array(K), W = { ill: {}, fresh: {}, dead: {}, live: {}, share: {} }, open = (p, k) => opened(p, k);
+  for (const p of S.ppl) { p.g9 = p.z * A + ageOf(p.a); N[p.g9]++; }
+  const M = shape(N, m), np = [0, 1, 2].map((p) => { let t = 0; for (let a = 0; a < A; a++) t += N[p * A + a]; return t; });
+  for (const k of list) {
+    const b = SICK[k], B = beta(k) * (m.more?.[k] ?? 1), sus = Array.from({ length: K }, () => []), inf = new Float64Array(K), car = new Float64Array(K), ev = Array.from({ length: DAYS }, () => []), pools = Object.keys(b.via).filter((q) => POOL[q]);
+    const pool = ((S.pool9 ??= {})[k] ??= Object.fromEntries(pools.map((q) => [q, [0, 0, 0]])));
+    let live = 0; const sick = [0, 0, 0], sum = [0, 0, 0], fresh = [0, 0, 0], dead = [0, 0, 0];
+    const later = (p, e) => { const d = e[1] - t0; if (d < DAYS) ev[Math.max(0, d)].push(p); };
+    for (const p of S.ppl) { if (p.dd) continue; const e = p.x?.[k], s = e ? e[0] : 0; if (!s) { sus[p.g9].push(p); continue; }
+      if (s === Z_) { if (r() < (b.nap[1] / 24) * (1 + 5 * m.hunger[p.z]) * (opened(p, k) ? 2 : 1)) { e[0] = E_; e[1] = t0; } else continue; }
+      if (s === I_) { inf[p.g9]++; if (e[3]) sick[p.z]++; } else if (s === C_) { car[p.g9]++; continue; }
+      if (e[0] !== R_) live++; later(p, e); }
+    const quiet = () => !live && !car.some(Boolean) && !pools.some((q) => pool[q].some((v) => v > 0.02));
+    for (let d = 0; d < DAYS; d++) { const day = t0 + d;
+      for (const p of ev[d]) { if (p.dd) continue; const e = p.x[k], g = p.g9;
+        if (e[0] === E_) { fallIll(S, p, k, day); inf[g]++; if (e[3]) { sick[p.z]++; fresh[p.z]++; } later(p, e); if (e[1] - t0 === d) e[1]++; }
+        else if (e[0] === I_) { inf[g]--; live--; if (e[3]) sick[p.z]--;
+          if (e[3] && r() < Math.min(0.95, m.kill && k === "mega" ? m.kill(p) : b.cf(p.a) * harsh(m, p.z, b) * (1 + 0.5 * m.load[p.z]) * (opened(p, k) ? TUNE.wakecf : 1))) { p.dd = k; dead[p.z]++; continue; }
+          e[2]++; e[0] = R_; e[1] = 1e9; if (HARD[k]) { p.h = 1; if (OPENS[k]) p.wk = k; }
+          if (b.back) { e[0] = Z_; continue; } if (b.carry && r() < b.carry(p.a)) { e[0] = C_; p.c = 1; car[g]++; continue; }
+          if (b.wane) { e[1] = day + Math.max(1, Math.round(erl(r, b.wane * 360, 2))); later(p, e); } }
+        else if (e[0] === R_) { e[0] = 0; sus[g].push(p); } }
+      for (let p = 0; p < P; p++) sum[p] += sick[p];
+      if (!b.wild && quiet()) continue;
+      const ip = [0, 0, 0]; for (let g = 0; g < K; g++) ip[(g / A) | 0] += inf[g] + (b.carrier || 0) * car[g];
+      for (const q of pools) { const c = held(m, b, q); for (let p = 0; p < P; p++) { let x = 0; for (let o = 0; o < P; o++) x += flow(q, p, o, m) * ip[o]; pool[q][p] += c * x - pool[q][p] / b.linger[q]; } }
+      for (let g = 0; g < K; g++) { const s = sus[g].length; if (!s) continue; const p = (g / A) | 0; let l = 0;
+        for (const q in b.via) { const w = B * b.via[q] * ROUTE[q](m, p, day); if (POOL[q]) l += (w * pool[q][p]) / (b.linger[q] * np[p]); else { const X = q === "sex" ? M.sex : M.meet, c = held(m, b, q); let t = 0; for (let h = 0; h < K; h++) { const u = inf[h] * c + (q === "food" ? (b.carrier || 0) * car[h] * 2 : 0); if (u > 0) t += (X[g][h] * u) / N[h]; } l += w * t; } }
+        for (const q in b.wild || {}) l += (b.wild[q] / 1000 / 360) * (m.more?.[k] ?? 1) * ROUTE[q](m, p, day) * (q === "soil" ? [0.1, 0.1, 0.35, 0.8, 1.3, 1.3, 1.3, 1.2, 0.7][g % A] : 1);
+        if (!(l > 0)) continue;
+        // whoever something else opened the door to is likelier to be the one
+        const n = binom(r, s, 1 - Math.exp(-l * TUNE.wake)); for (let j = 0; j < n && sus[g].length; j++) { const i = (r() * sus[g].length) | 0, v = sus[g][i], o = opened(v, k); if (!o && r() > 1 / TUNE.wake) continue;
+          sus[g][i] = sus[g][sus[g].length - 1]; sus[g].pop(); if (o) (W.woke ??= {})[v.wk + k] = (W.woke[v.wk + k] || 0) + 1;
+          if (b.nap && r() > b.nap[0] * (1 + 1.5 * m.hunger[p])) { put(S, v, k, Z_, 0); continue; }
+          const e = put(S, v, k, E_, day + Math.max(1, Math.round(erl(r, ...b.lat)))); live++; later(v, e); } } }
+    W.ill[k] = sick; W.fresh[k] = fresh; W.dead[k] = dead; W.live[k] = live; W.share[k] = sum.map((v, p) => v / DAYS / Math.max(8, np[p]));
+  }
+  S.day9 = t0 + DAYS;
+  for (const p of S.ppl) { p.i = 0; if (p.x) for (const k of list) if (HARD[k] && p.x[k] && p.x[k][0] === I_ && p.x[k][3]) p.i = 1; }
+  return W;
+}
+return { SICK, ROUTE, PLAIN, day15, give, rid, shift, has9, beta, strong: (S, k) => 1 - dn9(S, k, 0), bad: (S, k) => wr9(S, k, 2) - 1 };
+})();
 
 /* sim/03-schemes.js */
 const trust = (S, z, v) => {
@@ -1985,7 +2175,7 @@ const SCHEMES = {
       [
         "brick",
         "Build it properly",
-        "In time every barracks holds half as many again, with a window in each, and burns less",
+        "In time every barracks holds half as many again, with a window in each, and burns less. New ones cost half as much more",
         10,
         [],
       ],
@@ -2154,7 +2344,6 @@ const TUNE = Object.assign(
     sw: 0.024,
     sl: 0.8,
     sd: 0.22,
-    hr: { moth: 1.3, glass: 1.6, kneel: 2.2, thorn: 1.6, lodger: 1.6, ember: 1.7, vow: 1.5, mega: 1.5 },
     slag: 0.018,
     big: 1.4,
     lo: 0.55,
@@ -2169,8 +2358,29 @@ const TUNE = Object.assign(
     vec: 0.8,
     wat: 0.5,
     boma: 0.13,
-    deadly: [0.89, 2.5, 3.95],
     last: 0.2,
+    // how often an everyday sickness comes in off the road, each year, and how much of the work it takes with it
+    carts: 1.5,
+    weigh: 6,
+    birth: 0.195,
+    frail: 1.2,
+    // years without one before they start to forget, how many of them there have to be, and what forgetting costs when it comes
+    quiet: 8,
+    many: 900,
+    slip: 0.6,
+    rust: 0.14,
+    nag: 0.15,
+    nagm: 0.8,
+    // whoever got up from one sickness, when the other one it opens the door to comes round
+    wake: 1.6,
+    wakecf: 1.3,
+    // nobody sleeps well in turf, in a shack or in a hut. What it takes off a day's work if all of them do, and what it adds to the babies
+    poor: [0.18, 0.2, 0.18],
+    cot: [0.3, 0.45, 0.42],
+    // a level with no proper houses in it is not ready for anything
+    roof: [0.03, 0.18, 0.17],
+    // building it properly is free to decide and dearer to do
+    proper: 1.5,
   },
   typeof process !== "undefined" && process.env.TUNE ? JSON.parse(process.env.TUNE) : {},
 );
@@ -2450,6 +2660,8 @@ function settle(S, z, n) {
     S.sanN = sn / m;
   }
 }
+// in a small place somebody takes you in. In a big one nobody knows your name
+const alone = (n) => clampN((n - 150) / 500, 0, 1);
 const gone8 = (S, p) => {
   S.P.splice(S.P.indexOf(p), 1);
   S.B[p.k]--;
@@ -3183,7 +3395,8 @@ const cost = (S, k) => {
       3.4,
       1 + TUNE.grow * GROW[k] * Math.max(0, S.B[k] + S.q.filter((o) => o.k === k).length - (S.B0[k] || 0)),
     );
-  return { t: Math.round(q.t * m), i: Math.round(q.i * m) };
+  const d = k === "barr" && has(S, "brick") ? TUNE.proper : 1;
+  return { t: Math.round(q.t * m * d), i: Math.round(q.i * m * d) };
 };
 
 /* sim/09-orders.js */
@@ -3907,7 +4120,8 @@ function needs(S, c = count(S), fk = S.fate.k) {
   return L;
 }
 // how near they are to being ready for it, from nothing to one
-const ready = (S, c = count(S)) => needs(S, c).reduce((a, q) => a + q.w * q.v, 0);
+const ready = (S, c = count(S)) =>
+  needs(S, c).reduce((a, q) => a + q.w * q.v, 0) * (1 - TUNE.rust * (S.slip || 0)) * (1 - alone(c.n) * S.shsh.reduce((a, v, z) => a + v * TUNE.roof[z], 0));
 // what share of them it takes. There is not much between being ready and not
 const takes9 = (S, p) => {
   const [lo, hi] = { flood: [0.45, 0.9], drought: [0.5, 0.92], plague: [0.55, 0.94] }[S.fate.k];
@@ -4852,7 +5066,7 @@ function extra(S, c, tk) {
     tell(S, `${n} of the ${S.loan.n} who were lent have gone home.`, "", S.loan.from);
     S.loan = null;
   }
-  for (const k in S.soft) if (S.soft[k] && r() < TUNE.shift * dt) S.imm[k] = S.imm[k].map((v) => v * 0.25);
+  for (const k in S.soft) if (S.soft[k] && r() < TUNE.shift * dt) EPI.shift(S, k);
   if (c.n > 90)
     for (const z of [1, 2])
       if (S.load[z] > 0.3 && S.t - (S.told["bed" + z] ?? -9999) > TICKS * 6) {
@@ -4973,13 +5187,15 @@ function great(S, c, tk) {
     for (const x of S.ppl) {
       x.h = 0;
       x.i = 0;
+      if (x.x) delete x.x.mega;
     }
+    S.out = null;
     spark(S, "mega");
     if (S.out) {
       S.out.great = F.waves + 1;
       for (const x of S.ppl)
         if (!x.i && S.r() < 0.03) {
-          x.i = 1;
+          EPI.give(S, x, "mega");
           S.out.sick++;
         }
     }
@@ -5076,7 +5292,8 @@ function found(S, at) {
   }
   return true;
 }
-function newGame(seed, bare) {
+// last: what the canyon before this one had. Nobody gets the same two sicknesses, or the same thing coming, twice running
+function newGame(seed, bare, last) {
   const S = {
       rs: seed | 0,
       t: 0,
@@ -5248,7 +5465,8 @@ function newGame(seed, bare) {
     if (S.mul.dam) S.dam = 2.2;
     S.B0 = { ...S.B };
     const F = Object.keys(FATE),
-      k = F[(r() * F.length) | 0],
+      F1 = F.filter((q) => q !== last?.fate),
+      k = F1[(r() * F1.length) | 0],
       Y = 84 + ((r() * 22) | 0),
       lie = () => (r() < 0.35 ? F.filter((q) => q !== k)[(r() * 2) | 0] : "");
     S.fate = {
@@ -5295,14 +5513,14 @@ function newGame(seed, bare) {
         .sort((x, y) => x[0] - y[0])
         .map((x) => x[1]),
     roll = mixup(Object.keys(SOFT));
-  S.never = mixup(Object.keys(HARD)).slice(0, 5);
+  do S.never = mixup(Object.keys(HARD)).slice(0, 5);
+  while (last?.hard && last.hard.every((k) => !S.never.includes(k)));
   for (const k in SOFT) {
     const at = roll.indexOf(k);
     S.soft[k] = at < 3 ? 1.05 + r() * 0.85 : 0;
     S.L[k] = [0, 0, 0];
     S.softT[k] = [0, 0];
   }
-  S.pow = Object.fromEntries(Object.keys(HARD).map((k) => [k, 0.98 + r() * 0.36]));
   S.due = TICKS * (17 + r() * 11) * S.mul.due;
   S.lead = [0, 1, 2].map((z) => heir(S, z, null));
   bind5(S);
@@ -5759,7 +5977,6 @@ const wanted = (S, c) =>
   );
 const illN8 = (S) => (S.ill3 || [0, 0, 0]).reduce((a, b) => a + b, 0);
 function step(S) {
-  if (!S.imm) for (const n of ["imm", "rs0"]) S[n] = Object.fromEntries(Object.keys(SOFT).map((k) => [k, [0, 0, 0]]));
   if (S.over || S.ask) return S;
   const r = S.r,
     P = S.pol,
@@ -5858,7 +6075,8 @@ function step(S) {
           0 -
           S.load[z] * TUNE.sl -
           (S.out ? (S.ill3 || [0, 0, 0])[z] / Math.max(8, n) : 0) -
-          Math.max(0, S.walk[z] - 7) * 0.013,
+          Math.max(0, S.walk[z] - 7) * 0.013 -
+          TUNE.poor[z] * S.shsh[z] * alone(c.n),
         0.25,
         1,
       ),
@@ -6480,130 +6698,106 @@ function step(S) {
     0,
     0.4,
   );
-  // the six that never quite leave. They live on how people live
+  // what anybody has, and who gives it to whom
   const Q = { rain: tk >= 7 && tk < 14, mo, crowd },
-    slop = [1.45, 0.9, 0.42][P.pits];
+    O = S.out;
+  S.far = S.B.far * 40 * sound(S);
+  const bed9 = P.sick === 1 ? Math.min(1, S.far / Math.max(1, (S.ill3 || [0, 0, 0]).reduce((a, b) => a + b, 0) * 0.8)) : 0,
+    hab9 = (k) => S.hab[k]?.ok || 0,
+    list = [
+      ...Object.keys(SOFT).filter((k) => S.soft[k]),
+      ...Object.keys(HARD).filter((k) => !S.never.includes(k) && !S.gone[k]),
+      ...(O && O.great ? ["mega"] : []),
+    ],
+    more = { kneel: O && O.k === "kneel" && S.t - O.t0 < 10 ? 1 : 0 };
+  for (const k of list)
+    if (k !== "kneel") more[k] = SOFT[k] ? 0.72 + 0.19 * S.soft[k] : O && O.great ? (k === "mega" ? 1 : 0.5) : 1 + TUNE.slip * 0.5 * (S.slip || 0);
+  const town9 = {
+    done: 1,
+    rough: S.shsh,
+    crowd: crowd.map((v) => clampN(v, 0.5, 1.9)),
+    served: S.served,
+    hunger: S.hunger,
+    load: S.load9 || [0, 0, 0],
+    filth: S.filth * 1.4,
+    sour: S.sour,
+    silt: S.silt,
+    marsh: clampN((S.bog ?? 0.4) / 0.4, 0.5, 1.8),
+    dug: 1,
+    months: Math.max(mo[2], mo[1]) || 0,
+    graves: S.fg || 0,
+    smoke: S.smk,
+    bath: S.bathd,
+    market: S.mktd,
+    beds: bed9,
+    shun: P.sick === 2 ? 1 : 0,
+    court: P.court || 0,
+    nurse: O && O.nurse ? 1 : 0,
+    sky: S.sky,
+    pipe: EPI.bad(S, "pipe"),
+    fresh: EPI.bad(S, "fresh"),
+    stack: EPI.bad(S, "stack"),
+    ditch: EPI.strong(S, "ditch"),
+    nets: EPI.strong(S, "nets"),
+    brick: EPI.strong(S, "brick"),
+    bank: S.bank,
+    lids: hab9("quick"),
+    fire: hab9("rye"),
+    shutters: hab9("bell"),
+    irons: hab9("dregs"),
+    hoops: hab9("gold"),
+    damp: hab9("third"),
+    lantern: hab9("court"),
+    leak: (a, b) => (openP[pairOf(a, b)] ? 0.05 * (1 + 0.25 * S.mktd) : 0.002),
+    more,
+    kill: (p) => takes9(S, S.fate.p) * (O.great > 1 ? 0.35 : 1.08) * (p.a < 6 || p.a > 55 ? 1.12 : 0.97),
+  };
+  // the everyday ones come in off the road like anything else, and go when they run out of people
+  if (c.n > 30)
+    for (const k in SOFT)
+      if (S.soft[k] && !EPI.SICK[k].wild && r() < dt * (TUNE.carts + S.yr.came / 60)) {
+        const p = S.ppl[(r() * S.ppl.length) | 0];
+        if (!EPI.has9(p, k) && (k !== "court" || (p.a > 16 && p.a < 50))) EPI.give(S, p, k);
+      }
+  const W9 = (S.w9 = EPI.day15(S, town9, list));
   S.load = [0, 0, 0];
   for (const k in SOFT) {
-    if (k === "court") {
-      if (S.soft.court) court9(S, c, dt);
-      continue;
-    }
-    const f = SOFT[k][3],
-      l = S.L[k],
-      pre = [...l],
-      sea = 1 + SH[k].amp * Math.cos(((tk - PEAK[k]) / TICKS) * 6.2832);
+    if (!S.soft[k]) continue;
     for (let z = 0; z < 3; z++) {
-      const t =
-        sea *
-        habOf(S, k) *
-        (k === "third" && z === 2 ? 0.3 + 1.7 * S.bite * TUNE.gn : 1) *
-        (S.soft[k] *
-          f(S, z, Q) *
-          slop *
-          (k === "third" ? dn9(S, "ditch", 0.2) * dn9(S, "nets", 0.35) : 1) *
-          (z === 2 && VECTOR[k]
-            ? 0.45 + TUNE.vec * S.shsh[2]
-            : z === 2 && WATERY[k]
-              ? 0.55 + TUNE.wat * S.shsh[2]
-              : 1) *
-          (WATERY[k] ? 1 - 0.5 * S.served[z] : k === "gold" ? 1 - 0.2 * S.served[z] : 1) *
-          (k === "bell" && z === 1 ? dn9(S, "brick", 0.5) : 1) *
-          (z === 1 && WATERY[k] ? (1 - 0.6 * S.bathd) * (1 - 0.45 * eff(S, 1)) : 1) *
-          (k === "quick" && S.mod.graves > S.t && z > 0 ? 1.4 : 1) *
-          (z > 0 && WATERY[k] ? 1 + 1.7 * (S.fg || 0) : 1) *
-          (z === 1 ? wr9(S, "stack", 1.2) : 1) *
-          (k === "quick" || k === "gold" ? [1, dn9(S, "pipe", 0.55), wr9(S, "pipe", 1.5)][z] : 1) *
-          (k === "quick" ? wr9(S, "fresh", 1.7) : 1) *
-          (z === 2 ? 1 - 0.45 * S.bank : 1) *
-          Math.min(1.5, (c.z[z] / 420) ** 0.5) *
-          (1 + (TUNE.big * Math.max(0, c.n - 1400)) / 1400) *
-          0.105 +
-          (z === 2 && BOMA[k]
-            ? S.soft[k] * S.shsh[2] * BOMA[k](S, Q) * Math.min(1.3, (S.shk[2] / 260) ** 0.4) * TUNE.boma
-            : 0));
-      const e = t / 0.015,
-        R0 = Math.min(14, TUNE.sr * e * SH[k].r) * (0.85 + 0.3 * r()),
-        M = S.imm[k],
-        was = pre[z],
-        rest = pre[0] + pre[1] + pre[2] - was,
-        got = Math.max(0, 1 - M[z] - was) * (1 - Math.exp(-R0 * (was + 0.0006 + 0.03 * rest)));
-      M[z] = Math.max(0, Math.min(1, M[z] * (1 - Math.min(0.2, TUNE.sw * SH[k].w * (0.35 + 0.65 * e))) + was));
-      l[z] = clampN(got, 0, SH[k].cap * (0.8 + 0.4 * S.r()));
-      S.rs0[k][z] += R0;
-      S.load[z] += l[z] * SH[k].h;
-      S.softT[k][0] += l[z] * c.z[z];
-      if (l[z] > 0.055 && c.z[z] > 40 && S.t - (S.told[k] ?? -999) > TICKS * 9 && r() < 0.2) {
+      const v = (S.L[k][z] = W9.share[k][z]);
+      S.load[z] += v * SH[k].h * TUNE.weigh;
+      S.softT[k][0] += W9.fresh[k][z];
+      if (v > (k === "court" ? 0.1 : 0.03) && c.z[z] > 40 && S.t - (S.told[k] ?? -999) > TICKS * 9 && r() < 0.3) {
         S.told[k] = S.t;
         tell(
           S,
-          `One in ${Math.max(3, Math.round(1 / l[z]))} in the ${LEVELS[z]} ${l[z] > 0.2 ? "are" : "is"} ${SOFT[k][1]}.`,
+          k === "court"
+            ? `There are fewer babies in the ${LEVELS[z]} than there are weddings. Some of them are ${SOFT.court[1]}.`
+            : `One in ${Math.max(3, Math.round(1 / v))} in the ${LEVELS[z]} ${v > 0.2 ? "are" : "is"} ${SOFT[k][1]}.`,
           "bad",
           z,
         );
       }
     }
   }
-  S.load = S.load.map((v, z) =>
-    Math.min(0.7, v * (0.8 + 0.85 * S.rough[z] + (z === 1 ? 0.2 * S.close[1] + 0.75 * S.smk : 0)) * 1),
+  // it takes longer to get over than it does to have
+  S.load9 = S.load.map((v, z) =>
+    Math.min(0.7, v * (0.8 + 0.85 * S.rough[z] + (z === 1 ? 0.2 * S.close[1] + 0.75 * S.smk : 0))),
   );
+  S.load = S.load9.map((v, z) => (S.keep9 = S.keep9 || [0, 0, 0], (S.keep9[z] += (v - S.keep9[z]) * (v > S.keep9[z] ? 0.5 : 0.12))));
   for (let z = 0; z < 3; z++) if (S.load[z] > 0.2 && z !== 1) sore(S, z, 1, 4, 9 * (S.load[z] - 0.2) * yr);
-  // somewhere to put the sick, built slowly and long before it is wanted
-  S.far = S.B.far * 40 * sound(S);
-  // and the six that come for everybody
-  const O = S.out,
-    HK = O && HARD[O.k];
-  let ill = [0, 0, 0],
-    illN = c.ill;
-  if (illN) for (const p of S.ppl) if (p.i) ill[p.z]++;
+  // and the ones that come for everybody
+  const ill = [0, 0, 0];
+  for (const k in W9.ill) if (HARD[k]) W9.ill[k].forEach((v, z) => (ill[z] += v));
+  const illN = ill[0] + ill[1] + ill[2];
   S.ill3 = ill;
-  const apart2 = P.sick === 1 && illN ? Math.min(1, S.far / Math.max(1, illN * 0.45)) : 0;
   if (O && P.sick === 1 && illN) {
     O.apN = (O.apN || 0) + illN;
-    O.apS = (O.apS || 0) + apart2 * illN;
+    O.apS = (O.apS || 0) + bed9 * illN;
     O.apart = O.apS / O.apN;
   }
-  let force = [0, 0, 0],
-    fresh = 0,
-    dead = 0,
-    dz = [0, 0, 0];
-  if (O) {
-    const spoil = O.k === "glass" || O.k === "ember" ? wr9(S, "fresh", 1.25) * wr9(S, "ditch", 1.15) : 1,
-      mix = HK.air ? 0.085 : 0.11,
-      leak = (a, b) => (!HK.air || openP[pairOf(a, b)] ? mix : 0.0004),
-      cut = HK.air ? 1 - (P.sick === 1 ? 0.12 : 0) - 0.46 * apart2 : 1 - 0.36 * apart2,
-      R = HK.R(S, Q),
-      tired = O.k === "lodger" || O.k === "vow" ? Math.max(0.15, 1 - (S.t - O.t0) / TICKS / 14) : 1;
-    force = [0, 1, 2].map(
-      (z) =>
-        1 -
-        Math.exp(
-          ((-R[z] * (1 + TUNE.boom * boom(c.n)) * (TUNE.hr[O.k] || 1.4)) / HK.D) *
-            spoil *
-            (z === 1 && O.k === "glass" ? 1 - 0.4 * eff(S, 1) : 1) *
-            (O.k === "glass" ? 1 - 0.35 * S.served[z] : O.k === "ember" ? 1 - 0.2 * S.served[z] : 1) *
-            (z === 2 && (O.k === "glass" || O.k === "ember") ? 0.6 + 0.9 * S.shsh[2] : 1) *
-            (0.88 + 0.55 * S.rough[z]) *
-            cut *
-            (P.sick === 2 ? (z === 1 ? 1.22 : 0.76) : 1) *
-            tired *
-            ((0.86 * ill[z]) / Math.max(8, c.z[z]) +
-              [0, 1, 2].reduce(
-                (a, b) =>
-                  a +
-                  (b === z
-                    ? 0
-                    : (leak(z, b) * (z === 1 || b === 1 ? 1 + 0.25 * S.mktd : 1) * ill[b]) / Math.max(8, c.z[b])),
-                0,
-              ) +
-              (z === 1 ? (0.4 * apart2 * (ill[0] + ill[2]) * (0.08 + 0.6 * S.sanN)) / Math.max(8, c.z[1]) : 0)) *
-            (z === 1 && HK.air ? 1 + 0.08 * S.bathd : 1),
-        ),
-    );
-    if (O.k === "kneel" && S.t - O.t0 < 8)
-      force[2] += 0.16 * (1 - 0.45 * S.bank) * (1 - Math.min(0.6, (S.dam - 1) * 0.18));
-  }
-  const era2 = TUNE.deadly[S.era];
+  const fresh = O ? (W9.fresh[O.k] || [0, 0, 0]).reduce((a, b) => a + b, 0) : 0,
+    dead = O ? (W9.dead[O.k] || [0, 0, 0]).reduce((a, b) => a + b, 0) : 0;
   // people who are not frightened have fewer children
   if (P.sick === 2) {
     S.shun = S.shun || year(S);
@@ -6622,7 +6816,7 @@ function step(S) {
         ).length;
   const lean = Math.min(1, (S.fd[0] + S.fd[1] + S.fd[2]) / Math.max(1, c.n * 0.3)),
     birth =
-      0.225 *
+      TUNE.birth *
       FERT *
       FAST *
       dt *
@@ -6635,30 +6829,22 @@ function step(S) {
   for (const p of S.ppl) {
     const a = p.a,
       h = S.hunger[p.z];
+    if (p.dd) {
+      S.yr.died++;
+      if (SOFT[p.dd]) {
+        S.tally.soft++;
+        S.softT[p.dd][1]++;
+      } else S.tally.hard++;
+      continue;
+    }
     let q = a < 2 ? 0.085 : a < 6 ? 0.026 : a < 14 ? 0.006 : a < 50 ? 0.0085 : a < 60 ? 0.026 : a < 70 ? 0.062 : 0.15,
       why = a > 55 ? "age" : a < 14 ? "child" : "age";
-    const ld = S.load[p.z],
-      qs =
-        (a < 6 ? 0.17 * ld : a < 14 ? 0.03 * ld : a < 55 ? 0.022 * ld : 0.2 * ld) *
-        TUNE.sd *
-        (1 - care) *
-        (S.mod.kids && p.z === 1 && a > 5 && a < 14 ? 3 : 1);
-    q = Math.min(0.9, q * (p.z === 0 ? (a < 6 ? 1.35 : 1.1) : 1) + qs);
+    q = Math.min(0.9, q * (p.z === 0 ? (a < 6 ? 1.35 : 1.1) : 1) * (1 + TUNE.frail * S.load[p.z]) * (S.mod.kids && p.z === 1 && a > 5 && a < 14 ? 1.5 : 1));
     let k = 1 - (1 - q) ** (FAST * dt);
     const hk = h * h * (a < 6 || a > 55 ? 1.5 : 0.55) * dt * 2;
     if (r() < k) {
       S.yr.died++;
-      if (r() < qs / q) {
-        S.tally.soft++;
-        let u = r() * ld;
-        for (const n in S.L) {
-          u -= S.L[n][p.z] * SH[n].h;
-          if (u <= 0) {
-            S.softT[n][1]++;
-            break;
-          }
-        }
-      } else S.tally[why]++;
+      S.tally[why]++;
       continue;
     }
     if (hk && r() < hk) {
@@ -6666,42 +6852,6 @@ function step(S) {
       S.yr.died++;
       S.hungry = (S.hungry || 0) + 1;
       continue;
-    }
-    if (p.i) {
-      if (HK.D === 1 || r() < 1 / HK.D) {
-        p.i = 0;
-        p.h = 1;
-        if (O.k === "moth") p.im = true;
-        if (O.k === "ember" && r() < 0.2) p.c = 1;
-        const cf = O.great
-          ? Math.min(0.97, takes9(S, S.fate.p) * (O.great > 1 ? 0.35 : 1.08) * (a < 6 || a > 55 ? 1.12 : 0.97))
-          : Math.min(
-              0.85,
-              HK.cf *
-                S.pow[O.k] *
-                era2 *
-                (a < 6 ? 1.35 : a < 14 ? 0.75 : a < 55 ? 0.95 : 1.6) *
-                (1 + 0.7 * h + 0.9 * ld) *
-                (1 - [0.64, 0.61, 0.55][S.era] * apart2) *
-                (O.nurse && p.z === 1 ? 0.62 : 1),
-            );
-        if (r() < cf) {
-          S.tally.hard++;
-          S.yr.died++;
-          dead++;
-          dz[p.z]++;
-          continue;
-        }
-      }
-    } else if (
-      O &&
-      !p.h &&
-      !(O.k === "moth" && p.im) &&
-      !(O.k === "vow" && (a < 18 || a > 60)) &&
-      r() < force[p.z] * (O.k === "kneel" && a < 14 ? 0.35 : 1)
-    ) {
-      p.next = 1;
-      fresh++;
     }
     if (
       p.f &&
@@ -6711,7 +6861,7 @@ function step(S) {
         birth *
           dry9[p.z] *
           (1 - Math.min(0.85, h * 1.9)) *
-          (p.z === 0 ? 0.62 : p.z === 2 ? 0.86 + 0.42 * S.shsh[2] : 1) *
+          ([0.62, 1, 0.86][p.z] + TUNE.cot[p.z] * S.shsh[p.z]) *
           settled *
           (crowd[p.z] > 1.5 ? 0.85 : 1)
     ) {
@@ -6727,18 +6877,19 @@ function step(S) {
     out.push(p);
   }
   S.ppl = out;
-  for (const p of S.ppl)
-    if (p.next) {
-      p.next = 0;
-      p.i = 1;
-    }
   if (O) {
     O.sick += fresh;
     for (const p of S.ppl) if (p.i) O.by[p.z]++;
     O.dead += dead;
-    O.w.push(illN);
+    O.w.push((W9.ill[O.k] || [0, 0, 0]).reduce((a, b) => a + b, 0));
+    for (const w in W9.woke || {}) if (w.endsWith(O.k)) (O.wk ??= {})[w.slice(0, -O.k.length)] = (O.wk[w.slice(0, -O.k.length)] || 0) + W9.woke[w];
+    const dz = W9.dead[O.k] || [0, 0, 0];
     for (let z = 0; z < 3; z++) if (dz[z]) S.grief[z] = Math.min(60, S.grief[z] + (95 * dz[z]) / Math.max(12, c.z[z]));
-    if (!fresh && !illN) {
+    const on9 = W9.live[O.k] || 0,
+      age = S.t - O.t0,
+      slow9 = O.k === "lodger" || O.k === "vow";
+    O.low = on9 <= Math.max(1, c.n * 0.003) ? (O.low || 0) + 1 : 0;
+    if ((age > 2 && O.low > (O.great ? 0 : 1)) || (slow9 && age > TICKS * 3) || (!slow9 && !O.great && age > TICKS * 2)) {
       S.out = null;
       {
         let q = 0;
@@ -6752,7 +6903,18 @@ function step(S) {
         S.quar = 0;
         if (q) S.reopen = 1;
       }
+      S.since = S.t;
+      (S.last7 ??= {})[O.k] = S.t;
+      if (!O.great) S.slip = 0;
+      const stays = on9 > 0 && O.sick > 5;
+      if (stays) S.stay = { k: O.k, t0: S.t, dead: 0 };
       for (const p of S.ppl) p.h = 0;
+      for (const w in O.wk || {})
+        if (O.wk[w] > 7 && !(S.opened ??= {})[w + O.k]) {
+          S.opened[w + O.k] = 1;
+          tell(S, OPENS[w][O.k], "bad");
+          S.heard.push({ y: year(S), t: OPENS[w][O.k], k: O.k });
+        }
       const T = (S.hardT[O.k] = S.hardT[O.k] || { n: 0, sick: 0, dead: 0 });
       T.n++;
       T.sick += O.sick;
@@ -6770,7 +6932,7 @@ function step(S) {
         if (!O.great) learn(S, O);
         tell(
           S,
-          `It has gone. ${O.sick} had it and ${O.dead} died.${P.sick !== 1 || (O.apart ?? 1) < 0.4 ? " There was nowhere to put them." : ""}`,
+          `${stays ? "It has not gone. There are still a few." : "It has gone."} ${O.sick} had it and ${O.dead} died.${P.sick !== 1 || (O.apart ?? 1) < 0.4 ? " There was nowhere to put them." : ""}`,
           "bad",
         );
         S.name *= 1 - Math.min(0.7, (O.dead / O.n) * 2.6);
@@ -6779,6 +6941,28 @@ function step(S) {
         if (O.road) for (const z of [0, 2]) sore(S, z, 1, 0, 5);
       }
     }
+  }
+  // what nobody rang the bell for
+  for (const k in W9.live) {
+    if (!HARD[k] || (S.out && S.out.k === k) || (O && O.k === k)) continue;
+    const n = W9.fresh[k].reduce((a, b) => a + b, 0),
+      d = W9.dead[k].reduce((a, b) => a + b, 0),
+      T = (S.hardT[k] ??= { n: 0, sick: 0, dead: 0 });
+    T.sick += n;
+    T.dead += d;
+    for (let z = 0; z < 3; z++) if (W9.dead[k][z]) S.grief[z] = Math.min(60, S.grief[z] + (95 * W9.dead[k][z]) / Math.max(12, c.z[z]));
+    if (S.stay && S.stay.k === k) {
+      S.stay.dead += d;
+      S.stay.yr = (S.stay.yr || 0) + d;
+      if (!W9.live[k]) S.stay = null;
+    }
+    // it was there all along, and now it is everywhere
+    const slow9 = k === "lodger" || k === "vow";
+    if (!S.out && !S.omen && !(S.fate && S.fate.on) && n > Math.max(5, c.n * (slow9 ? 0.006 : 0.012)) && S.t - (S.last7?.[k] ?? -999) > TICKS * (slow9 ? 9 : 2)) begun9(S, k, n);
+  }
+  if (tk === 11 && S.stay) {
+    if (S.stay.yr) tell(S, `${HARD[S.stay.k].l}, still. ${S.stay.yr} this year.`, "bad");
+    S.stay.yr = 0;
   }
   if (S.guests && S.t > S.guests && !S.out) {
     S.guests = 0;
@@ -7224,47 +7408,8 @@ const SH = {
   third: { cap: 0.36, r: 1, w: 0.8, amp: 1, h: 1 },
   court: { cap: 0.5, r: 1, w: 1, amp: 0, h: 0.25 },
 };
-/* the one nobody will talk about. It does not care about wells, or beds, or the time of year. Only grown people have it, and it goes wherever they go courting */
-function court9(S, c, dt) {
-  const l = S.L.court,
-    pre = [...l],
-    open = S.pact.filter((p) => p.on).length / 3,
-    q = S.pol.court || 0;
-  for (let z = 0; z < 3; z++) {
-    const young = c.w[z] / Math.max(1, c.z[z]),
-      k =
-        S.soft.court *
-        (0.42 +
-          0.35 * young +
-          (z === 1 ? 0.18 * S.mktd : 0) +
-          0.12 * Math.min(1, S.yr.came / Math.max(20, c.n * 0.08))) *
-        [1, 0.5, 1.2][q] *
-        habOf(S, "court"),
-      oth = (pre[0] + pre[1] + pre[2] - pre[z]) / 2;
-    l[z] = clampN(
-      pre[z] +
-        dt *
-          (1.9 * k * pre[z] * (1 - pre[z] / SH.court.cap) -
-            pre[z] * [0.8, 1.5, 0.7][q] +
-            0.22 * open * oth * (1 - pre[z]) * [1, 0.5, 1][q] +
-            0.002 * (c.n > 90 ? 1 : 0)),
-      0,
-      SH.court.cap,
-    );
-    S.load[z] += l[z] * SH.court.h;
-    S.softT.court[0] += l[z] * c.w[z] * dt;
-    if (l[z] > 0.1 && c.z[z] > 40 && S.t - (S.told.court ?? -999) > TICKS * 9 && S.r() < 0.1) {
-      S.told.court = S.t;
-      tell(
-        S,
-        `There are fewer babies in the ${LEVELS[z]} than there are weddings. Some of them are ${SOFT.court[1]}.`,
-        "bad",
-        z,
-      );
-    }
-  }
-}
 function comes(S, q) {
+  // nobody needs telling about something that is already here
   const c = count(S),
     w = {
       moth: c.sus / Math.max(1, c.n) > 0.3 && c.n > 70 ? 0.9 + S.name * 0.5 : 0,
@@ -7277,7 +7422,7 @@ function comes(S, q) {
     };
   let sum = 0;
   for (const k in w) {
-    if (S.gone[k] || S.never.includes(k)) w[k] = 0;
+    if (S.gone[k] || S.never.includes(k) || S.w9?.live[k] > 3) w[k] = 0;
     if (S.lastK === k) w[k] *= 0.2;
     w[k] = Math.max(0, w[k]);
     sum += w[k];
@@ -7290,20 +7435,21 @@ function comes(S, q) {
   }
   return null;
 }
+// somebody has it
 function spark(S, k) {
-  const zs = k === "kneel" ? 2 : k === "moth" ? (S.r() < 0.5 ? 1 : 2) : S.r() < 0.55 ? 1 : 2,
-    s = S.ppl.filter(
-      (p) => (k !== "vow" || (p.a > 18 && p.a < 50)) && !p.i && !(k === "moth" && p.im) && (zs == null || p.z === zs),
-    );
+  const zs = k === "kneel" ? 2 : S.r() < 0.55 ? 1 : 2,
+    s = S.ppl.filter((p) => (k !== "vow" || (p.a > 18 && p.a < 50)) && !EPI.has9(p, k) && p.z === zs);
   if (!s.length) return;
   S.lastK = k;
-  let z0 = 1;
-  const n = Math.max(3, Math.round(S.ppl.length * 0.006));
+  const n = k === "kneel" ? 1 : Math.min(s.length, Math.max(3, Math.round(S.ppl.length * 0.006)));
   for (let q = 0; q < n; q++) {
-    const p = s[(S.r() * s.length) | 0];
-    p.i = 1;
-    if (!q) z0 = p.z;
+    const p = s.splice((S.r() * s.length) | 0, 1)[0];
+    EPI.give(S, p, k);
   }
+  begun9(S, k, n, zs);
+}
+function begun9(S, k, n, z) {
+  const by = S.w9?.ill[k] || [0, 0, 0];
   S.out = {
     k,
     t0: S.t,
@@ -7312,8 +7458,8 @@ function spark(S, k) {
     dead: 0,
     n: S.ppl.length,
     w: [],
-    road: k === "moth" && S.world > 0,
-    z: z0,
+    road: k === "moth" && z != null && S.world > 0,
+    z: z ?? by.indexOf(Math.max(...by)),
     by: [0, 0, 0],
   };
 }
@@ -7437,6 +7583,8 @@ const LATER = {
     trust(S, 1, 6);
   },
 };
+// what it costs to keep them careful. More every time they are asked
+const nagged = (S) => Math.round(S.ppl.length * Math.min(TUNE.nagm, TUNE.nag * (1 + (S.nag || 0))));
 const ASKS = {
   dead1: {
     gap: 300,
@@ -7579,6 +7727,57 @@ const ASKS = {
       S.broken = null;
     },
   },
+  // the longer it stays away, the sillier it all looks
+  forget: {
+    gap: 9,
+    when: (S, c) =>
+      // nobody asks what it costs while the barns are full
+      S.t % TICKS > 8 &&
+      S.t % TICKS < 14 &&
+      !S.out &&
+      !S.omen &&
+      !S.slip &&
+      S.since && c.n > TUNE.many && S.t - S.since > TUNE.quiet * TICKS,
+    z: 1,
+    h: (S) => (S.stay ? "Somebody always has it" : "It was a long time ago"),
+    p: (S) =>
+      S.stay
+        ? "“It only takes the ones who were poorly anyway.”"
+        : ["“Nobody has died of that since my gran.”", "“There’s children on half a loaf, and you’ve a man paid to sweep empty beds.”", "“My lad thinks we made it up.”"][
+            Math.min(2, S.nag || 0)
+          ],
+    a: [
+      [
+        "Let them stop",
+        (S) =>
+          S.B.far ? `Sick beds −${Math.ceil(S.B.far / 2) * 40}\nLumber +${Math.ceil(S.B.far / 2) * 10}` : "Nothing to pay",
+        (S) => {
+          const F = S.P.filter((p) => p.k === "far"),
+            n = Math.ceil(F.length / 2);
+          for (const p of F.slice(0, n)) gone8(S, p);
+          S.Tz[1] = Math.min(capT(S, 1), S.Tz[1] + n * 10);
+          S.slip = 1;
+          S.slipY = year(S);
+          S.nag = 0;
+          trust(S, 1, 6);
+        },
+      ],
+      [
+        "Keep them at it",
+        (S) => `Food −${nagged(S)}${S.nag ? `\nLast time −${S.nagP}` : ""}`,
+        (S) => {
+          const n = nagged(S),
+            v = Math.min(0.9, n / Math.max(1, total(S)));
+          S.fd = S.fd.map((f) => f * (1 - v));
+          S.nagP = n;
+          S.nag = (S.nag || 0) + 1;
+          S.since = S.t;
+          [0, 1, 2].forEach((z) => trust(S, z, -5));
+          sore(S, 2, 1, 1, 8 * S.nag);
+        },
+      ],
+    ],
+  },
   marks: {
     gap: 0,
     when: (S, c) => S.out && !S.out.told && S.out.sick > Math.max(5, c.n * 0.014),
@@ -7661,7 +7860,7 @@ const ASKS = {
             t = CURE[k].f(S);
           if (S.know[k] > 2 || S.r() < 0.6) {
             S.gone[k] = year(S);
-            for (const p of S.ppl) p.i = 0;
+            EPI.rid(S, k);
             tell(S, t, "bad");
             note(S, 2, `They are rid of ${HARD[k].n}`, `${t} ${HARD[k].how}`, 1, "good", "");
           } else {
@@ -7707,8 +7906,8 @@ const ASKS = {
           S.fd[2] -= v;
           S.fd[1] += v;
           for (const p of S.ppl)
-            if (p.z === 2 && p.a > 14 && p.a < 50 && !p.i && !p.h && !(S.out.k === "moth" && p.im) && S.r() < 0.05)
-              p.i = 1;
+            if (p.z === 2 && p.a > 14 && p.a < 50 && !EPI.has9(p, S.out.k) && S.r() < 0.05)
+              EPI.give(S, p, S.out.k);
           ease(S, 1, 2, 0.45);
           trust(S, 1, 12);
           trust(S, 2, -7);
@@ -8762,6 +8961,237 @@ if (typeof module !== "undefined")
     TICKS,
   };
 
+/* ui/00-ink.js */
+/* pictures for the cards, drawn as they are needed. The same town gets the same picture, and what is in it comes from what happened there */
+const INK = (() => {
+  const K = "#1b2432",
+    C = "#f1f2ec";
+  let s = 7,
+    o = "",
+    id = 0;
+  const R = () => (s = (s * 16807) % 2147483647) / 2147483647,
+    J = (a) => (R() - 0.5) * a,
+    f = (n) => (+n).toFixed(1);
+  // a line by a hand that shakes a little. z closes it
+  const P = (p, w = 1.2, fill = "none", z = 0, j = 1.1) => {
+    const q = [];
+    for (let i = 0; i < p.length - (z ? 0 : 1); i++) {
+      const a = p[i],
+        b = p[(i + 1) % p.length],
+        n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 11));
+      for (let k = 0; k < n; k++)
+        q.push([a[0] + ((b[0] - a[0]) * k) / n + J(j), a[1] + ((b[1] - a[1]) * k) / n + J(j)]);
+    }
+    if (!z) q.push(p[p.length - 1]);
+    o += `<path d="M${q.map((v) => `${f(v[0])} ${f(v[1])}`).join("L")}${z ? "Z" : ""}" fill="${fill}" stroke="${K}" stroke-width="${f(w)}"/>`;
+  };
+  // shading: gap between strokes, and the way they lean
+  const H = (p, gap, ang, w = 0.7) => {
+    const c = `ink${id++}`,
+      x = p.map((v) => v[0]),
+      y = p.map((v) => v[1]),
+      x0 = Math.min(...x),
+      x1 = Math.max(...x),
+      y0 = Math.min(...y),
+      y1 = Math.max(...y),
+      m = [(x0 + x1) / 2, (y0 + y1) / 2],
+      r = Math.hypot(x1 - x0, y1 - y0) / 2,
+      ca = Math.cos(ang),
+      sa = Math.sin(ang);
+    o += `<clipPath id="${c}"><path d="M${p.map((v) => v.join(" ")).join("L")}Z"/></clipPath><g clip-path="url(#${c})">`;
+    for (let t = -r; t < r; t += gap * (0.7 + R() * 0.6)) {
+      const a = -r + R() * 5,
+        b = r * (R() < 0.25 ? R() : 1);
+      P(
+        [
+          [m[0] - sa * t + ca * a, m[1] + ca * t + sa * a],
+          [m[0] - sa * t + ca * b, m[1] + ca * t + sa * b],
+        ],
+        w * (0.7 + R() * 0.6),
+        "none",
+        0,
+        0.7,
+      );
+    }
+    o += "</g>";
+  };
+  const S1 = (d, w, c = K) => (o += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`),
+    F = (d, c = K, w = 0) => (o += `<path d="${d}" fill="${c}" stroke="${K}" stroke-width="${w}"/>`),
+    O = (x, y, r, c = K, w = 0) =>
+      (o += `<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${c}" stroke="${K}" stroke-width="${w}"/>`),
+    box = (x, y, w, h) => [
+      [x, y],
+      [x, y - h],
+      [x + w, y - h],
+      [x + w, y],
+    ],
+    grass = (n, x0, x1, y0, y1, h = 4) => {
+      for (let i = 0; i < n; i++) {
+        const x = x0 + R() * (x1 - x0),
+          y = y0 + R() * (y1 - y0);
+        S1(`M${f(x)} ${f(y)}q${f(J(4))} ${f(-h)} ${f(J(8))} ${f(-h * (1 + R()))}`, 0.8);
+      }
+    },
+    clouds = (n) => {
+      for (let i = 0; i < n; i++) S1(`M${f(i * 52 + J(16))} ${f(20 + J(18))}q18 -9 36 0t30 -2`, 1);
+    };
+  // people: nobody has a face
+  const folk = (x, y, k, d) => {
+    o += `<g transform="translate(${f(x)} ${f(y)}) scale(${k})">`;
+    d();
+    o += "</g>";
+  };
+  const DRAW = {
+    // the graves from last time, with the grass up to their necks, and somebody taking the sick beds down behind them
+    quiet(g) {
+      clouds(7);
+      P([[0, 92], [70, 74], [140, 86], [220, 66], [290, 78], [340, 70]], 1.4);
+      H([[220, 66], [290, 78], [340, 70], [340, 112], [240, 108]], 4, 1.1, 0.7);
+      P([[0, 122], [120, 117], [230, 121], [340, 115], [340, 232], [0, 232]], 1.5, C, 1);
+      const b = box(128, 148, 176, 50),
+        r = [[118, 101], [140, 72], [292, 70], [314, 101]];
+      P(b, 1.7, C, 1);
+      H(box(250, 148, 54, 50), 3, 1.3, 0.8);
+      P(r, 1.8, C, 1);
+      H(r, 3, 1.25, 0.9);
+      // where the roof has gone
+      F("M176 100L184 73L222 72L226 100Z", C, 1.6);
+      for (const x of [186, 197, 208, 218]) S1(`M${x} 100L${x + 2} 73`, 1.8);
+      S1("M178 87H224", 1.2);
+      for (const x of [142, 166, 226, 270]) P(box(x, 128, 13, 16), 1.4, x === 166 ? K : C, 1, 0.5);
+      P(box(196, 148, 17, 30), 1.4, K, 1, 0.5);
+      // the ladder, and the man on it
+      S1("M160 151L181 88M168 152L189 89", 1.8);
+      for (let i = 1; i < 9; i++) S1(`M${f(160 + i * 2.35)} ${f(151 - i * 7)}l8 1`, 1.2);
+      folk(180, 112, 0.62, () => {
+        S1("M-3 0L-6 16M4 0L4 15", 5);
+        F("M-8 4Q-10 -22 1 -26Q12 -24 9 4Z");
+        O(3, -32, 6.4);
+        S1("M5 -20L20 -28L30 -34", 4);
+        S1("M22 -44L44 -24", 4.5, K);
+      });
+      // planks, stacked
+      for (let i = 0; i < 5; i++) P(box(98 + J(4), 150 - i * 4, 44, 4), 1.1, C, 1, 0.6);
+      // graves
+      const n = g.graves,
+        at = [];
+      for (let i = 0; i < n; i++) at.push([18 + ((i * 47 + 13 * (i >> 2)) % 300) + J(12), 170 + (i % 4) * 14 + J(4)]);
+      at.sort((a, b2) => a[1] - b2[1]);
+      for (const [x, y] of at) {
+        const k = 0.7 + (y - 165) / 90,
+          l = J(16);
+        o += `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(l)}) scale(${f(k)})">`;
+        F("M-9 0V-17Q-9 -26 0 -26Q9 -26 9 -17V0Z", C, 1.7);
+        S1("M3 -3V-22M6 -3V-19", 0.8);
+        S1("M-5 -16h6M-5 -12h5", 0.9);
+        o += "</g>";
+        grass(9, x - 14 * k, x + 14 * k, y + 1, y + 4, 9 * k);
+      }
+      // two children who have never been told what it is for
+      folk(292, 206, 1, () => {
+        F("M-12 14V-12Q-12 -22 0 -22Q12 -22 12 -12V14Z", C, 1.8);
+        H(box(3, 14, 9, 32), 2.6, 1.3, 0.8);
+        F("M-7 -20Q-7 -40 1 -42Q9 -40 9 -20Z");
+        O(1, -48, 6.4);
+        S1("M-3 -21L-6 -6M5 -21L6 -5", 4);
+        S1("M6 -36L18 -44", 3);
+      });
+      S1("M310 162Q322 120 300 52", 0.8);
+      F("M300 52L288 36L297 20L311 35Z", C, 1.6);
+      S1("M297 20L300 52M288 36L311 35", 0.8);
+      S1("M300 52q8 8 2 15t3 14", 1);
+      for (const [x, y] of [[301, 61], [304, 72]]) S1(`M${x - 3} ${y - 2}l7 4M${x + 4} ${y - 2}l-7 4`, 1.1);
+      grass(46, 4, 336, 160, 231, 5);
+    },
+    // it is still in one house. Everybody else has shopping to do
+    still(g) {
+      H([[0, 0], [340, 0], [340, 34], [180, 44], [0, 36]], 3.4, -0.06, 0.8);
+      P([[0, 150], [340, 147], [340, 232], [0, 232]], 1.5, C, 1);
+      const home = (x, w, h, sick) => {
+        P(box(x, 150, w, h), 1.8, C, 1);
+        const r = [[x - 7, 150 - h + 3], [x + w * 0.48, 150 - h - 34], [x + w + 7, 150 - h + 3]];
+        P(r, 1.9, C, 1);
+        H(r, sick ? 2.2 : 3.2, 0.95, 1);
+        if (sick) H(box(x, 150, w, h), 2.8, 1.4, 0.8);
+      };
+      home(6, 82, 66, 0);
+      home(250, 84, 62, 0);
+      home(112, 116, 78, 1);
+      for (const [x, y] of [[20, 118], [266, 120]]) {
+        P(box(x, y, 20, 20), 1.6, C, 1, 0.5);
+        S1(`M${x + 10} ${y}v-20M${x} ${y - 10}h20`, 1);
+        F(`M${x - 2} ${y}h24l-2 7h-20Z`, C, 1.3);
+        for (let i = 0; i < 4; i++) O(x + 2 + i * 5.5, y - 2, 2.6);
+      }
+      P(box(56, 150, 19, 38), 1.6, K, 1, 0.5);
+      P(box(304, 150, 18, 36), 1.6, K, 1, 0.5);
+      // the window
+      P(box(126, 134, 54, 38), 2.2, C, 1, 0.5);
+      F("M130 134V122Q132 117 142 117L176 122V134Z");
+      O(137, 114, 5.2);
+      F("M160 133Q158 112 166 110Q174 112 173 133Z");
+      O(166, 104, 5);
+      S1("M162 116L148 117", 2.6);
+      // the door, and the chalk on it
+      P(box(192, 150, 24, 48), 1.8, K, 1, 0.5);
+      for (let i = 0; i < Math.min(12, g.marks); i++) {
+        const x = 196 + (i % 5) * 3.4,
+          y = 110 + Math.floor(i / 5) * 11;
+        S1(`M${f(x + J(0.8))} ${y}l${f(J(1.2))} 7`, 1.2, C);
+      }
+      // the street
+      for (let i = 0; i < 34; i++) S1(`M${f(R() * 330)} ${f(158 + R() * 72)}q6 -2 ${f(8 + R() * 12)} 0`, 0.8);
+      H([[24, 212], [320, 210], [320, 219], [24, 221]], 2.8, 0, 0.6);
+      // two who are looking the other way
+      folk(66, 214, 1.05, () => {
+        F("M-14 0L-7 -34Q-4 -42 3 -42Q10 -41 11 -33L17 0Q2 5 -14 0Z");
+        O(1, -50, 7);
+        F("M-9 -53Q-9 -61 0 -61Q8 -60 9 -52L3 -55L-3 -47Z", C, 1.4);
+        S1("M8 -34L18 -22L26 -21", 4);
+        F("M18 -21H35L32 -9H21Z", C, 1.6);
+        S1("M20 -21Q27 -36 33 -21", 1.4);
+        S1("M21 -16h12M22 -12h10", 0.8);
+      });
+      folk(114, 216, 1.1, () => {
+        S1("M-4 -18L-9 0M4 -18L10 0", 5.5);
+        F("M-9 -14Q-11 -40 1 -43Q13 -41 11 -14Z");
+        O(3, -50, 6.6);
+        F("M-9 -52L-4 -54Q-4 -62 4 -61Q11 -60 10 -53L16 -51Z", C, 1.4);
+        S1("M-6 -34L-17 -25L-16 -18", 4);
+      });
+      // and one with a hand up to the side of her face
+      folk(256, 212, 1.08, () => {
+        F("M-15 0L-8 -34Q-6 -42 2 -42Q9 -41 10 -33L15 0Q0 5 -15 0Z");
+        O(2, -50, 7);
+        S1("M-6 -34L-15 -42L-8 -52", 4.2);
+        S1("M8 -32L15 -20", 4);
+        folk(26, 0, 0.62, () => {
+          F("M-13 0L-7 -30Q0 -38 7 -30L13 0Z");
+          O(0, -42, 8);
+          S1("M-7 -28L-16 -34", 5);
+        });
+      });
+    },
+  };
+  return (k, g, seed = 7) => {
+    s = (Math.abs(seed | 0) % 90000) * 16807 + 11;
+    o = "";
+    DRAW[k](g);
+    return `<svg class="ink" viewBox="0 0 340 232" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><rect width="340" height="232" fill="${C}"/>${o}</svg>`;
+  };
+})();
+// which questions have a picture, and what of this town goes in it
+const PICS = {
+  forget: () => {
+    const m = S.marks[S.marks.length - 1];
+    return INK(
+      S.stay ? "still" : "quiet",
+      { graves: clampN(Math.round((m ? m.dead : 30) / 9), 4, 15), marks: S.stay ? 1 + S.stay.dead : 0 },
+      S.t + 7,
+    );
+  },
+};
+
 /* ui/01-state.js */
 const $ = (q) => document.querySelector(q),
   KEY = "foulground-map-9",
@@ -8862,6 +9292,8 @@ const save = () => {
           +!!p.back,
           +!!p.road,
           p.lent || 0,
+          p.x || 0,
+          p.wk || 0,
         ]),
       }),
     );
@@ -8871,7 +9303,7 @@ const load = () => {
   try {
     const o = JSON.parse(localStorage.getItem(KEY));
     if (!o || o.over) return null;
-    o.ppl = o.ppl.map(([a, z, f, im, i, h, c, back, road, lent]) => ({
+    o.ppl = o.ppl.map(([a, z, f, im, i, h, c, back, road, lent, x, wk]) => ({
       a,
       z,
       f: !!f,
@@ -8882,6 +9314,8 @@ const load = () => {
       back,
       road,
       ...(lent ? { lent } : {}),
+      ...(x ? { x } : {}),
+      ...(wk ? { wk } : {}),
     }));
     o.r = rng(o);
     bind5(o);
@@ -10387,12 +10821,24 @@ const feel9 = (p) => {
           ? ["Most of them would live", 0]
           : ["Nearly all of them would live", 0];
 };
+// what anybody could see by walking about. What it means is for them to work out
+const lapsed = () =>
+  [
+    S.slip && S.slipY ? `Nobody has kept it up since year ${S.slipY}.` : "",
+    S.stay ? "There is always somebody in the sick beds." : "",
+    ...[0, 1, 2].map((z) =>
+      S.shsh[z] > 0.25 && S.shk[z] > 8 ? `${fmt(S.shk[z])} in the ${LEVELS[z]} have nothing better than ${OWN[z]}.` : "",
+    ),
+  ]
+    .filter(Boolean)
+    .map((t) => `<p class="bad" style="margin:4px 0 0">${t}</p>`)
+    .join("");
 const coming = () => {
   const F = S.fate,
     p = F.on ? F.p : ready(S),
     [t, b] = feel9(p);
   veil(
-    `<h2>${FATE[F.k].n}</h2><p class="bad">${F.on ? "It is here." : left9()}</p><p>${FATE[F.k].hint[1]}</p><p>${FATE[F.k].hint[2]}</p><div class="rd9"><div class="meter"><b style="width:${Math.round(p * 100)}%"></b></div><div style="display:flex;justify-content:space-between;gap:10px"><b class="said" style="font-weight:400;flex:none">${pct(p)} ready</b><span class="${b ? "bad" : "good"}" style="text-align:right">${t}</span></div></div><p class="dim">${F.on ? "There is nothing more to be done about it now." : `What can be built, decided or agreed says for itself what it would be worth. ${F.k === "plague" ? "This wants very nearly all of it." : "It wants most of it."}`}</p>${X}`,
+    `<h2>${FATE[F.k].n}</h2><p class="bad">${F.on ? "It is here." : left9()}</p><p>${FATE[F.k].hint[1]}</p><p>${FATE[F.k].hint[2]}</p><div class="rd9"><div class="meter"><b style="width:${Math.round(p * 100)}%"></b></div><div style="display:flex;justify-content:space-between;gap:10px"><b class="said" style="font-weight:400;flex:none">${pct(p)} ready</b><span class="${b ? "bad" : "good"}" style="text-align:right">${t}</span></div></div>${lapsed()}<p class="dim">${F.on ? "There is nothing more to be done about it now." : `What can be built, decided or agreed says for itself what it would be worth. ${F.k === "plague" ? "This wants very nearly all of it." : "It wants most of it."}`}</p>${X}`,
     "coming",
   );
 };
@@ -10805,6 +11251,13 @@ const ask = () => {
         .join(
           "",
         )}<p class="dim">Whichever it is, they live with it from now on.</p><button type="button" class="opt" data-ans="2"><b>Not yet</b><span>They go on living with the trouble. It stays under Schemes</span></button>`,
+      "ask",
+    );
+    return;
+  }
+  if (PICS[a.k]) {
+    veil(
+      `<div class="pic">${PICS[a.k]()}<h2>${a.h}</h2><p class="q">${a.p}</p><div class="two2">${a.a.map((o, i) => `<button type="button" data-ans="${i}"><b>${o[0]}</b>${o[1].replace("\n", "<br>")}</button>`).join("")}</div></div>`,
       "ask",
     );
     return;
@@ -11500,7 +11953,9 @@ const HOW = {
     "Anybody without a bed puts something up for themselves, near their work. It costs you nothing at first.",
     [
       "Sickness gets round faster in them, and more people die of it",
-      "In the Highlands they freeze, and in the Lowlands they drown",
+      "Nobody sleeps well in one, and it shows in the work, on every level",
+      "There are always more babies in them",
+      "In the Highlands they freeze, in the Midlands they burn, and in the Lowlands they drown",
       "After about year 12, people start to blame you for them",
     ],
     [
@@ -11694,9 +12149,9 @@ function gather() {
   S.wv = S.wv || {};
   for (const k in SOFT) {
     const v = Math.max(...S.L[k]),
-      on = v > 0.08;
+      on = v > 0.03;
     if (on && !S.wv[k]) ((KN.w[k] = (KN.w[k] || 0) + 1), n++);
-    S.wv[k] = on ? 1 : v > 0.03 ? S.wv[k] : 0;
+    S.wv[k] = on ? 1 : v > 0.01 ? S.wv[k] : 0;
     const w = KN.w[k] || 0;
     if (w) n += learnt("sick", k, w > 13 ? 3 : w > 4 ? 2 : 1);
   }
@@ -11880,7 +12335,10 @@ const TURNUP = [
   ["acc", () => S.t >= TICKS * 0.5, "", "", ""],
 ];
 function begin(fresh) {
-  S = (!fresh && load()) || newGame((Math.random() * 1e9) | 0, 1);
+  S = (!fresh && load()) || newGame((Math.random() * 1e9) | 0, 1, KN.last);
+  // so that the next one is not this one again
+  KN.last = { fate: S.fate.k, hard: Object.keys(HARD).filter((k) => !S.never.includes(k)) };
+  keepK();
   document.body.classList.toggle("first", S.first != null);
   S.skies = S.skies || [];
   play = false;
@@ -12220,7 +12678,7 @@ requestAnimationFrame((t) => {
 
 /* ui/20-version.js */
 /* the page fetches a newer one by itself, if there is one and nobody has started playing yet */
-const VERSION = "75440de";
+const VERSION = "b891314";
 fetch("version.txt?" + Date.now(), { cache: "no-store" })
   .then((r) => (r.ok ? r.text() : VERSION))
   .then((t) => {
@@ -12229,5 +12687,5 @@ fetch("version.txt?" + Date.now(), { cache: "no-store" })
   })
   .catch(() => {});
 </script>
-<script type="module" src="engine.js?v=75440de"></script>
+<script type="module" src="engine.js?v=b891314"></script>
 </body></html>

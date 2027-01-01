@@ -20,6 +20,13 @@ const ask = () => {
     );
     return;
   }
+  if (PICS[a.k]) {
+    veil(
+      `<div class="pic">${PICS[a.k]()}<h2>${a.h}</h2><p class="q">${a.p}</p><div class="two2">${a.a.map((o, i) => `<button type="button" data-ans="${i}"><b>${o[0]}</b>${o[1].replace("\n", "<br>")}</button>`).join("")}</div></div>`,
+      "ask",
+    );
+    return;
+  }
   veil(
     `<h2>${a.h}</h2><p>${a.p}</p>${a.a.map((o, i) => `<button type="button" class="opt" data-ans="${i}"><b>${o[0]}</b><span>${o[1]}</span></button>`).join("")}`,
     "ask",

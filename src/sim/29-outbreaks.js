@@ -33,47 +33,8 @@ const SH = {
   third: { cap: 0.36, r: 1, w: 0.8, amp: 1, h: 1 },
   court: { cap: 0.5, r: 1, w: 1, amp: 0, h: 0.25 },
 };
-/* the one nobody will talk about. It does not care about wells, or beds, or the time of year. Only grown people have it, and it goes wherever they go courting */
-function court9(S, c, dt) {
-  const l = S.L.court,
-    pre = [...l],
-    open = S.pact.filter((p) => p.on).length / 3,
-    q = S.pol.court || 0;
-  for (let z = 0; z < 3; z++) {
-    const young = c.w[z] / Math.max(1, c.z[z]),
-      k =
-        S.soft.court *
-        (0.42 +
-          0.35 * young +
-          (z === 1 ? 0.18 * S.mktd : 0) +
-          0.12 * Math.min(1, S.yr.came / Math.max(20, c.n * 0.08))) *
-        [1, 0.5, 1.2][q] *
-        habOf(S, "court"),
-      oth = (pre[0] + pre[1] + pre[2] - pre[z]) / 2;
-    l[z] = clampN(
-      pre[z] +
-        dt *
-          (1.9 * k * pre[z] * (1 - pre[z] / SH.court.cap) -
-            pre[z] * [0.8, 1.5, 0.7][q] +
-            0.22 * open * oth * (1 - pre[z]) * [1, 0.5, 1][q] +
-            0.002 * (c.n > 90 ? 1 : 0)),
-      0,
-      SH.court.cap,
-    );
-    S.load[z] += l[z] * SH.court.h;
-    S.softT.court[0] += l[z] * c.w[z] * dt;
-    if (l[z] > 0.1 && c.z[z] > 40 && S.t - (S.told.court ?? -999) > TICKS * 9 && S.r() < 0.1) {
-      S.told.court = S.t;
-      tell(
-        S,
-        `There are fewer babies in the ${LEVELS[z]} than there are weddings. Some of them are ${SOFT.court[1]}.`,
-        "bad",
-        z,
-      );
-    }
-  }
-}
 function comes(S, q) {
+  // nobody needs telling about something that is already here
   const c = count(S),
     w = {
       moth: c.sus / Math.max(1, c.n) > 0.3 && c.n > 70 ? 0.9 + S.name * 0.5 : 0,
@@ -86,7 +47,7 @@ function comes(S, q) {
     };
   let sum = 0;
   for (const k in w) {
-    if (S.gone[k] || S.never.includes(k)) w[k] = 0;
+    if (S.gone[k] || S.never.includes(k) || S.w9?.live[k] > 3) w[k] = 0;
     if (S.lastK === k) w[k] *= 0.2;
     w[k] = Math.max(0, w[k]);
     sum += w[k];
@@ -99,20 +60,21 @@ function comes(S, q) {
   }
   return null;
 }
+// somebody has it
 function spark(S, k) {
-  const zs = k === "kneel" ? 2 : k === "moth" ? (S.r() < 0.5 ? 1 : 2) : S.r() < 0.55 ? 1 : 2,
-    s = S.ppl.filter(
-      (p) => (k !== "vow" || (p.a > 18 && p.a < 50)) && !p.i && !(k === "moth" && p.im) && (zs == null || p.z === zs),
-    );
+  const zs = k === "kneel" ? 2 : S.r() < 0.55 ? 1 : 2,
+    s = S.ppl.filter((p) => (k !== "vow" || (p.a > 18 && p.a < 50)) && !EPI.has9(p, k) && p.z === zs);
   if (!s.length) return;
   S.lastK = k;
-  let z0 = 1;
-  const n = Math.max(3, Math.round(S.ppl.length * 0.006));
+  const n = k === "kneel" ? 1 : Math.min(s.length, Math.max(3, Math.round(S.ppl.length * 0.006)));
   for (let q = 0; q < n; q++) {
-    const p = s[(S.r() * s.length) | 0];
-    p.i = 1;
-    if (!q) z0 = p.z;
+    const p = s.splice((S.r() * s.length) | 0, 1)[0];
+    EPI.give(S, p, k);
   }
+  begun9(S, k, n, zs);
+}
+function begun9(S, k, n, z) {
+  const by = S.w9?.ill[k] || [0, 0, 0];
   S.out = {
     k,
     t0: S.t,
@@ -121,8 +83,8 @@ function spark(S, k) {
     dead: 0,
     n: S.ppl.length,
     w: [],
-    road: k === "moth" && S.world > 0,
-    z: z0,
+    road: k === "moth" && z != null && S.world > 0,
+    z: z ?? by.indexOf(Math.max(...by)),
     by: [0, 0, 0],
   };
 }

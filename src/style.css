@@ -1552,3 +1552,32 @@ ul.how li {
   padding: 5px 0;
   margin: 2px 0 12px;
 }
+/* a question with a picture */
+.ink {
+  display: block;
+  width: 100%;
+  border-bottom: 1.5px solid var(--ink);
+}
+#veil .pic h2 {
+  padding: 0;
+  margin-top: 12px;
+  text-align: center;
+}
+#veil .pic .q {
+  font:
+    italic 400 21px/1.25 "IM Fell English",
+    Georgia,
+    serif;
+  text-align: center;
+  margin: 7px 4px 14px;
+}
+.pic .two2 button {
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.45;
+  padding: 11px 6px;
+}
+.pic .two2 b {
+  font-size: 20px;
+  margin-bottom: 4px;
+}

@@ -101,9 +101,9 @@ function gather() {
   S.wv = S.wv || {};
   for (const k in SOFT) {
     const v = Math.max(...S.L[k]),
-      on = v > 0.08;
+      on = v > 0.03;
     if (on && !S.wv[k]) ((KN.w[k] = (KN.w[k] || 0) + 1), n++);
-    S.wv[k] = on ? 1 : v > 0.03 ? S.wv[k] : 0;
+    S.wv[k] = on ? 1 : v > 0.01 ? S.wv[k] : 0;
     const w = KN.w[k] || 0;
     if (w) n += learnt("sick", k, w > 13 ? 3 : w > 4 ? 2 : 1);
   }

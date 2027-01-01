@@ -70,5 +70,6 @@ const cost = (S, k) => {
       3.4,
       1 + TUNE.grow * GROW[k] * Math.max(0, S.B[k] + S.q.filter((o) => o.k === k).length - (S.B0[k] || 0)),
     );
-  return { t: Math.round(q.t * m), i: Math.round(q.i * m) };
+  const d = k === "barr" && has(S, "brick") ? TUNE.proper : 1;
+  return { t: Math.round(q.t * m * d), i: Math.round(q.i * m * d) };
 };

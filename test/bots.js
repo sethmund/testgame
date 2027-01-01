@@ -95,7 +95,7 @@ const P = {
         const at = G.auto(S, "clear");
         if (at) G.fell(S, at);
       }
-      if (f.barr && wait(S, "barr") < 2) G.order(S, "barr", near(S, 1, 40 + ri(S, 5) * 35));
+      if (f.barr && !wait(S, "barr") && rf(S) < 0.3) G.order(S, "barr", near(S, 1, 40 + ri(S, 5) * 35));
       if (rf(S) < 0.06) G.order(S, "stilt", near(S, 2, 40 + ri(S, 3) * 40));
       if (rf(S) < 0.05) G.order(S, "w" + ri(S, 3));
       if (rf(S) < 0.1) {

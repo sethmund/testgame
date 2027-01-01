@@ -67,7 +67,6 @@ const TUNE = Object.assign(
     sw: 0.024,
     sl: 0.8,
     sd: 0.22,
-    hr: { moth: 1.3, glass: 1.6, kneel: 2.2, thorn: 1.6, lodger: 1.6, ember: 1.7, vow: 1.5, mega: 1.5 },
     slag: 0.018,
     big: 1.4,
     lo: 0.55,
@@ -82,8 +81,29 @@ const TUNE = Object.assign(
     vec: 0.8,
     wat: 0.5,
     boma: 0.13,
-    deadly: [0.89, 2.5, 3.95],
     last: 0.2,
+    // how often an everyday sickness comes in off the road, each year, and how much of the work it takes with it
+    carts: 1.5,
+    weigh: 6,
+    birth: 0.195,
+    frail: 1.2,
+    // years without one before they start to forget, how many of them there have to be, and what forgetting costs when it comes
+    quiet: 8,
+    many: 900,
+    slip: 0.6,
+    rust: 0.14,
+    nag: 0.15,
+    nagm: 0.8,
+    // whoever got up from one sickness, when the other one it opens the door to comes round
+    wake: 1.6,
+    wakecf: 1.3,
+    // nobody sleeps well in turf, in a shack or in a hut. What it takes off a day's work if all of them do, and what it adds to the babies
+    poor: [0.18, 0.2, 0.18],
+    cot: [0.3, 0.45, 0.42],
+    // a level with no proper houses in it is not ready for anything
+    roof: [0.03, 0.18, 0.17],
+    // building it properly is free to decide and dearer to do
+    proper: 1.5,
   },
   typeof process !== "undefined" && process.env.TUNE ? JSON.parse(process.env.TUNE) : {},
 );
