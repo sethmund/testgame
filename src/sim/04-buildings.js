@@ -88,6 +88,9 @@ const TUNE = Object.assign(
     grow: 0.06,
     // lumber and iron a major build has to leave behind in each level
     leave: [20, 5],
+    // years between somebody working out what is coming and it coming
+    warn: 15,
+    turnout: 0.5,
     weigh: 6,
     birth: 0.195,
     frail: 1.2,

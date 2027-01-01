@@ -81,6 +81,7 @@ document.addEventListener("click", (e) => {
   }
   if (d.prom != null) return promised();
   if (d.coming != null) return coming();
+  if (d.sign) return sign(d.sign);
   if (d.order9) return startPut(d.order9);
   if (d.kcat != null) return glossary(d.kcat);
   if (d.kn) return entry(d.kn);

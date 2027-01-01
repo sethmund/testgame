@@ -117,6 +117,7 @@ function step(S) {
     S.yr = { born: 0, came: 0, died: 0 };
     if (S.sky === "drought") tell(S, "The rains did not come.", "bad");
   }
+  if (tk === 10) signs(S);
   great(S, c, tk);
   if (S.over) return S;
   acRoll(S);

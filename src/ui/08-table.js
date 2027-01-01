@@ -86,12 +86,3 @@ const what9 = (p) =>
         .replace("a barracks", "one barracks")
         .replace("a works", "one works")
     : p.t;
-const left9 = () => {
-  const y = S.fate.y - year(S),
-    a = Math.max(1, Math.round(y / 5) * 5);
-  return S.fate.said < 3
-    ? `In about ${Math.max(5, a)} years.`
-    : y > 3
-      ? `In about ${y > 9 ? 10 : 5} years.`
-      : "Any day now.";
-};

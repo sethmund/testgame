@@ -13,12 +13,12 @@ const between = (a, b) => a + rnd() * (b - a);
 const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 async function start() {
-  const map = await (await fetch("map/map.json?v=8859966")).json();
+  const map = await (await fetch("map/map.json?v=31b113c")).json();
   const extra = { spots: map.spots };
   map.b0 = map.b;
   map.b = [];
   const texs = await Promise.all(
-    ["map/ground-1.jpg?v=8859966", "map/ground-2.jpg?v=8859966", "map/ground-3.jpg?v=8859966"].map((f) => new THREE.TextureLoader().loadAsync(f)),
+    ["map/ground-1.jpg?v=31b113c", "map/ground-2.jpg?v=31b113c", "map/ground-3.jpg?v=31b113c"].map((f) => new THREE.TextureLoader().loadAsync(f)),
   );
   await Promise.race([
     Promise.all([
@@ -3062,7 +3062,8 @@ async function start() {
     }
     {
       const b = typeof S !== "undefined" && S && S.bog != null ? S.bog : 0.4,
-        l = typeof S !== "undefined" && S && S.sky === "drought" ? 1 : 0;
+        // the lake on the map stands where they say it does
+        l = typeof S !== "undefined" && S ? Math.max(S.sky === "drought" ? 1 : 0, S.sg ? lev9(S, "drought") * 0.35 : 0) : 0;
       bogU.value += (b - bogU.value) * Math.min(1, dt * 1.2);
       lowU.value += (l - lowU.value) * Math.min(1, dt * 0.5);
     }

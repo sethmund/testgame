@@ -70,6 +70,7 @@ const cost = (S, k) => {
       3.4,
       1 + TUNE.grow * GROW[k] * Math.max(0, S.B[k] + S.q.filter((o) => o.k === k).length - (S.B0[k] || 0)),
     );
-  const d = k === "barr" && has(S, "brick") ? TUNE.proper : 1;
+  // once they know what is coming, everybody turns out to carry for whatever would keep it off
+  const d = (k === "barr" && has(S, "brick") ? TUNE.proper : 1) * (cued(S, k) ? TUNE.turnout : 1);
   return { t: Math.round(q.t * m * d), i: Math.round(q.i * m * d) };
 };

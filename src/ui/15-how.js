@@ -308,23 +308,24 @@ pct(gd(S, k)),
   ],
   great: [
     "What is coming",
-    () => S.fate.said > 0,
+    () => S.fate.said > 1 || year(S) > 15,
     "Every canyon has one thing on its way: a great flood, a great drought or a great sickness. It takes a long time to get here, and it does come.",
     [
-      "Around year 30 somebody finds something odd. It is not always about the right thing",
-      "Around year 50 they work out what it is, and about when. That much is always true",
-      "From then on you can see how ready they are, at the top of the screen",
+      "From the gate you can see the lake, the marks on the rock and the lamps up the valley. All three come and go in ordinary years",
+      "One of them slowly stops going all the way back. Sometimes another looks as if it has, for ten or twenty years, and then it does",
+      "About fifteen years before it comes, somebody works it out and says so. That much is always true",
       "Half ready is not ready. Below about three quarters, hardly any town lives through it, and the great sickness wants more than that",
     ],
     [
-      "Buildings, schemes, major builds and trade all say what they would be worth when the worst comes. Look at what each one adds",
-      "Major builds take nine years, and nobody can start one before year 50",
-      "Slow schemes chosen early will have had time to work",
+      "Look at the notches for each of them. It is the short years that tell you, not the long ones",
+      "Buildings, schemes, major builds and trade all say what they would be worth when the worst comes",
+      "Major builds take nine years, and nobody can start one before year 50. Waiting to be told leaves time for one",
+      "Once they know what it is, everybody turns out, and whatever is built only for that costs half",
     ],
     () =>
       S.fate.said > 1
-        ? [[FATE[S.fate.k].n, `${pct(S.fate.on ? S.fate.p : ready(S))} ready`]]
-        : [["This canyon", "nobody knows yet"]],
+        ? [[FATE[S.fate.k].n, S.fate.on ? "here" : "coming"]]
+        : SIGNS.map((k) => [VIEW9[k].n, ["as it should be", "a little out", "a long way out", "as bad as anybody remembers", "past anything"][lev9(S, k)]]),
   ],
   goods: [
     "Timber, lumber and iron",

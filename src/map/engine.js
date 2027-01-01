@@ -3062,7 +3062,8 @@ async function start() {
     }
     {
       const b = typeof S !== "undefined" && S && S.bog != null ? S.bog : 0.4,
-        l = typeof S !== "undefined" && S && S.sky === "drought" ? 1 : 0;
+        // the lake on the map stands where they say it does
+        l = typeof S !== "undefined" && S ? Math.max(S.sky === "drought" ? 1 : 0, S.sg ? lev9(S, "drought") * 0.35 : 0) : 0;
       bogU.value += (b - bogU.value) * Math.min(1, dt * 1.2);
       lowU.value += (l - lowU.value) * Math.min(1, dt * 0.5);
     }

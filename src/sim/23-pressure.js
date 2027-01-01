@@ -89,24 +89,21 @@ function great(S, c, tk) {
   if (F.done) return;
   if (!F.on && tk === 5 && F.said < 4 && y >= F.at[F.said]) {
     const i = F.said++,
-      wrong = !i && F.lie[0] ? FATE[F.lie[0]] : q,
-      t = i === 1 ? `${q.hint[1]} ${q.hint[2]}` : i === 2 ? q.near : wrong.hint[i];
+      t = i === 1 ? `${q.hint[1]} ${q.hint[2]}` : i === 2 ? q.near : q.hint[i];
     S.heard.push({ y, t });
     note(
       S,
       2,
-      ["Something somebody found", `${q.n} is coming`, "It is getting closer", "Soon"][i],
+      ["", `${q.n} is coming`, "It is getting closer", "Soon"][i],
       t,
       null,
-      i ? "bad" : "",
-      i ? "coming" : "",
-      !i
-        ? ""
-        : i === 1
-          ? `They think there are about ${Math.max(5, Math.round((F.y - y) / 5) * 5)} years. Whoever is ready will live through it. Hardly anybody else will. ${readyIn(S, c)}`
-          : readyIn(S, c) + few(S, c),
+      "bad",
+      "coming",
+      i === 1
+        ? `${when9(S)} Whoever is ready will live through it. Hardly anybody else will. ${readyIn(S, c)}`
+        : readyIn(S, c) + few(S, c),
     );
-    tell(S, i === 1 ? `${q.n} is coming. They have worked it out.` : t, i ? "bad" : "");
+    tell(S, i === 1 ? `${q.n} is coming. They have worked it out.` : t, "bad");
   }
   if (!F.on && y >= F.y && tk === 0) {
     F.on = 1;

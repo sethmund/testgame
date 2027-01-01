@@ -1259,17 +1259,6 @@ canvas {
   color: var(--red);
   border-color: var(--red);
 }
-#dis i {
-  display: block;
-  height: 5px;
-  border: 1px solid currentColor;
-  margin-top: 4px;
-}
-#dis i b {
-  display: block;
-  height: 100%;
-  background: currentColor;
-}
 .first #chips,
 .menu #chips {
   visibility: hidden;
@@ -1604,3 +1593,49 @@ ul.how li {
 }
 .two2 button{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .two2 button *{white-space:normal}
+/* the lake, the rock and the lamps */
+#chips #dis:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+}
+#dis .ink {
+  flex: none;
+  width: 84px;
+  border: 0;
+}
+#dis span {
+  font:
+    italic 400 17px/1.15 "IM Fell English",
+    Georgia,
+    serif;
+}
+.see9 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+.see9.three {
+  grid-template-columns: 1fr 1fr 1fr;
+  margin: 8px 0;
+}
+.see9 button {
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  background: none;
+  text-align: center;
+}
+.see9 span {
+  display: block;
+  padding: 5px 2px 6px;
+  font-size: 15px;
+  line-height: 1.15;
+}
+/* the close button, over a picture */
+#veil .pic ~ .x {
+  z-index: 2;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+}

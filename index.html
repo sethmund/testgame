@@ -1264,17 +1264,6 @@ canvas {
   color: var(--red);
   border-color: var(--red);
 }
-#dis i {
-  display: block;
-  height: 5px;
-  border: 1px solid currentColor;
-  margin-top: 4px;
-}
-#dis i b {
-  display: block;
-  height: 100%;
-  background: currentColor;
-}
 .first #chips,
 .menu #chips {
   visibility: hidden;
@@ -1609,6 +1598,52 @@ ul.how li {
 }
 .two2 button{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .two2 button *{white-space:normal}
+/* the lake, the rock and the lamps */
+#chips #dis:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+}
+#dis .ink {
+  flex: none;
+  width: 84px;
+  border: 0;
+}
+#dis span {
+  font:
+    italic 400 17px/1.15 "IM Fell English",
+    Georgia,
+    serif;
+}
+.see9 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+.see9.three {
+  grid-template-columns: 1fr 1fr 1fr;
+  margin: 8px 0;
+}
+.see9 button {
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  background: none;
+  text-align: center;
+}
+.see9 span {
+  display: block;
+  padding: 5px 2px 6px;
+  font-size: 15px;
+  line-height: 1.15;
+}
+/* the close button, over a picture */
+#veil .pic ~ .x {
+  z-index: 2;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script></head>
 <body><h1 hidden>Foulground</h1><p id="wait">Unrolling the map</p><div id="dull"></div>
@@ -2397,6 +2432,9 @@ const TUNE = Object.assign(
     grow: 0.06,
     // lumber and iron a major build has to leave behind in each level
     leave: [20, 5],
+    // years between somebody working out what is coming and it coming
+    warn: 15,
+    turnout: 0.5,
     weigh: 6,
     birth: 0.195,
     frail: 1.2,
@@ -3431,7 +3469,8 @@ const cost = (S, k) => {
       3.4,
       1 + TUNE.grow * GROW[k] * Math.max(0, S.B[k] + S.q.filter((o) => o.k === k).length - (S.B0[k] || 0)),
     );
-  const d = k === "barr" && has(S, "brick") ? TUNE.proper : 1;
+  // once they know what is coming, everybody turns out to carry for whatever would keep it off
+  const d = (k === "barr" && has(S, "brick") ? TUNE.proper : 1) * (cued(S, k) ? TUNE.turnout : 1);
   return { t: Math.round(q.t * m * d), i: Math.round(q.i * m * d) };
 };
 
@@ -4154,6 +4193,106 @@ const kill8 = (S, f, why) => {
   S.tally[why] = (S.tally[why] || 0) + n;
   S.yr.died += n;
   return n;
+};
+
+/* sim/14b-signs.js */
+/* three things anybody can see from the gate: the lake, the marks on the rock, and the lamps up the valley. All three are there in every canyon, and all three come and go with ordinary years. One of them, slowly, stops going back */
+const SIGNS = ["drought", "flood", "plague"],
+  VIEW9 = {
+    drought: {
+      n: "The lake",
+      q: "“I could not touch the bottom there last year. I was shorter.”",
+      up: [
+        "",
+        "There is mud round the edge of the lake.",
+        "There is the top of a wall in the lake.",
+        "The wall in the lake has a door in it.",
+        "You can walk in at the door. Somebody lived here.",
+      ],
+      down: ["The lake is full again.", "The wall has gone back under the lake.", "The door has gone back under. You can still see the wall."],
+    },
+    flood: {
+      n: "The rock by the river",
+      q: "“My gran said whoever cut the top one was showing off.”",
+      up: [
+        "",
+        "The river has been up to the first mark on the rock.",
+        "The river has been up to the second mark. Nobody alive cut that one.",
+        "The river has been up to the third mark, and there is not a fourth.",
+        "You cannot see the marks any more. There is a boat in a tree.",
+      ],
+      down: ["The river is back where it belongs.", "The second mark is dry again.", "The third mark is dry again."],
+    },
+    plague: {
+      n: "Up the valley",
+      q: "“You can count six towns from the gate. Five, if you are Harl.”",
+      up: [
+        "",
+        "One of the lamps up the valley has gone out.",
+        "Two of the towns up the valley are dark.",
+        "Three of the towns up the valley are dark. Nobody goes up to ask.",
+        "There is one lamp left up the valley, and it is the near one.",
+      ],
+      down: ["Every lamp up the valley is lit again.", "Somebody has lit one of the lamps again.", "One of the dark towns has a light in it."],
+    },
+  };
+// the one that is coming climbs for about forty years. Now and then another climbs as well, and then thinks better of it
+function newSigns(S) {
+  const F = S.fate,
+    y = year(S),
+    g = { v: {}, on: {}, h: {}, say: null };
+  for (const k of SIGNS) {
+    g.v[k] = 0;
+    g.h[k] = Array(Math.max(0, y - 1)).fill(0);
+    if (k === F.k) g.on[k] = { a: F.y - 36 - S.r() * 10, top: 4, z: F.y - 3 };
+    else if (S.r() < 0.5) {
+      const a = 42 + S.r() * 14;
+      g.on[k] = { a, top: 1.5 + S.r(), z: a + 10 + S.r() * 6, end: Math.min(F.y - 13, a + 18 + S.r() * 8) };
+    }
+  }
+  return g;
+}
+const floor9 = (S, k, y) => {
+  const q = S.sg.on[k];
+  if (!q || y < q.a || (q.end && y >= q.end)) return 0;
+  return y < q.z ? q.top * ((y - q.a) / (q.z - q.a)) ** 1.15 : q.end ? (q.top * (q.end - y)) / Math.max(1, q.end - q.z) : q.top;
+};
+const lev9 = (S, k) => (S.sg ? (S.fate.k === k && S.fate.on && !S.fate.done ? 4 : S.sg.h[k][S.sg.h[k].length - 1] || 0) : 0);
+function signs(S) {
+  S.sg = S.sg || newSigns(S);
+  const g = S.sg,
+    y = year(S);
+  let best = null;
+  for (const k of SIGNS) {
+    const was = lev9(S, k),
+      hit =
+        k === "drought"
+          ? S.sky === "drought" && 1.2 + S.r() * 0.8
+          : k === "flood"
+            ? S.sky === "flood" && 1.1 + S.r()
+            : S.r() < [0.09, 0.17, 0.22][S.era || 0] && 0.9 + S.r() * 1.1,
+      back = { drought: 0.75, flood: 1.1, plague: 0.5 }[k],
+      f = floor9(S, k, y);
+    g.v[k] = Math.max(f, g.v[k] - back);
+    // an ordinary bad year never gets as far as the last of it
+    if (hit) g.v[k] = Math.max(f, Math.min(3.4, g.v[k] + hit));
+    const n = k === S.fate.k && y >= S.fate.y - 3 ? 4 : Math.min(3, Math.round(g.v[k]));
+    g.h[k].push(n);
+    const up = n > was;
+    if (n !== was && (up ? n > 1 || !g.seen?.[k] : n === 0 || n < was - 1 || was > 2)) {
+      if (!best || n > best.n) best = { k, n, t: S.t, x: up ? VIEW9[k].up[n] : VIEW9[k].down[Math.min(n, 2)] };
+      if (up) (g.seen = g.seen || {})[k] = 1;
+    }
+  }
+  if (best) {
+    g.say = best;
+    tell(S, best.x, "");
+  }
+}
+// how long they think they have. Nobody has a number
+const when9 = (S) => {
+  const y = S.fate.y - year(S);
+  return y > 8 ? "Before the youngest are grown, they think." : y > 3 ? "Before the roofs want doing again." : "Any day now.";
 };
 
 /* sim/15-major.js */
@@ -5105,24 +5244,21 @@ function great(S, c, tk) {
   if (F.done) return;
   if (!F.on && tk === 5 && F.said < 4 && y >= F.at[F.said]) {
     const i = F.said++,
-      wrong = !i && F.lie[0] ? FATE[F.lie[0]] : q,
-      t = i === 1 ? `${q.hint[1]} ${q.hint[2]}` : i === 2 ? q.near : wrong.hint[i];
+      t = i === 1 ? `${q.hint[1]} ${q.hint[2]}` : i === 2 ? q.near : q.hint[i];
     S.heard.push({ y, t });
     note(
       S,
       2,
-      ["Something somebody found", `${q.n} is coming`, "It is getting closer", "Soon"][i],
+      ["", `${q.n} is coming`, "It is getting closer", "Soon"][i],
       t,
       null,
-      i ? "bad" : "",
-      i ? "coming" : "",
-      !i
-        ? ""
-        : i === 1
-          ? `They think there are about ${Math.max(5, Math.round((F.y - y) / 5) * 5)} years. Whoever is ready will live through it. Hardly anybody else will. ${readyIn(S, c)}`
-          : readyIn(S, c) + few(S, c),
+      "bad",
+      "coming",
+      i === 1
+        ? `${when9(S)} Whoever is ready will live through it. Hardly anybody else will. ${readyIn(S, c)}`
+        : readyIn(S, c) + few(S, c),
     );
-    tell(S, i === 1 ? `${q.n} is coming. They have worked it out.` : t, i ? "bad" : "");
+    tell(S, i === 1 ? `${q.n} is coming. They have worked it out.` : t, "bad");
   }
   if (!F.on && y >= F.y && tk === 0) {
     F.on = 1;
@@ -5470,16 +5606,14 @@ function newGame(seed, bare, last) {
     if (S.mul.dam) S.dam = 2.2;
     S.B0 = { ...S.B };
     const F = Object.keys(FATE),
-      F1 = F.filter((q) => q !== last?.fate),
-      k = F1[(r() * F1.length) | 0],
-      Y = 84 + ((r() * 22) | 0),
-      lie = () => (r() < 0.35 ? F.filter((q) => q !== k)[(r() * 2) | 0] : "");
+      k = F[(r() * F.length) | 0],
+      Y = 84 + ((r() * 22) | 0);
     S.fate = {
       k,
       y: Y,
-      said: 0,
-      at: [28 + ((r() * 8) | 0), 47 + ((r() * 8) | 0), Y - 13 - ((r() * 4) | 0), Y - 3],
-      lie: [lie(), r() < 0.4 ? lie() : ""],
+      // nothing is said until somebody has worked it out, and by then it is about twelve years off
+      said: 1,
+      at: [0, Y - TUNE.warn - ((r() * 3) | 0), Y - 7, Y - 3],
       on: 0,
       done: 0,
       waves: 0,
@@ -6040,6 +6174,7 @@ function step(S) {
     S.yr = { born: 0, came: 0, died: 0 };
     if (S.sky === "drought") tell(S, "The rains did not come.", "bad");
   }
+  if (tk === 10) signs(S);
   great(S, c, tk);
   if (S.over) return S;
   acRoll(S);
@@ -8909,6 +9044,7 @@ if (typeof module !== "undefined")
     ready,
     need9,
     FATE,
+    SIGNS,
     HARD,
     GROUND,
     LUCK,
@@ -9411,6 +9547,98 @@ const schCard = (id, at) => {
       return `<button type="button" ${at(o[0], i)} ${b ? "disabled" : ""}><b>${o[1]}</b>${b ? `<span class="bad">${b}</span>` : w[i].map(([t, bad, up]) => `<span${bad ? ' class="bad"' : ""}>${t}${up ? '<i class="up" role="img" aria-label="and rising"></i>' : ""}</span>`).join("")}</button>`;
     })
     .join("")}</div></div>`;
+};
+
+/* ui/00b-signs.js */
+/* the three things they can see from the gate, drawn as they stand this year */
+const SIGN = (()=>{const K="#1b2432",C="#f1f2ec";let s=7,o="",id=0;
+const R=()=>(s=(s*16807)%2147483647)/2147483647,J=a=>(R()-.5)*a,f=n=>(+n).toFixed(1);
+const P=(p,w=1.2,fill="none",z=0,j=1.1,c=K)=>{const q=[];for(let i=0;i<p.length-(z?0:1);i++){const a=p[i],b=p[(i+1)%p.length],n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/11));for(let k=0;k<n;k++)q.push([a[0]+(b[0]-a[0])*k/n+J(j),a[1]+(b[1]-a[1])*k/n+J(j)])}if(!z)q.push(p[p.length-1]);o+=`<path d="M${q.map(v=>f(v[0])+" "+f(v[1])).join("L")}${z?"Z":""}" fill="${fill}" stroke="${c}" stroke-width="${f(w)}"/>`};
+const H=(p,gap,ang,w=.7,c2=K)=>{const c="sg"+id++,x=p.map(v=>v[0]),y=p.map(v=>v[1]),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y),m=[(x0+x1)/2,(y0+y1)/2],r=Math.hypot(x1-x0,y1-y0)/2,ca=Math.cos(ang),sa=Math.sin(ang);o+=`<clipPath id="${c}"><path d="M${p.map(v=>v.join(" ")).join("L")}Z"/></clipPath><g clip-path="url(#${c})">`;for(let t=-r;t<r;t+=gap*(.7+R()*.6)){const a=-r+R()*5,b=r*(R()<.25?R():1);P([[m[0]-sa*t+ca*a,m[1]+ca*t+sa*a],[m[0]-sa*t+ca*b,m[1]+ca*t+sa*b]],w*(.7+R()*.6),"none",0,.7,c2)}o+="</g>"};
+const L=(d,w,c=K)=>o+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`,F=(d,c=K,w=0)=>o+=`<path d="${d}" fill="${c}" stroke="${K}" stroke-width="${w}"/>`,O=(x,y,r,c=K)=>o+=`<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${c}"/>`;
+const man=(x,y,k,c=K,arm="M5 -20L16 -12")=>{o+=`<g transform="translate(${x} ${y}) scale(${k})">`;L("M-3 0L-5 16M4 0L5 16",5,c);F("M-8 4Q-10 -22 1 -26Q12 -24 9 4Z",c);O(2,-33,6.6,c);L(arm,4,c);o+="</g>"};
+const D={
+ // lamps down the valley. n: how many towns have gone dark, out of six
+ plague(n){F("M0 0H340V190H0Z");for(let i=0;i<26;i++)O(R()*340,R()*40,.7+R()*.5,C);
+  P([[0,62],[50,38],[96,56],[150,26],[204,54],[262,34],[340,60]],1.3,"none",0,1.4,C);
+  const T=[[150,60,.34],[196,71,.44],[138,86,.56],[214,104,.72],[116,126,.94],[236,150,1.2]];
+  L("M170 50Q204 60 178 68T150 80T196 96T130 116T226 142T150 190",1.2,"#8b929c");
+  T.forEach(([x,y,k],i)=>{const dark=i<n,c=dark?"#59616e":C;
+   for(const[dx,h]of[[-26,15],[-4,19],[19,14]]){const X=x+dx*k,w=17*k,hh=h*k;P([[X,y],[X,y-hh],[X+w/2,y-hh-9*k],[X+w,y-hh],[X+w,y]],dark?.8:1.2,K,1,.5,c);
+    if(!dark)F(`M${f(X+w*.3)} ${f(y-hh*.25)}h${f(w*.38)}v${f(-hh*.5)}h${f(-w*.38)}z`,C)}
+   if(dark&&i>2)L(`M${f(x+32*k)} ${f(y)}v${f(-11*k)}m${f(-4*k)} ${f(3*k)}h${f(8*k)}`,1,c)});
+  P([[0,178],[60,170],[130,177],[210,171],[340,180],[340,200],[0,200]],1.3,K,1,1,C);
+  man(58,164,.72,C,"M5 -20L18 -30");man(82,168,.5,C)},
+ // the marks on the rock. n: which mark the water has reached
+ flood(n){const lv=[160,136,108,80,68][n];
+  for(let i=0;i<3+n*9;i++){const x=R()*340,y=R()*60;L(`M${f(x)} ${f(y)}l-4 ${f(14+R()*16)}`,.7)}
+  const rock=[[168,200],[176,120],[164,70],[186,22],[236,8],[300,16],[340,10],[340,200]];P(rock,1.8,C,1);H([[262,12],[340,8],[340,200],[284,200]],4,1.25,.8);H([[168,196],[176,120],[168,82],[186,90],[196,200]],4,1.9,.7);
+  [136,108,80].forEach((y,i)=>{L(`M190 ${y}l${34+i*16} ${f(J(2))}`,3.4);for(let q=0;q<i+1;q++)L(`M${236+i*16+q*6} ${y-6}v10`,1.8)});
+  P([[0,70],[40,58],[90,72],[140,60],[172,74]],1.1);
+  P([[0,166],[40,158],[90,164],[150,174],[170,200],[0,200]],1.3,C,1);L("M44 162Q38 100 48 46M46 92L24 56M46 78L72 48",5);for(let i=0;i<22;i++)L(`M${f(16+R()*64)} ${f(38+R()*30)}l${f(J(10))} -6`,1);
+  if(n>3)F("M12 30Q48 46 86 28L76 48Q48 56 24 49Z",C,1.8);
+  F(`M0 ${lv+2}Q60 ${lv-3} 120 ${lv+1}T250 ${lv}T340 ${lv+1}V200H0Z`,K);for(let i=0;i<16;i++){const x=R()*300,y=lv+8+R()*(190-lv);L(`M${f(x)} ${f(y)}q10 -3 ${f(14+R()*18)} 0`,.9,C)}
+  // the one who watches the rock
+  const bx=130,by=lv;F(`M${bx-40} ${by-9}Q${bx} ${by+7} ${bx+36} ${by-10}L${bx+26} ${by+5}H${bx-28}Z`,C,1.5);man(bx-4,by-12,.72,K,"M5 -20L30 -24")},
+ // the wall under the lake. n: how much of it there is
+ drought(n){const lv=[92,104,124,168,188][n];O(286,30,15,C);o+=`<circle cx="286" cy="30" r="15" fill="none" stroke="${K}" stroke-width="1.5"/>`;if(n>2)for(let i=0;i<14;i++){const a=i/14*6.28;L(`M${f(286+Math.cos(a)*20)} ${f(30+Math.sin(a)*20)}l${f(Math.cos(a)*7)} ${f(Math.sin(a)*7)}`,1.2)}
+  P([[0,70],[50,46],[104,66],[160,40],[222,64],[280,54],[340,72]],1.3);H([[104,66],[160,40],[222,64],[216,82],[112,82]],4,1.1,.7);
+  P([[0,88],[90,84],[200,87],[340,84],[340,200],[0,200]],1.3,C,1);
+  // the old wall, with a door in it
+  P([[112,200],[114,118],[128,118],[128,110],[142,110],[142,118],[196,117],[196,109],[212,109],[212,117],[238,118],[240,200]],1.8,C,1);
+  for(let y=128;y<196;y+=11)for(let x=116+((y/11|0)%2)*9;x<232;x+=18)P([[x,y],[x+17,y],[x+17,y+10],[x,y+10]],.8,"none",1,.5);
+  F("M166 200V160Q176 146 187 160V200Z");
+  if(n>1)for(let i=0;i<8+n*7;i++){const x=R()<.5?R()*100:246+R()*90,y=lv-26+R()*24;if(y>90)L(`M${f(x)} ${f(y)}l${f(8+R()*8)} ${f(J(6))}l${f(J(8))} 7`,.9)}
+  F(`M0 ${lv}Q80 ${lv-3} 170 ${lv}T340 ${lv}V200H0Z`);for(let i=0;i<14;i++)L(`M${f(R()*310)} ${f(lv+7+R()*(192-lv))}h${f(10+R()*18)}`,.9,C);
+  if(n<2){F(`M62 ${lv-7}Q86 ${lv+5} 110 ${lv-8}L104 ${lv+4}H70Z`,C,1.4);man(84,lv-10,.6,K,"M5 -20L26 -30")}else if(n<4){man(62,lv-14,.72,K,"M5 -20L28 -22")}else{man(62,160,.72,K,"M5 -20L28 -22");man(150,100,.5,K);man(204,99,.5,K)}}};
+return(k,n)=>{const h=190;n=k==="plague"?[0,1,2,3,5][n]:n;s=7777+n*13+k.length*101;o="";D[k](n);return`<svg class="ink" viewBox="0 0 340 ${h}" stroke-linecap="round" stroke-linejoin="round"><rect width="340" height="${h}" fill="${C}"/>${o}</svg>`}})();
+// what it looks like now, in a line
+const see9 = (k) => {
+  const n = lev9(S, k),
+    V = VIEW9[k];
+  return n ? V.up[n] : { drought: "The lake is full.", flood: "The river is well under the marks.", plague: "Every lamp up the valley is lit." }[k];
+};
+// somebody cuts a notch in the gatepost every year. It is as long as it was bad
+const notch9 = (k) => {
+  const h = S.sg?.h[k] || [],
+    w = 320 / Math.max(40, h.length);
+  return `<svg viewBox="0 0 320 42" role="img" aria-label="How it has been, every year" style="display:block;margin-top:4px">${h
+    .map((n, i) => `<rect x="${(i * w).toFixed(1)}" y="${39 - (n ? 3 + n * 8.5 : 1.5)}" width="${Math.max(1, w - 1.2).toFixed(1)}" height="${n ? 3 + n * 8.5 : 1.5}" fill="var(--ink)"/>`)
+    .join("")}<path d="M0 40.5H320" stroke="var(--ink)"/></svg>`;
+};
+const HAD9 = (q) =>
+  typeof q.have === "number" && q.want > 1
+    ? [`${fmt(Math.floor(q.have))} of ${fmt(q.want)}`, q.v < 0.35]
+    : q.v > 0.97
+      ? ["Done", 0]
+      : q.v > 0.7
+        ? ["Nearly", 0]
+        : q.v > 0.4
+          ? ["About half", 0]
+          : q.v > 0.08
+            ? ["A start", 1]
+            : ["Nothing yet", 1];
+const sign = (k) => {
+  S.sg = S.sg || newSigns(S);
+  const F = S.fate,
+    it = F.said > 1 && F.k === k && !F.done,
+    p = it ? (F.on ? F.p : ready(S)) : 0,
+    f = it ? feel9(p) : null,
+    care = it || (F.said < 2 && FEAR[k]());
+  veil(
+    `<div class="pic">${SIGN(k, lev9(S, k))}<h2>${it ? FATE[k].n : VIEW9[k].n}</h2><p class="q">${it ? (F.on ? FATE[k].on : when9(S)) : VIEW9[k].q}</p></div><p style="margin:0 0 2px">${see9(k)}</p>${notch9(k)}<p class="dim" style="margin:2px 0 0;font-size:15px">A notch for every year they have been here. The longer it is, the further it went.</p>${
+      care
+        ? `<h3 style="font-size:21px;margin-top:14px">${it ? "What they have against it" : "If it ever came to the worst"}</h3>${it ? `<p class="${f[1] ? "bad" : "good"}" style="margin:0">${f[0]}.</p>${lapsed()}` : ""}<ul class="rows">${needs(S, count(S), k)
+            .sort((a, b) => b.w - a.w)
+            .map((q) => [q, HAD9(q)])
+            .map(([q, [t, b]]) => `<li><span style="flex:1;min-width:0;padding-right:12px">${q.n}</span><span${b ? ' class="bad"' : ""} style="flex:none;white-space:nowrap">${t}</span></li>`)
+            .join("")}</ul><p class="dim">${it && F.on ? "There is nothing more to be done about it now." : "The ones at the top count for the most."}</p>`
+        : ""
+    }<div class="see9">${SIGNS.filter((q) => q !== k)
+      .map((q) => `<button type="button" data-sign="${q}">${SIGN(q, lev9(S, q))}<span>${VIEW9[q].n}</span></button>`)
+      .join("")}</div>${X}`,
+    "coming",
+  );
 };
 
 /* ui/01-state.js */
@@ -10950,15 +11178,6 @@ const what9 = (p) =>
         .replace("a barracks", "one barracks")
         .replace("a works", "one works")
     : p.t;
-const left9 = () => {
-  const y = S.fate.y - year(S),
-    a = Math.max(1, Math.round(y / 5) * 5);
-  return S.fate.said < 3
-    ? `In about ${Math.max(5, a)} years.`
-    : y > 3
-      ? `In about ${y > 9 ? 10 : 5} years.`
-      : "Any day now.";
-};
 
 /* ui/09-promises.js */
 /* what a thing is worth when the worst comes. Only for what they have reason to think about */
@@ -11045,15 +11264,7 @@ const lapsed = () =>
     .filter(Boolean)
     .map((t) => `<p class="bad" style="margin:4px 0 0">${t}</p>`)
     .join("");
-const coming = () => {
-  const F = S.fate,
-    p = F.on ? F.p : ready(S),
-    [t, b] = feel9(p);
-  veil(
-    `<h2>${FATE[F.k].n}</h2><p class="bad">${F.on ? "It is here." : left9()}</p><p>${FATE[F.k].hint[1]}</p><p>${FATE[F.k].hint[2]}</p><div class="rd9"><div class="meter"><b style="width:${Math.round(p * 100)}%"></b></div><div style="display:flex;justify-content:space-between;gap:10px"><b class="said" style="font-weight:400;flex:none">${pct(p)} ready</b><span class="${b ? "bad" : "good"}" style="text-align:right">${t}</span></div></div>${lapsed()}<p class="dim">${F.on ? "There is nothing more to be done about it now." : `What can be built, decided or agreed says for itself what it would be worth. ${F.k === "plague" ? "This wants very nearly all of it." : "It wants most of it."}`}</p>${X}`,
-    "coming",
-  );
-};
+const coming = () => sign(S.fate.said > 1 ? S.fate.k : S.sg?.say?.k || "drought");
 const promised = () =>
   veil(
     `<h2>What you promised</h2>${
@@ -11430,7 +11641,7 @@ const known = () => {
           )
           .join("")}</ul>`
       : '<p class="dim">Nothing yet. They have only just got here.</p>'
-  }${F.said > 1 && !F.done ? `<button type="button" class="opt" data-coming><b>${FATE[F.k].n}</b><span class="bad">${F.on ? "It is here." : left9()} ${readyIn(S, c)}</span></button>` : ""}<h3 style="font-size:21px;margin-top:10px">This place</h3>${ground()}${deeds()}`;
+  }${F.said > 1 && !F.done ? `<button type="button" class="opt" data-coming><b>${FATE[F.k].n}</b><span class="bad">${F.on ? "It is here." : when9(S)} ${readyIn(S, c)}</span></button>` : ""}<h3 style="font-size:21px;margin-top:10px">What they can see from the gate</h3><div class="see9 three">${SIGNS.map((q) => `<button type="button" data-sign="${q}">${SIGN(q, lev9(S, q))}<span>${VIEW9[q].n}</span></button>`).join("")}</div><h3 style="font-size:21px;margin-top:10px">This place</h3>${ground()}${deeds()}`;
 };
 const comers = (a) => {
   const c = count(S),
@@ -11550,7 +11761,7 @@ const end = () => {
               "",
             )}${S.done.map((d) => `<li><span>${WAY[d.k].n}</span><span class="dim">Year ${d.y}</span></li>`).join("")}</ul><p>They sawed ${fmt(S.led.reduce((a, q) => a + q.t[0], 0))} loads of lumber and made ${fmt(S.led.reduce((a, q) => a + q.i[0], 0))} of iron. ${Math.round(100 * S.wood)}% of the woods are still standing.</p>`
         : ""
-    }<h3 style="font-size:21px;margin-top:12px">How they died</h3><ul class="rows">${D.map((d) => `<li style="display:block"><div style="display:flex;justify-content:space-between"><span>${d[0]}</span><span>${fmt(d[1])}, ${Math.round((100 * d[1]) / all)}%</span></div><div style="height:7px;margin-top:4px;width:${(100 * d[1]) / mx}%;background:var(--ink)"></div></li>`).join("")}</ul>${big.length ? `<h3 style="font-size:21px;margin-top:16px">What came for everybody</h3><ul class="rows">${big.map((o) => `<li style="display:block"><div style="display:flex;justify-content:space-between"><span>Year ${Math.floor(o.y)}, ${HARD[o.k].n}</span><span>${fmt(o.dead)} dead</span></div><p class="dim" style="margin:0;font-size:15px">${Math.round(o.ill * 100)}% caught it, ${Math.round((100 * o.dead) / Math.max(1, o.sick))}% of those died${o.apart > 0.6 ? ", and the sick had somewhere to go" : ""}</p></li>`).join("")}</ul>` : ""}<h3 style="font-size:21px;margin-top:16px">What it was</h3><ul class="rows">${Object.keys(
+    }${S.sg ? `<h3 style="font-size:21px;margin-top:12px">What they could see from the gate</h3>${SIGNS.map((k) => `<p style="margin:8px 0 0${k === S.fate.k ? ";color:var(--red)" : ""}">${VIEW9[k].n}</p>${notch9(k)}`).join("")}` : ""}<h3 style="font-size:21px;margin-top:12px">How they died</h3><ul class="rows">${D.map((d) => `<li style="display:block"><div style="display:flex;justify-content:space-between"><span>${d[0]}</span><span>${fmt(d[1])}, ${Math.round((100 * d[1]) / all)}%</span></div><div style="height:7px;margin-top:4px;width:${(100 * d[1]) / mx}%;background:var(--ink)"></div></li>`).join("")}</ul>${big.length ? `<h3 style="font-size:21px;margin-top:16px">What came for everybody</h3><ul class="rows">${big.map((o) => `<li style="display:block"><div style="display:flex;justify-content:space-between"><span>Year ${Math.floor(o.y)}, ${HARD[o.k].n}</span><span>${fmt(o.dead)} dead</span></div><p class="dim" style="margin:0;font-size:15px">${Math.round(o.ill * 100)}% caught it, ${Math.round((100 * o.dead) / Math.max(1, o.sick))}% of those died${o.apart > 0.6 ? ", and the sick had somewhere to go" : ""}</p></li>`).join("")}</ul>` : ""}<h3 style="font-size:21px;margin-top:16px">What it was</h3><ul class="rows">${Object.keys(
       HARD,
     )
       .filter((k) => S.hardT[k])
@@ -11596,12 +11807,19 @@ function bar(c) {
   {
     const b = $("#dis"),
       F = S.fate,
-      on = F.said > 1 && !F.done;
-    b.hidden = !on;
-    if (on) {
-      const p = F.on ? F.p : ready(S, c);
-      b.className = p < 0.8 && F.y - year(S) < 16 ? "bad" : "";
-      b.innerHTML = `${FATE[F.k].n}${F.on ? ". It is here" : `, ${left9()[0].toLowerCase()}${left9().slice(1, -1)}`}. ${pct(p)} ready<i><b style="width:${Math.round(p * 100)}%"></b></i>`;
+      it = F.said > 1 && !F.done,
+      say = S.sg?.say,
+      k = it ? F.k : say && S.t - say.t < TICKS * 1.5 ? say.k : "";
+    // only when there is something to remark on, until they know
+    b.hidden = !k;
+    if (k) {
+      const t = it ? `${FATE[k].n}. ${F.on ? "It is here." : when9(S)}` : say.x,
+        g = k + lev9(S, k) + t;
+      b.className = it && (F.on || F.y - year(S) < 4) ? "bad" : "";
+      if (b.dataset.g !== g) {
+        b.dataset.g = g;
+        b.innerHTML = `${SIGN(k, lev9(S, k))}<span>${t}</span>`;
+      }
     }
   }
   {
@@ -12074,23 +12292,24 @@ pct(gd(S, k)),
   ],
   great: [
     "What is coming",
-    () => S.fate.said > 0,
+    () => S.fate.said > 1 || year(S) > 15,
     "Every canyon has one thing on its way: a great flood, a great drought or a great sickness. It takes a long time to get here, and it does come.",
     [
-      "Around year 30 somebody finds something odd. It is not always about the right thing",
-      "Around year 50 they work out what it is, and about when. That much is always true",
-      "From then on you can see how ready they are, at the top of the screen",
+      "From the gate you can see the lake, the marks on the rock and the lamps up the valley. All three come and go in ordinary years",
+      "One of them slowly stops going all the way back. Sometimes another looks as if it has, for ten or twenty years, and then it does",
+      "About fifteen years before it comes, somebody works it out and says so. That much is always true",
       "Half ready is not ready. Below about three quarters, hardly any town lives through it, and the great sickness wants more than that",
     ],
     [
-      "Buildings, schemes, major builds and trade all say what they would be worth when the worst comes. Look at what each one adds",
-      "Major builds take nine years, and nobody can start one before year 50",
-      "Slow schemes chosen early will have had time to work",
+      "Look at the notches for each of them. It is the short years that tell you, not the long ones",
+      "Buildings, schemes, major builds and trade all say what they would be worth when the worst comes",
+      "Major builds take nine years, and nobody can start one before year 50. Waiting to be told leaves time for one",
+      "Once they know what it is, everybody turns out, and whatever is built only for that costs half",
     ],
     () =>
       S.fate.said > 1
-        ? [[FATE[S.fate.k].n, `${pct(S.fate.on ? S.fate.p : ready(S))} ready`]]
-        : [["This canyon", "nobody knows yet"]],
+        ? [[FATE[S.fate.k].n, S.fate.on ? "here" : "coming"]]
+        : SIGNS.map((k) => [VIEW9[k].n, ["as it should be", "a little out", "a long way out", "as bad as anybody remembers", "past anything"][lev9(S, k)]]),
   ],
   goods: [
     "Timber, lumber and iron",
@@ -12652,6 +12871,7 @@ document.addEventListener("click", (e) => {
   }
   if (d.prom != null) return promised();
   if (d.coming != null) return coming();
+  if (d.sign) return sign(d.sign);
   if (d.order9) return startPut(d.order9);
   if (d.kcat != null) return glossary(d.kcat);
   if (d.kn) return entry(d.kn);
@@ -12881,7 +13101,7 @@ requestAnimationFrame((t) => {
 
 /* ui/20-version.js */
 /* the page fetches a newer one by itself, if there is one and nobody has started playing yet */
-const VERSION = "8859966";
+const VERSION = "31b113c";
 fetch("version.txt?" + Date.now(), { cache: "no-store" })
   .then((r) => (r.ok ? r.text() : VERSION))
   .then((t) => {
@@ -12890,5 +13110,5 @@ fetch("version.txt?" + Date.now(), { cache: "no-store" })
   })
   .catch(() => {});
 </script>
-<script type="module" src="engine.js?v=8859966"></script>
+<script type="module" src="engine.js?v=31b113c"></script>
 </body></html>

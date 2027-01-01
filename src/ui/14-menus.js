@@ -3,12 +3,19 @@ function bar(c) {
   {
     const b = $("#dis"),
       F = S.fate,
-      on = F.said > 1 && !F.done;
-    b.hidden = !on;
-    if (on) {
-      const p = F.on ? F.p : ready(S, c);
-      b.className = p < 0.8 && F.y - year(S) < 16 ? "bad" : "";
-      b.innerHTML = `${FATE[F.k].n}${F.on ? ". It is here" : `, ${left9()[0].toLowerCase()}${left9().slice(1, -1)}`}. ${pct(p)} ready<i><b style="width:${Math.round(p * 100)}%"></b></i>`;
+      it = F.said > 1 && !F.done,
+      say = S.sg?.say,
+      k = it ? F.k : say && S.t - say.t < TICKS * 1.5 ? say.k : "";
+    // only when there is something to remark on, until they know
+    b.hidden = !k;
+    if (k) {
+      const t = it ? `${FATE[k].n}. ${F.on ? "It is here." : when9(S)}` : say.x,
+        g = k + lev9(S, k) + t;
+      b.className = it && (F.on || F.y - year(S) < 4) ? "bad" : "";
+      if (b.dataset.g !== g) {
+        b.dataset.g = g;
+        b.innerHTML = `${SIGN(k, lev9(S, k))}<span>${t}</span>`;
+      }
     }
   }
   {

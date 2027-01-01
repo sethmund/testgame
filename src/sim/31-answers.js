@@ -193,6 +193,7 @@ if (typeof module !== "undefined")
     ready,
     need9,
     FATE,
+    SIGNS,
     HARD,
     GROUND,
     LUCK,
