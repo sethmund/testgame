@@ -6,16 +6,8 @@ const ask = () => {
   }
   if (a.k === "road") return comers(a);
   if (a.k === "offer") {
-    const q = SCHEMES[a.id];
     veil(
-      `<div${DOT(a.z)}><h2>${a.h}</h2><p>${a.p}</p></div>${q.w
-        .map((w, i) => {
-          const b = barred(S, w[0]);
-          return `<button type="button" class="opt" data-ans="${i}" ${b ? "disabled" : ""}><b>${w[1]}</b><span>${w[2]}.</span>${b ? `<span class="bad">${b}</span>` : ways9(w, i)}</button>`;
-        })
-        .join(
-          "",
-        )}<p class="dim">Whichever it is, they live with it from now on.</p><button type="button" class="opt" data-ans="2"><b>Not yet</b><span>They go on living with the trouble. It stays under Schemes</span></button>`,
+      `${schCard(a.id, (k, i) => `data-ans="${i}"`)}<button type="button" class="opt later" data-ans="2"><b>Not yet</b></button>`,
       "ask",
     );
     return;

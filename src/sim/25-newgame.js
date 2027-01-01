@@ -188,16 +188,14 @@ function newGame(seed, bare, last) {
     if (S.mul.dam) S.dam = 2.2;
     S.B0 = { ...S.B };
     const F = Object.keys(FATE),
-      F1 = F.filter((q) => q !== last?.fate),
-      k = F1[(r() * F1.length) | 0],
-      Y = 84 + ((r() * 22) | 0),
-      lie = () => (r() < 0.35 ? F.filter((q) => q !== k)[(r() * 2) | 0] : "");
+      k = F[(r() * F.length) | 0],
+      Y = 84 + ((r() * 22) | 0);
     S.fate = {
       k,
       y: Y,
-      said: 0,
-      at: [28 + ((r() * 8) | 0), 47 + ((r() * 8) | 0), Y - 13 - ((r() * 4) | 0), Y - 3],
-      lie: [lie(), r() < 0.4 ? lie() : ""],
+      // nothing is said until somebody has worked it out, and by then it is about twelve years off
+      said: 1,
+      at: [0, Y - TUNE.warn - ((r() * 3) | 0), Y - 7, Y - 3],
       on: 0,
       done: 0,
       waves: 0,
@@ -236,7 +234,14 @@ function newGame(seed, bare, last) {
         .sort((x, y) => x[0] - y[0])
         .map((x) => x[1]),
     roll = mixup(Object.keys(SOFT));
-  do S.never = mixup(Object.keys(HARD)).slice(0, 5);
+  // two of them in each canyon. Any two, but the ones from the last three canyons are less likely
+  const lately = (k) => (last?.dealt || []).filter((g) => g.includes(k)).length;
+  do
+    S.never = Object.keys(HARD)
+      .map((k) => [r() ** (1 + 2 * lately(k)), k])
+      .sort((x, y) => x[0] - y[0])
+      .map((x) => x[1])
+      .slice(0, 5);
   while (last?.hard && last.hard.every((k) => !S.never.includes(k)));
   for (const k in SOFT) {
     const at = roll.indexOf(k);

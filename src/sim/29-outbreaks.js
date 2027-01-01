@@ -82,6 +82,7 @@ function begun9(S, k, n, z) {
     sick: n,
     dead: 0,
     n: S.ppl.length,
+    in0: S.tally.born + S.tally.came,
     w: [],
     road: k === "moth" && z != null && S.world > 0,
     z: z ?? by.indexOf(Math.max(...by)),

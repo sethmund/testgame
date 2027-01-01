@@ -117,6 +117,7 @@ function step(S) {
     S.yr = { born: 0, came: 0, died: 0 };
     if (S.sky === "drought") tell(S, "The rains did not come.", "bad");
   }
+  if (tk === 10) signs(S);
   great(S, c, tk);
   if (S.over) return S;
   acRoll(S);
@@ -128,6 +129,7 @@ function step(S) {
   if (S.ask) return S;
   if (tk === 4) {
     S.wn = S.wn || {};
+    S.calm = S.pact.every((p) => p.on) ? (S.calm || 0) + 1 : 0;
     for (const id in SCHEMES)
       for (const w of SCHEMES[id].w) {
         const k = w[0];
@@ -136,11 +138,6 @@ function step(S) {
           n = S.wn[k] || 0;
         if (QUICK[k]) {
           for (const [b, q] of w[4]) sore(S, b, WAY[k].z, q, 1.5 * hm(S, k));
-          if (k === "earth") S.dam = Math.max(1, S.dam - 0.018);
-          if ((a > 9 && n < 1) || (a > 21 && n < 2)) {
-            S.wn[k] = n + 1;
-            tell(S, WORSE[k][n], "bad", WAY[k].z);
-          }
         } else {
           if (k === "core") S.dam += a < 25 ? 0.055 : 0;
           if (a > 15 && n < 1) {
@@ -1008,7 +1005,8 @@ function step(S) {
           sick: O.sick,
           dead: O.dead,
           share: O.dead / O.n,
-          ill: O.sick / O.n,
+          // out of everybody who was here for any of it, and that means the newcomers and the newborn too
+          ill: Math.min(1, O.sick / (O.n + S.tally.born + S.tally.came - (O.in0 ?? S.tally.born + S.tally.came))),
           apart: O.apart ?? 0,
         });
         if (!O.great) learn(S, O);

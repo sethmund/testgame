@@ -713,12 +713,59 @@ canvas {
   display: flex;
   gap: 6px;
 }
+#go {
+  width: calc(100vw - 20px);
+  max-width: 560px;
+}
 #go button {
+  flex: 1;
   background: var(--card);
   border: 1.5px solid var(--ink);
-  min-height: 44px;
-  padding: 0 10px;
-  font-size: 14.5px;
+  min-height: 50px;
+  padding: 3px 4px 4px;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+}
+#go [data-fly="all"] {
+  flex: 0 0 42px;
+}
+#go [data-fly="high"] {
+  border-top: 5px solid var(--high);
+}
+#go [data-fly="mid"] {
+  border-top: 5px solid var(--mid);
+}
+#go [data-fly="low"] {
+  border-top: 5px solid var(--low);
+}
+#go b {
+  display: block;
+  font-weight: 400;
+}
+#go span {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+}
+#go i {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-style: normal;
+  font-size: 12.5px;
+  font-variant-numeric: lining-nums;
+}
+#go i svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+#go .bad {
+  color: var(--red);
 }
 #bar {
   position: fixed;
@@ -1233,7 +1280,7 @@ canvas {
 #chips {
   position: fixed;
   z-index: 1;
-  top: calc(127px + env(safe-area-inset-top));
+  top: calc(134px + env(safe-area-inset-top));
   left: calc(10px + env(safe-area-inset-left));
   max-width: calc(100vw - 20px);
   display: flex;
@@ -1258,17 +1305,6 @@ canvas {
 #chips .bad {
   color: var(--red);
   border-color: var(--red);
-}
-#dis i {
-  display: block;
-  height: 5px;
-  border: 1px solid currentColor;
-  margin-top: 4px;
-}
-#dis i b {
-  display: block;
-  height: 100%;
-  background: currentColor;
 }
 .first #chips,
 .menu #chips {
@@ -1580,4 +1616,73 @@ ul.how li {
 .pic .two2 b {
   font-size: 20px;
   margin-bottom: 4px;
+}
+.pic .two2 button > span {
+  display: block;
+  white-space: nowrap;
+}
+.pic .two2 button > span.bad {
+  white-space: normal;
+}
+.pic .up {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-left: 6px;
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom: 8px solid currentcolor;
+  vertical-align: 1px;
+}
+#veil .later {
+  text-align: center;
+  margin-top: 10px;
+}
+.two2 button{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.two2 button *{white-space:normal}
+/* the lake, the rock and the lamps */
+#chips #dis:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+}
+#dis .ink {
+  flex: none;
+  width: 84px;
+  border: 0;
+}
+#dis span {
+  font:
+    italic 400 17px/1.15 "IM Fell English",
+    Georgia,
+    serif;
+}
+.see9 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+.see9.three {
+  grid-template-columns: 1fr 1fr 1fr;
+  margin: 8px 0;
+}
+.see9 button {
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  background: none;
+  text-align: center;
+}
+.see9 span {
+  display: block;
+  padding: 5px 2px 6px;
+  font-size: 15px;
+  line-height: 1.15;
+}
+/* the close button, over a picture */
+#veil .pic ~ .x {
+  z-index: 2;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
 }

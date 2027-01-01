@@ -241,11 +241,10 @@ const HOW = {
   sch: [
     "Schemes",
     () => S.done.length > 0 || Object.keys(S.seen).length > 0,
-    "Ways of doing things. Each one is a decision: a quick way, or a slow one. They cost nothing and start at once, and nobody can go back on them.",
+    "Ways of doing things. Each one is a decision: all of it now, or a little more every year. They start at once, and nobody can go back on them.",
     [
-      "The quick way does all it ever will on the first day. After 30 years it does less than half of that",
-      "What is wrong with the quick way starts small, and is about four times worse after 30 years",
-      "The slow way does a quarter of what it should at first. After 25 years it does more than it should",
+      "Each level asks once it has been through something. One at a time",
+      "One way is all of it at once. The other is a little more every year",
       "If a bank or a dam gives way, that decision is open again",
     ],
     [
@@ -258,8 +257,8 @@ const HOW = {
         .filter((k) => has(S, k))
         .map((k) => [
           WAY[k].n,
-          QUICK[k] ? `${pct(gd(S, k))} good, ${pct(hm(S, k))} harm` : `${pct(gd(S, k))} good`,
-          QUICK[k] && hm(S, k) > 1 ? 1 : 0,
+pct(gd(S, k)),
+          0,
         ]),
   ],
   road: [
@@ -309,23 +308,24 @@ const HOW = {
   ],
   great: [
     "What is coming",
-    () => S.fate.said > 0,
+    () => S.fate.said > 1 || year(S) > 15,
     "Every canyon has one thing on its way: a great flood, a great drought or a great sickness. It takes a long time to get here, and it does come.",
     [
-      "Around year 30 somebody finds something odd. It is not always about the right thing",
-      "Around year 50 they work out what it is, and about when. That much is always true",
-      "From then on you can see how ready they are, at the top of the screen",
+      "From the gate you can see the lake, the marks on the rock and the lamps up the valley. All three come and go in ordinary years",
+      "One of them slowly stops going all the way back. Sometimes another looks as if it has, for ten or twenty years, and then it does",
+      "About fifteen years before it comes, somebody works it out and says so. That much is always true",
       "Half ready is not ready. Below about three quarters, hardly any town lives through it, and the great sickness wants more than that",
     ],
     [
-      "Buildings, schemes, major builds and trade all say what they would be worth when the worst comes. Look at what each one adds",
-      "Major builds take nine years, and nobody can start one before year 50",
-      "Slow schemes chosen early will have had time to work",
+      "Look at the notches for each of them. It is the short years that tell you, not the long ones",
+      "Buildings, schemes, major builds and trade all say what they would be worth when the worst comes",
+      "Major builds take nine years, and nobody can start one before year 50. Waiting to be told leaves time for one",
+      "Once they know what it is, everybody turns out, and whatever is built only for that costs half",
     ],
     () =>
       S.fate.said > 1
-        ? [[FATE[S.fate.k].n, `${pct(S.fate.on ? S.fate.p : ready(S))} ready`]]
-        : [["This canyon", "nobody knows yet"]],
+        ? [[FATE[S.fate.k].n, S.fate.on ? "here" : "coming"]]
+        : SIGNS.map((k) => [VIEW9[k].n, ["as it should be", "a little out", "a long way out", "as bad as anybody remembers", "past anything"][lev9(S, k)]]),
   ],
   goods: [
     "Timber, lumber and iron",
@@ -462,6 +462,31 @@ const thing3 = (q) => {
     go = up - D.reduce((a, d) => a + d[1] * f * W, 0);
   veil(
     `<h2>${cap9(FISH[q])}</h2><p${f < 0.18 ? ' class="bad"' : ""}>${f < 0.18 ? "It is fished out." : f < 0.4 ? "The fish are getting small." : f < 0.7 ? "There are fish in it, if you are patient." : "You could walk across on the fish."} People fish it by themselves, and it costs nothing.</p>${rows9("Now", [["Fish left in it", pct(f), f < 0.35 ? 1 : 0], ["Feeds", `${Math.round(fishOf(S, q) * W)} people a year, of 16`], ...(S.sky === "drought" ? [["It is a dry year", "a third of the catch", 1]] : []), ...(W < 1 ? [["Not enough people to fish it", `${pct(W)} of the catch`, 1]] : [])])}${rows9("In a year, at this rate", [["Fish breeding", `+${Math.round(up * 100)}%`, -1], ...D.map(([h, v]) => [h, `−${Math.max(1, Math.round(v * f * W * 100))}%`, 1]), ["So it is", go > 0.015 ? "filling up" : go < -0.015 ? "emptying" : "holding steady", go < -0.015 ? 1 : go > 0.015 ? -1 : 0]])}<div class="act2" style="grid-template-columns:1fr 1.6fr"><button type="button" data-shut>Leave it</button><button type="button" data-how="fish">How fish work</button></div>`,
+    "thing",
+  );
+};
+// what is in the river, whose it is, and what it does further down. What it does to people is for them to notice
+const thing5 = () => {
+  const c = count(S),
+    m = murk(S),
+    w = cinder(S),
+    a = [
+      ["People in the city, and how crowded they are", (c.z[1] / 900) ** 0.6 * Math.min(1.6, c.n ? c.z[1] / Math.max(6, S.beds[1]) : 0) * [1.35, 0.85, 0.42][S.pol.pits] * (1 - 0.6 * S.bathd) * dn9(S, "lined", 0.55) * dn9(S, "pipe", 0.7) * (1 - 0.25 * S.served[1]) * (0.85 + 0.2 * S.close[1] + 0.5 * S.shsh[1])],
+      ["The works", Math.min(0.2, S.B.works * 0.011) + 0.14 * hm(S, "night")],
+    ],
+    t = Math.max(0.01, a.reduce((q, x) => q + x[1], 0)),
+    say = m > 0.75 ? "You can hear it. It has stopped sounding like water." : m > 0.45 ? "The Lowlands have started letting it stand in a bucket overnight. Something settles." : m > 0.15 ? "It goes past the city blue on one side and not on the other." : w > 0.2 ? "There are black streaks in it below the works." : "You can see the stones.";
+  veil(
+    `<h2>The river, below the city</h2><p class="${m > 0.45 ? "bad" : ""}">${say}</p>${
+      m > 0.05 || w > 0.05
+        ? rows9("Where the filth comes from", a.filter((x) => x[1] / t > 0.03).sort((x, y) => y[1] - x[1]).map(([h, v]) => [h, pct(v / t), 0]))
+        : ""
+    }${rows9("What it is doing further down", [
+      ["Harvest, from filth", S.sour > 0.005 ? `−${pct(S.sour)}` : "nothing", S.sour > 0.05 ? 1 : 0],
+      ["Harvest, from the works", S.slag > 0.005 ? `−${pct(S.slag)}` : "nothing", S.slag > 0.05 ? 1 : 0],
+      ["Fish, every year", S.filth > 0.05 ? `−${Math.max(1, Math.round(20 * S.filth * Math.min(1, c.w[2] / 45)))}%` : "nothing", S.filth > 0.4 ? 1 : 0],
+      ["The Lowlands", S.filth > 0.3 ? "know whose it is" : "have not said anything", S.filth > 0.3 ? 1 : 0],
+    ])}<div class="act2" style="grid-template-columns:1fr 1.6fr"><button type="button" data-shut>Leave it</button><button type="button" data-how="filth">What can be done</button></div>`,
     "thing",
   );
 };

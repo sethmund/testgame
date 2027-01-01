@@ -366,9 +366,9 @@ const house = (S, c, good) => {
     const i = S.q.findIndex((o) => o.k === k && !o.paid);
     if (i > 0 && good) S.q.unshift(S.q.splice(i, 1)[0]);
   }
-  if (good && G.year(S) >= 50 && S.pj.every((p) => !p.on) && S.fate.said >= 2) {
-    const z = { flood: 2, blight: 2, drought: 1, plague: 1, winter: 0 }[S.fate.k],
-      o = S.fate.said > 2 ? [z, 1, 2, 0] : [1, 2, 0];
+  if (good && G.year(S) >= 50 && S.pj.every((p) => !p.on)) {
+    const z = { flood: 2, blight: 2, drought: 1, plague: 1, winter: 0 }[guess(S)] ?? 1,
+      o = S.fate.said > 1 || guess(S) ? [z, 1, 2, 0] : [1, 2, 0];
     const k = o.find((z) => S.pj[z].v < 1);
     if (k != null) G.startPj(S, k);
   }
@@ -406,11 +406,21 @@ const word = (S, c, good) => {
     } else if (p.kind === "turn" && G.year(S) >= 50 && (good || rf(S) < 0.3)) G.startPj(S, p.z);
   }
 };
-/* getting ready for whatever is coming, once it has been said plainly enough */
+/* what a careful player makes of the three signs: which has not gone all the way back for eight years. Nothing, if none of them stand out */
+const guess = (S) => {
+  if (S.fate.said > 1) return S.fate.k;
+  if (!S.sg) return "";
+  const low = (k) => [...S.sg.h[k].slice(-8)].sort((a, b) => a - b)[2] || 0,
+    L = [...G.SIGNS].sort((a, b) => low(b) - low(a));
+  return low(L[0]) > low(L[1]) ? L[0] : "";
+};
+/* getting ready for whatever is coming, once it has been said plainly enough, or for what it looks like */
 const prep = (S, c, sure) => {
   const F = S.fate;
-  if (!F || F.done || F.said < 2) return;
-  let L = G.needs(S, c)
+  if (!F || F.done) return;
+  const fk = sure ? guess(S) : F.said > 1 ? F.k : "";
+  if (!fk) return;
+  let L = G.needs(S, c, fk)
     .filter((q) => q.v < 0.98)
     .sort((a, b) => b.w * (1 - b.v) - a.w * (1 - a.v));
   if (!sure) L = L.slice(0, 1 + ri(S, 2));
@@ -426,14 +436,14 @@ const prep = (S, c, sure) => {
       continue;
     }
     if (k === "sch") {
-      for (const [a] of F.k === "flood" ? [["legs"], ["core"]] : [["core"]])
+      for (const [a] of fk === "flood" ? [["legs"], ["core"]] : [["core"]])
         if (!G.has(S, a) && sure) G.begun(S, a);
         else if (!sure && rf(S) < 0.3) G.begun(S, a);
       continue;
     }
     if (k === "far" && S.far > 0) S.pol.sick = 1;
     if (k === "build2") {
-      if (F.k === "drought" && sure) {
+      if (fk === "drought" && sure) {
         const at = G.auto(S, "farm");
         if (at && G.waterD(at.x, at.y) < 44 && !wait(S, "farm")) G.order(S, "farm", at);
       }
@@ -469,7 +479,8 @@ const prep = (S, c, sure) => {
                 ]
               : [])
       if (S.B[b] < m && !wait(S, b)) G.order(S, b);
-    if (wait(S, k) < (sure ? 2 : 1)) {
+    // nobody builds walls two at a time with the water at the top mark
+    if (wait(S, k) < (F.said > 1 ? (sure ? 6 : 2) : sure ? 2 : 1)) {
       G.order(S, k);
       if (sure && q.w > 0.13) {
         const i = S.q.findIndex((o) => o.k === k && !o.paid);
@@ -477,7 +488,7 @@ const prep = (S, c, sure) => {
       }
     }
   }
-  if (F.k === "drought") S.pol.grain = 2;
+  if (fk === "drought") S.pol.grain = 2;
 };
 module.exports = { run, P, G, med, flags };
 if (require.main === module) {

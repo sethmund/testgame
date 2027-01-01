@@ -146,8 +146,6 @@ const build = (z = tabZ) => {
 const YRS = (n) => (n <= 1 ? "about a year" : `${n} years`),
   leftY = (g) => Math.max(1, Math.ceil((g.till - S.t) / TICKS)),
   seen = () => {
-    const c = count(S);
-    for (const k in SCHEMES) if (!S.seen[k] && SCHEMES[k].when(S, c)) S.seen[k] = S.t || 1;
     return Object.keys(SCHEMES).filter((k) => S.seen[k]);
   };
 const schLine = () => {
@@ -160,14 +158,11 @@ const doneWay = (id) => SCHEMES[id].w.find((w) => has(S, w[0])),
 const going9 = (k) => {
   const a = age9(S, k),
     g = gd(S, k),
-    h = hm(S, k),
     bar = (n, v, bad, w) =>
       `<div class="gr"><div style="display:flex;justify-content:space-between"><span>${n}</span><span class="${bad ? "bad" : "dim"}">${w}</span></div><i><b style="width:${Math.round(Math.min(1, v) * 100)}%${bad ? ";background:var(--red)" : ""}"></b></i></div>`,
-    end = QUICK[k] ? a >= 30 : a >= 25;
-  return `<span class="dim" style="display:block;margin-top:3px">Year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}. ${QUICK[k] ? "The quick way" : "The slow way"}</span>${bar("What it does for them", g / 1.4, 0, end ? (QUICK[k] ? "as little as it will" : "as much as it will") : QUICK[k] ? "less every year" : "more every year")}${QUICK[k] ? bar("What it does to them", h / 1.65, 1, end ? "as bad as it gets" : "more every year") : ""}${vsW(k)}`;
+    top = QUICK[k] || g >= 2;
+  return `<span class="dim" style="display:block;margin-top:3px">Since year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}</span>${bar("What it does", QUICK[k] ? 1 : g / 2, 0, QUICK[k] ? "all of it" : top ? "as much as it will" : "more every year")}${vsW(k)}`;
 };
-const ways9 = (w, i) =>
-  `<span style="display:block;margin-top:4px;color:var(--ink)">${i ? "Hardly helps at first. Better every year, and nothing goes wrong with it" : "Works at once. Worse every year, and so is what is wrong with it"}.${w[4].length ? ` <span class="bad">The ${w[4].map((x) => LEVELS[x[0]]).join(" and the ")} will hold it against them.</span>` : ""}${vsW(w[0])}</span>`;
 const BIGW = [
   [
     ["Ore from the mine", "+20%"],
@@ -244,6 +239,10 @@ const big = (z) => {
     "thing",
   );
 };
+const yet = (z) => {
+  const l = Object.keys(SCHEMES).filter((id) => !S.seen[id] && (SCHEMES[id].all ? z < 0 : SCHEMES[id].z === z));
+  return l.length ? `<p class="dim" style="margin:6px 0 2px">Still to earn</p><ul class="rows">${l.map((id) => `<li><span>${SCHEMES[id].need}</span></li>`).join("")}</ul>` : "";
+};
 const schemes = () => {
   const s = seen(),
     row = (id) => {
@@ -251,19 +250,19 @@ const schemes = () => {
         d = doneWay(id);
       return d
         ? `<div class="opt" style="cursor:default"><b>${d[1]}</b><span>${WAYT[d[0]]}.</span>${going9(d[0])}</div>`
-        : `<button type="button" class="opt" data-sch="${id}"><b>${q.n}</b><span>Not decided. Until it is, nothing changes</span></button>`;
+        : `<button type="button" class="opt" data-sch="${id}"><b>${q.n}</b><span>${SAID[id][0]}</span></button>`;
     };
   veil(
-    `<h2>Schemes</h2><p class="dim">Somebody has to decide how things are done. It costs nothing and it starts at once, but there is no going back on it.</p>${[
+    `<h2>Schemes</h2><p class="dim">A level asks once it has earned it. There is no going back.</p>${[
       0, 1, 2,
     ]
       .map((z) => {
         const l = s.filter((id) => SCHEMES[id].z === z && !SCHEMES[id].all);
-        return `<h3 class="lev" style="--c:${COL[z]}">${LEVELS[z]}</h3>${l.length ? l.map(row).join("") : '<p class="dim">They have not asked for anything yet</p>'}`;
+        return `<h3 class="lev" style="--c:${COL[z]}">${LEVELS[z]}</h3>${l.length ? l.map(row).join("") : ""}${yet(z)}`;
       })
       .join(
         "",
-      )}${s.includes("peace") ? `<h3 class="lev" style="--c:var(--red)">All three</h3>${row("peace")}` : ""}${X}`,
+      )}<h3 class="lev" style="--c:var(--red)">All three</h3>${s.includes("peace") ? row("peace") : yet(-1)}${X}`,
     "sch",
   );
 };
@@ -285,17 +284,9 @@ const own9 = (z) => (z < 0 ? [S.tm, S.ir] : [S.Tz[z], S.Iz[z]]),
     return `<p class="have">${z < 0 ? "All three have" : `The ${LEVELS[z]} have`} ${fmt(Math.floor(h[0]))} lumber and ${fmt(Math.floor(h[1]))} iron.</p>`;
   };
 const scheme = (id) => {
-  const q = SCHEMES[id];
   if (doneWay(id)) return schemes();
   veil(
-    `<h2>${q.n}</h2><p>${q.q}</p>${q.w
-      .map((w, i) => {
-        const b = barred(S, w[0]);
-        return `<button type="button" class="opt" data-begin="${w[0]}" ${b ? "disabled" : ""}><b>${w[1]}</b><span>${w[2]}.</span>${b ? `<span class="bad">${b}</span>` : ways9(w, i)}</button>`;
-      })
-      .join(
-        "",
-      )}<p class="dim">Whichever it is, they live with it from now on.</p><button type="button" class="opt" data-pol="sch" style="text-align:center"><b>Back</b></button>${X}`,
+    `${schCard(id, (k) => `data-begin="${k}"`)}<button type="button" class="opt later" data-pol="sch"><b>Back</b></button>${X}`,
     "sch",
   );
 };

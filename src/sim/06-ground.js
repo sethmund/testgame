@@ -295,6 +295,13 @@ const rivAt = (x) => {
   return { y: a[1] + (b[1] - a[1]) * f, w: a[2] + (b[2] - a[2]) * f, a: Math.atan2(b[1] - a[1], 40) };
 };
 // how far to the water's edge
+// from the bank of the river itself. Less than nothing is in it
+const riverD = (x, y) => {
+  let d = 1e9;
+  for (let i = 0; i + 1 < RIV.length; i++)
+    d = Math.min(d, segD(x, y, RIV[i], RIV[i + 1]) - (RIV[i][2] + RIV[i + 1][2]) / 4);
+  return d;
+};
 const waterD = (x, y) => {
   let d = 1e9;
   for (let i = 0; i + 1 < RIV.length; i++)

@@ -718,12 +718,59 @@ canvas {
   display: flex;
   gap: 6px;
 }
+#go {
+  width: calc(100vw - 20px);
+  max-width: 560px;
+}
 #go button {
+  flex: 1;
   background: var(--card);
   border: 1.5px solid var(--ink);
-  min-height: 44px;
-  padding: 0 10px;
-  font-size: 14.5px;
+  min-height: 50px;
+  padding: 3px 4px 4px;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+}
+#go [data-fly="all"] {
+  flex: 0 0 42px;
+}
+#go [data-fly="high"] {
+  border-top: 5px solid var(--high);
+}
+#go [data-fly="mid"] {
+  border-top: 5px solid var(--mid);
+}
+#go [data-fly="low"] {
+  border-top: 5px solid var(--low);
+}
+#go b {
+  display: block;
+  font-weight: 400;
+}
+#go span {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+}
+#go i {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-style: normal;
+  font-size: 12.5px;
+  font-variant-numeric: lining-nums;
+}
+#go i svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+#go .bad {
+  color: var(--red);
 }
 #bar {
   position: fixed;
@@ -1238,7 +1285,7 @@ canvas {
 #chips {
   position: fixed;
   z-index: 1;
-  top: calc(127px + env(safe-area-inset-top));
+  top: calc(134px + env(safe-area-inset-top));
   left: calc(10px + env(safe-area-inset-left));
   max-width: calc(100vw - 20px);
   display: flex;
@@ -1263,17 +1310,6 @@ canvas {
 #chips .bad {
   color: var(--red);
   border-color: var(--red);
-}
-#dis i {
-  display: block;
-  height: 5px;
-  border: 1px solid currentColor;
-  margin-top: 4px;
-}
-#dis i b {
-  display: block;
-  height: 100%;
-  background: currentColor;
 }
 .first #chips,
 .menu #chips {
@@ -1586,11 +1622,80 @@ ul.how li {
   font-size: 20px;
   margin-bottom: 4px;
 }
+.pic .two2 button > span {
+  display: block;
+  white-space: nowrap;
+}
+.pic .two2 button > span.bad {
+  white-space: normal;
+}
+.pic .up {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-left: 6px;
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom: 8px solid currentcolor;
+  vertical-align: 1px;
+}
+#veil .later {
+  text-align: center;
+  margin-top: 10px;
+}
+.two2 button{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.two2 button *{white-space:normal}
+/* the lake, the rock and the lamps */
+#chips #dis:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 4px 4px;
+}
+#dis .ink {
+  flex: none;
+  width: 84px;
+  border: 0;
+}
+#dis span {
+  font:
+    italic 400 17px/1.15 "IM Fell English",
+    Georgia,
+    serif;
+}
+.see9 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+.see9.three {
+  grid-template-columns: 1fr 1fr 1fr;
+  margin: 8px 0;
+}
+.see9 button {
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  background: none;
+  text-align: center;
+}
+.see9 span {
+  display: block;
+  padding: 5px 2px 6px;
+  font-size: 15px;
+  line-height: 1.15;
+}
+/* the close button, over a picture */
+#veil .pic ~ .x {
+  z-index: 2;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script></head>
 <body><h1 hidden>Foulground</h1><p id="wait">Unrolling the map</p><div id="dull"></div>
 <div id="top" class="sheet"><div id="yr"><b></b><span></span></div><button id="folk" type="button" aria-label="The count"><b></b><u>people</u></button><button class="tick" id="pause" type="button"></button><button class="tick" id="fast" type="button"></button></div>
-<div id="go"><button type="button" data-fly="all">All of it</button><button type="button" data-fly="high">Highlands</button><button type="button" data-fly="mid">Midlands</button><button type="button" data-fly="low">Lowlands</button></div>
+<div id="go"><button type="button" data-fly="all">All</button><button type="button" data-fly="high"><b>Highlands</b><span></span></button><button type="button" data-fly="mid"><b>Midlands</b><span></span></button><button type="button" data-fly="low"><b>Lowlands</b><span></span></button></div>
 <div id="chips"><button id="dis" type="button" data-coming hidden></button><button id="owe" type="button" data-prom hidden></button></div>
 <p id="line" aria-live="polite"></p>
 <nav id="bar" class="sheet" aria-label="Menu"><button type="button" data-bar="build">Build</button><button type="button" data-bar="acc">Stores</button><button type="button" data-bar="deals">Trade</button><button type="button" data-bar="sch">Schemes</button><button type="button" data-bar="ways">Rules</button><button type="button" data-bar="book">Book</button></nav>
@@ -2079,12 +2184,11 @@ const hurt = (S, a, b, k, v) => {
 // What each level wants to do about its own trouble. Two ways to go about every one: the first is quick and does harm, the second is slow and does not.
 // d: years. harm: who is on the wrong end of it, and what they will call it
 const has = (S, k) => S.did[k] === 1;
-// how long it has been done that way. The quick way starts well and wears out, and what is wrong with it grows. The slow way starts small and grows
+// The quick way is one bump, all of it on the day, and it stays as it is, good and bad. The slow way is a little more every year, and ends up further on
 const QUICK = { fset: 1, earth: 1, burnt: 1, night: 1, stack: 1, pipe: 1, bank: 1, fresh: 1, ditch: 1, feast: 1 },
-  age9 = (S, k) => (has(S, k) ? Math.max(0, S.t - (S.at9?.[k] ?? S.t)) / 24 : 0) * (QUICK[k] ? 1 : S.B.hall ? 1.35 : 1);
-const gd = (S, k) =>
-    !has(S, k) ? 0 : QUICK[k] ? 1 - 0.55 * Math.min(1, age9(S, k) / 30) : 0.25 + 1.15 * Math.min(1, age9(S, k) / 25),
-  hm = (S, k) => (has(S, k) && QUICK[k] ? 0.4 + 1.25 * Math.min(1, age9(S, k) / 30) : 0);
+  age9 = (S, k) => (has(S, k) ? Math.max(0, S.t - (S.at9?.[k] ?? S.t)) / 24 : 0) * (QUICK[k] ? 1 : S.B.hall ? 1.25 : 1);
+const gd = (S, k) => (!has(S, k) ? 0 : QUICK[k] ? 1 : Math.min(2, TUNE.grow * (1 + age9(S, k)))),
+  hm = (S, k) => (has(S, k) && QUICK[k] ? 0.7 : 0);
 const up9 = (S, k, m) => 1 + (m - 1) * gd(S, k),
   dn9 = (S, k, m) => Math.max(0.12, 1 - (1 - m) * gd(S, k)),
   wr9 = (S, k, m) => 1 + (m - 1) * hm(S, k);
@@ -2093,23 +2197,25 @@ const SCHEMES = {
     z: 0,
     n: "Getting at the ore",
     q: "There is more of it further in. Further in is not somewhere anybody wants to stand for long.",
-    when: (S, c) => c.z[0] > 14 && year(S) > 5,
+    need: "4 mines",
+    when: (S) => year(S) >= 22 && S.B.mine >= 4,
     w: [
       [
         "fset",
         "Fire the rock",
-        "Nearly twice the ore. The roof comes down now and then, on whoever is under it",
+        "Nearly twice the ore. The roof comes down now and then",
         1,
         [],
       ],
-      ["prop", "Timber the shafts", "In time, half as much ore again and more, and the roof stays where it is", 9, []],
+      ["prop", "Timber the shafts", "More ore every year, and the roof stays where it is", 9, []],
     ],
   },
   dam: {
     z: 0,
     n: "A higher wall",
     q: "The marks on the rock say the next dry will be longer than the last one.",
-    when: (S, c) => c.z[0] > 14 && year(S) > 12,
+    need: "Get through a drought",
+    when: (S) => year(S) >= 25 && S.dry0 > 0 && S.t / TICKS - S.dry0 > 1,
     w: [
       [
         "earth",
@@ -2125,7 +2231,8 @@ const SCHEMES = {
     z: 0,
     n: "Something to eat up here",
     q: "They are tired of waiting for a cart to come up the hill before they can have supper.",
-    when: (S, c) => c.z[0] > 30 && year(S) > 18,
+    need: "4 cabins",
+    when: (S) => year(S) >= 35 && S.B.cabin >= 4,
     w: [
       [
         "burnt",
@@ -2137,7 +2244,7 @@ const SCHEMES = {
       [
         "terrace",
         "Cut terraces",
-        "In time the Highlands feed more than half of themselves, and the hill stays where it is",
+        "The Highlands feed a little more of themselves every year",
         11,
         [],
       ],
@@ -2147,7 +2254,8 @@ const SCHEMES = {
     z: 1,
     n: "Slow hands",
     q: "Every tool in the canyon starts as a rock and goes through three lots of hands. They cannot keep up.",
-    when: (S, c) => c.z[1] > 60 && year(S) > 7,
+    need: "5 works",
+    when: (S) => year(S) >= 28 && S.B.works >= 5,
     w: [
       [
         "night",
@@ -2159,7 +2267,7 @@ const SCHEMES = {
       [
         "race",
         "Cut a race for the wheels",
-        "In time the works turn out half as much again, and the river does the lifting",
+        "The works turn out a little more every year, and the river does the lifting",
         9,
         [],
       ],
@@ -2169,13 +2277,14 @@ const SCHEMES = {
     z: 1,
     n: "Nowhere to put them",
     q: "They are sleeping in the works, under the stairs, and in one case on them.",
-    when: (S, c) => S.B.barr > 1 && c.z[1] > 110,
+    need: "5 barracks",
+    when: (S) => year(S) >= 32 && S.B.barr >= 5,
     w: [
       ["stack", "Put another floor on", "Every barracks holds three quarters more. So does a fire", 1, []],
       [
         "brick",
         "Build it properly",
-        "In time every barracks holds half as many again, with a window in each, and burns less. New ones cost half as much more",
+        "Every barracks holds a few more every year, with a window in each. New ones cost half as much more",
         10,
         [],
       ],
@@ -2185,17 +2294,19 @@ const SCHEMES = {
     z: 1,
     n: "Up to the ankles",
     q: "Nobody wants to say where it comes from. It comes from everybody.",
-    when: (S, c) => S.filth > 0.3 && c.z[1] > 80,
+    need: "Bury 15 in one sickness",
+    when: (S) => year(S) >= 25 && S.marks.some((m) => m.dead >= 15),
     w: [
       ["pipe", "Open drains to the river", "It leaves the city. The Lowlands drink the river", 1, [[2, 4]]],
-      ["lined", "Line the pits", "In time more than half of it is gone, everywhere", 9, []],
+      ["lined", "Line the pits", "There is a little less of it every year, everywhere", 9, []],
     ],
   },
   flood: {
     z: 2,
     n: "The river came in",
     q: "It was in the houses by morning. The best ground they have is the ground it comes back to.",
-    when: (S) => S.wet0 > 0 && year(S) > 5,
+    need: "Get through a flood",
+    when: (S) => year(S) >= 25 && S.wet0 > 0 && S.t / TICKS - S.wet0 > 1,
     w: [
       [
         "bank",
@@ -2204,14 +2315,15 @@ const SCHEMES = {
         1,
         [],
       ],
-      ["legs", "Heap up a mound to run to", "In time hardly anybody drowns. The crop still gets wet", 9, []],
+      ["legs", "Heap up a mound to run to", "Fewer drown every time. The crop still gets wet", 9, []],
     ],
   },
   soil: {
     z: 2,
     n: "Tired ground",
     q: "Everything grows a bit shorter than it did last year. Except behind the pit.",
-    when: (S, c) => c.z[2] > 60 && year(S) > 10,
+    need: "6 farms",
+    when: (S) => year(S) >= 30 && S.B.farm >= 6,
     w: [
       [
         "fresh",
@@ -2223,14 +2335,15 @@ const SCHEMES = {
           [1, 4],
         ],
       ],
-      ["rot", "Leave it a year first", "In time a third more from every field, and it is only dirt by then", 6, []],
+      ["rot", "Leave it a year first", "A little more from every field, every year", 6, []],
     ],
   },
   marsh: {
     z: 2,
     n: "They sing, then they bite",
     q: "They come up out of the marsh with the rain. Nobody in the Lowlands has slept properly in weeks.",
-    when: (S, c) => S.L.third[2] > 0.025 && year(S) > 12,
+    need: "4 stilt houses",
+    when: (S) => year(S) >= 32 && S.B.stilt >= 4,
     w: [
       [
         "ditch",
@@ -2239,7 +2352,7 @@ const SCHEMES = {
         2,
         [],
       ],
-      ["nets", "Reed nets", "A third of the bites, for everybody who mends their net", 7, []],
+      ["nets", "Reed nets", "Fewer bites every year, for everybody who mends their net", 7, []],
     ],
   },
   peace: {
@@ -2247,7 +2360,8 @@ const SCHEMES = {
     all: 1,
     n: "Three tables",
     q: "It has been a long time since anybody from one level ate with anybody from another.",
-    when: (S, c) => year(S) > 9 && c.n > 100,
+    need: "3 deals standing for 10 years",
+    when: (S) => year(S) >= 30 && (S.calm || 0) >= 10,
     w: [
       [
         "feast",
@@ -2361,6 +2475,13 @@ const TUNE = Object.assign(
     last: 0.2,
     // how often an everyday sickness comes in off the road, each year, and how much of the work it takes with it
     carts: 1.5,
+    // how much of the quick way the slow way gains in a year
+    grow: 0.06,
+    // lumber and iron a major build has to leave behind in each level
+    leave: [20, 5],
+    // years between somebody working out what is coming and it coming
+    warn: 15,
+    turnout: 0.5,
     weigh: 6,
     birth: 0.195,
     frail: 1.2,
@@ -2980,6 +3101,13 @@ const rivAt = (x) => {
   return { y: a[1] + (b[1] - a[1]) * f, w: a[2] + (b[2] - a[2]) * f, a: Math.atan2(b[1] - a[1], 40) };
 };
 // how far to the water's edge
+// from the bank of the river itself. Less than nothing is in it
+const riverD = (x, y) => {
+  let d = 1e9;
+  for (let i = 0; i + 1 < RIV.length; i++)
+    d = Math.min(d, segD(x, y, RIV[i], RIV[i + 1]) - (RIV[i][2] + RIV[i + 1][2]) / 4);
+  return d;
+};
 const waterD = (x, y) => {
   let d = 1e9;
   for (let i = 0; i + 1 < RIV.length; i++)
@@ -3395,7 +3523,8 @@ const cost = (S, k) => {
       3.4,
       1 + TUNE.grow * GROW[k] * Math.max(0, S.B[k] + S.q.filter((o) => o.k === k).length - (S.B0[k] || 0)),
     );
-  const d = k === "barr" && has(S, "brick") ? TUNE.proper : 1;
+  // once they know what is coming, everybody turns out to carry for whatever would keep it off
+  const d = (k === "barr" && has(S, "brick") ? TUNE.proper : 1) * (cued(S, k) ? TUNE.turnout : 1);
   return { t: Math.round(q.t * m * d), i: Math.round(q.i * m * d) };
 };
 
@@ -3568,8 +3697,9 @@ function major8(S, dt) {
     const p = S.pj[z],
       [t, i] = pjPay(S),
       kp = kept9(S, z),
-      T = Math.max(0, S.Tz[z] - (kp ? kp.t : 0)),
-      I = Math.max(0, S.Iz[z] - (kp ? kp.i : 0)),
+      // it never takes the last of it. There is always enough left to put up a house
+      T = Math.max(0, S.Tz[z] - Math.max(TUNE.leave[0], kp ? kp.t : 0)),
+      I = Math.max(0, S.Iz[z] - Math.max(TUNE.leave[1], kp ? kp.i : 0)),
       took = (T1, I1) => {
         S.Tz[z] -= T1;
         S.Iz[z] -= I1;
@@ -3600,7 +3730,7 @@ function major8(S, dt) {
     p.fi ??= p.v;
     p.gt ??= 1;
     p.gi ??= 1;
-    const sh = (g) => (S.q.some((o) => !o.paid && o.wait === g && BUILD[o.k].z === z) ? 0.5 : 1),
+    const sh = (g) => (S.q.some((o) => !o.paid && o.wait === g && BUILD[o.k].z === z) ? 0.2 : 1),
       st = sh("lumber"),
       si = sh("iron"),
       wt = p.ft < 1 ? t * 2 * dt : 0,
@@ -3802,6 +3932,7 @@ function barred(S, k) {
     o = SCHEMES[w.id].w.find((q) => has(S, q[0]));
   if (o) return o[0] === k ? "This is how it is done now" : "They chose the other way";
   if (w.all ? S.lost.some(Boolean) : S.lost[w.z]) return "Somebody would have to be listening to you";
+  if (!S.seen[w.id] && !SCHEMES[w.id].when(S)) return "Nobody has asked";
   return "";
 }
 function begun(S, k) {
@@ -3809,39 +3940,6 @@ function begun(S, k) {
   decided(S, k);
   return true;
 }
-const WORSE = {
-  fset: [
-    "The roof in the mine has started to drip.",
-    "They have stopped sending anybody with children into the far end of the mine.",
-  ],
-  earth: [
-    "There is a wet patch at the foot of the dam. It is the shape of a hand.",
-    "You can hear the dam at night now.",
-  ],
-  burnt: ["There is more hill at the bottom of the hill every year.", "The goats have eaten it down to the stones."],
-  night: [
-    "The works have been hot for so long that the bricks have gone soft.",
-    "Nobody at the works can remember a quiet night, or half of what they were told to do.",
-  ],
-  stack: ["The top floors have started to lean toward one another.", "You can put a fist in the cracks. Children do."],
-  pipe: [
-    "The drains run slower than they did, and the river below them is brown.",
-    "The Lowlands have stopped letting their children in the river.",
-  ],
-  bank: [
-    "The river is higher than the fields now. It is only the bank that says otherwise.",
-    "Every year they put another row on the bank, and every year the river comes up to look at it.",
-  ],
-  fresh: ["The fields want more of it every year to do the same.", "Nobody eats anything raw any more."],
-  ditch: [
-    "The drained ground has sunk a hand, and cracked.",
-    "What used to stop in the marsh comes straight through now.",
-  ],
-  feast: [
-    "They are still arguing about who paid for the long night.",
-    "Everybody remembers the long night differently, and worse.",
-  ],
-};
 const BETTER = {
   prop: "They can get a cart all the way in now. Nobody has been hurt in there for years.",
   core: "There is grass on the dam, and it has settled.",
@@ -4151,6 +4249,106 @@ const kill8 = (S, f, why) => {
   return n;
 };
 
+/* sim/14b-signs.js */
+/* three things anybody can see from the gate: the lake, the marks on the rock, and the lamps up the valley. All three are there in every canyon, and all three come and go with ordinary years. One of them, slowly, stops going back */
+const SIGNS = ["drought", "flood", "plague"],
+  VIEW9 = {
+    drought: {
+      n: "The lake",
+      q: "“I could not touch the bottom there last year. I was shorter.”",
+      up: [
+        "",
+        "There is mud round the edge of the lake.",
+        "There is the top of a wall in the lake.",
+        "The wall in the lake has a door in it.",
+        "You can walk in at the door. Somebody lived here.",
+      ],
+      down: ["The lake is full again.", "The wall has gone back under the lake.", "The door has gone back under. You can still see the wall."],
+    },
+    flood: {
+      n: "The rock by the river",
+      q: "“My gran said whoever cut the top one was showing off.”",
+      up: [
+        "",
+        "The river has been up to the first mark on the rock.",
+        "The river has been up to the second mark. Nobody alive cut that one.",
+        "The river has been up to the third mark, and there is not a fourth.",
+        "You cannot see the marks any more. There is a boat in a tree.",
+      ],
+      down: ["The river is back where it belongs.", "The second mark is dry again.", "The third mark is dry again."],
+    },
+    plague: {
+      n: "Up the valley",
+      q: "“You can count six towns from the gate. Five, if you are Harl.”",
+      up: [
+        "",
+        "One of the lamps up the valley has gone out.",
+        "Two of the towns up the valley are dark.",
+        "Three of the towns up the valley are dark. Nobody goes up to ask.",
+        "There is one lamp left up the valley, and it is the near one.",
+      ],
+      down: ["Every lamp up the valley is lit again.", "Somebody has lit one of the lamps again.", "One of the dark towns has a light in it."],
+    },
+  };
+// the one that is coming climbs for about forty years. Now and then another climbs as well, and then thinks better of it
+function newSigns(S) {
+  const F = S.fate,
+    y = year(S),
+    g = { v: {}, on: {}, h: {}, say: null };
+  for (const k of SIGNS) {
+    g.v[k] = 0;
+    g.h[k] = Array(Math.max(0, y - 1)).fill(0);
+    if (k === F.k) g.on[k] = { a: F.y - 36 - S.r() * 10, top: 4, z: F.y - 3 };
+    else if (S.r() < 0.5) {
+      const a = 42 + S.r() * 14;
+      g.on[k] = { a, top: 1.5 + S.r(), z: a + 10 + S.r() * 6, end: Math.min(F.y - 13, a + 18 + S.r() * 8) };
+    }
+  }
+  return g;
+}
+const floor9 = (S, k, y) => {
+  const q = S.sg.on[k];
+  if (!q || y < q.a || (q.end && y >= q.end)) return 0;
+  return y < q.z ? q.top * ((y - q.a) / (q.z - q.a)) ** 1.15 : q.end ? (q.top * (q.end - y)) / Math.max(1, q.end - q.z) : q.top;
+};
+const lev9 = (S, k) => (S.sg ? (S.fate.k === k && S.fate.on && !S.fate.done ? 4 : S.sg.h[k][S.sg.h[k].length - 1] || 0) : 0);
+function signs(S) {
+  S.sg = S.sg || newSigns(S);
+  const g = S.sg,
+    y = year(S);
+  let best = null;
+  for (const k of SIGNS) {
+    const was = lev9(S, k),
+      hit =
+        k === "drought"
+          ? S.sky === "drought" && 1.2 + S.r() * 0.8
+          : k === "flood"
+            ? S.sky === "flood" && 1.1 + S.r()
+            : S.r() < [0.09, 0.17, 0.22][S.era || 0] && 0.9 + S.r() * 1.1,
+      back = { drought: 0.75, flood: 1.1, plague: 0.5 }[k],
+      f = floor9(S, k, y);
+    g.v[k] = Math.max(f, g.v[k] - back);
+    // an ordinary bad year never gets as far as the last of it
+    if (hit) g.v[k] = Math.max(f, Math.min(3.4, g.v[k] + hit));
+    const n = k === S.fate.k && y >= S.fate.y - 3 ? 4 : Math.min(3, Math.round(g.v[k]));
+    g.h[k].push(n);
+    const up = n > was;
+    if (n !== was && (up ? n > 1 || !g.seen?.[k] : n === 0 || n < was - 1 || was > 2)) {
+      if (!best || n > best.n) best = { k, n, t: S.t, x: up ? VIEW9[k].up[n] : VIEW9[k].down[Math.min(n, 2)] };
+      if (up) (g.seen = g.seen || {})[k] = 1;
+    }
+  }
+  if (best) {
+    g.say = best;
+    tell(S, best.x, "");
+  }
+}
+// how long they think they have. Nobody has a number
+const when9 = (S) => {
+  const y = S.fate.y - year(S);
+  return y > 8 ? "Before the youngest are grown, they think." : y > 3 ? "Before the roofs want doing again." : "Any day now.";
+};
+
 /* sim/15-major.js */
 /* one big thing for each level, paid for a piece at a time, and never quite paid off */
 const PROJ = [
@@ -4240,6 +4438,9 @@ const FISH = [
     "the lower stream on the left",
   ],
   fishOf = (S, q) => 16 * S.fi[q] * (S.sky === "drought" ? 0.35 : S.sky === "flood" ? 0.8 : 1);
+// what is in the river below the city, from nothing to one: what people leave, and what the works leave
+const murk = (S) => clampN((S.filth * wr9(S, "pipe", 1.5) - 0.11) / 0.36, 0, 1),
+  cinder = (S) => clampN((S.slag || 0) / 0.25, 0, 1);
 function streams(S, c, tk) {
   const dt = 1 / TICKS,
     to = (S.sky === "flood" ? 0.86 : S.sky === "drought" ? 0.08 : 0.4) * dn9(S, "ditch", 0.5);
@@ -5100,24 +5301,21 @@ function great(S, c, tk) {
   if (F.done) return;
   if (!F.on && tk === 5 && F.said < 4 && y >= F.at[F.said]) {
     const i = F.said++,
-      wrong = !i && F.lie[0] ? FATE[F.lie[0]] : q,
-      t = i === 1 ? `${q.hint[1]} ${q.hint[2]}` : i === 2 ? q.near : wrong.hint[i];
+      t = i === 1 ? `${q.hint[1]} ${q.hint[2]}` : i === 2 ? q.near : q.hint[i];
     S.heard.push({ y, t });
     note(
       S,
       2,
-      ["Something somebody found", `${q.n} is coming`, "It is getting closer", "Soon"][i],
+      ["", `${q.n} is coming`, "It is getting closer", "Soon"][i],
       t,
       null,
-      i ? "bad" : "",
-      i ? "coming" : "",
-      !i
-        ? ""
-        : i === 1
-          ? `They think there are about ${Math.max(5, Math.round((F.y - y) / 5) * 5)} years. Whoever is ready will live through it. Hardly anybody else will. ${readyIn(S, c)}`
-          : readyIn(S, c) + few(S, c),
+      "bad",
+      "coming",
+      i === 1
+        ? `${when9(S)} Whoever is ready will live through it. Hardly anybody else will. ${readyIn(S, c)}`
+        : readyIn(S, c) + few(S, c),
     );
-    tell(S, i === 1 ? `${q.n} is coming. They have worked it out.` : t, i ? "bad" : "");
+    tell(S, i === 1 ? `${q.n} is coming. They have worked it out.` : t, "bad");
   }
   if (!F.on && y >= F.y && tk === 0) {
     F.on = 1;
@@ -5465,16 +5663,14 @@ function newGame(seed, bare, last) {
     if (S.mul.dam) S.dam = 2.2;
     S.B0 = { ...S.B };
     const F = Object.keys(FATE),
-      F1 = F.filter((q) => q !== last?.fate),
-      k = F1[(r() * F1.length) | 0],
-      Y = 84 + ((r() * 22) | 0),
-      lie = () => (r() < 0.35 ? F.filter((q) => q !== k)[(r() * 2) | 0] : "");
+      k = F[(r() * F.length) | 0],
+      Y = 84 + ((r() * 22) | 0);
     S.fate = {
       k,
       y: Y,
-      said: 0,
-      at: [28 + ((r() * 8) | 0), 47 + ((r() * 8) | 0), Y - 13 - ((r() * 4) | 0), Y - 3],
-      lie: [lie(), r() < 0.4 ? lie() : ""],
+      // nothing is said until somebody has worked it out, and by then it is about twelve years off
+      said: 1,
+      at: [0, Y - TUNE.warn - ((r() * 3) | 0), Y - 7, Y - 3],
       on: 0,
       done: 0,
       waves: 0,
@@ -5513,7 +5709,14 @@ function newGame(seed, bare, last) {
         .sort((x, y) => x[0] - y[0])
         .map((x) => x[1]),
     roll = mixup(Object.keys(SOFT));
-  do S.never = mixup(Object.keys(HARD)).slice(0, 5);
+  // two of them in each canyon. Any two, but the ones from the last three canyons are less likely
+  const lately = (k) => (last?.dealt || []).filter((g) => g.includes(k)).length;
+  do
+    S.never = Object.keys(HARD)
+      .map((k) => [r() ** (1 + 2 * lately(k)), k])
+      .sort((x, y) => x[0] - y[0])
+      .map((x) => x[1])
+      .slice(0, 5);
   while (last?.hard && last.hard.every((k) => !S.never.includes(k)));
   for (const k in SOFT) {
     const at = roll.indexOf(k);
@@ -6035,6 +6238,7 @@ function step(S) {
     S.yr = { born: 0, came: 0, died: 0 };
     if (S.sky === "drought") tell(S, "The rains did not come.", "bad");
   }
+  if (tk === 10) signs(S);
   great(S, c, tk);
   if (S.over) return S;
   acRoll(S);
@@ -6046,6 +6250,7 @@ function step(S) {
   if (S.ask) return S;
   if (tk === 4) {
     S.wn = S.wn || {};
+    S.calm = S.pact.every((p) => p.on) ? (S.calm || 0) + 1 : 0;
     for (const id in SCHEMES)
       for (const w of SCHEMES[id].w) {
         const k = w[0];
@@ -6054,11 +6259,6 @@ function step(S) {
           n = S.wn[k] || 0;
         if (QUICK[k]) {
           for (const [b, q] of w[4]) sore(S, b, WAY[k].z, q, 1.5 * hm(S, k));
-          if (k === "earth") S.dam = Math.max(1, S.dam - 0.018);
-          if ((a > 9 && n < 1) || (a > 21 && n < 2)) {
-            S.wn[k] = n + 1;
-            tell(S, WORSE[k][n], "bad", WAY[k].z);
-          }
         } else {
           if (k === "core") S.dam += a < 25 ? 0.055 : 0;
           if (a > 15 && n < 1) {
@@ -6926,7 +7126,8 @@ function step(S) {
           sick: O.sick,
           dead: O.dead,
           share: O.dead / O.n,
-          ill: O.sick / O.n,
+          // out of everybody who was here for any of it, and that means the newcomers and the newborn too
+          ill: Math.min(1, O.sick / (O.n + S.tally.born + S.tally.came - (O.in0 ?? S.tally.born + S.tally.came))),
           apart: O.apart ?? 0,
         });
         if (!O.great) learn(S, O);
@@ -7457,6 +7658,7 @@ function begun9(S, k, n, z) {
     sick: n,
     dead: 0,
     n: S.ppl.length,
+    in0: S.tally.born + S.tally.came,
     w: [],
     road: k === "moth" && z != null && S.world > 0,
     z: z ?? by.indexOf(Math.max(...by)),
@@ -8786,6 +8988,8 @@ function decide(S, c) {
   }
   if (S.t - (S.lastAsk || -99) < TICKS * 1.6 || S.out) return;
   for (const id in SCHEMES) {
+    // one at a time. They have to live with the last one for a while first
+    if (!S.seen[id] && S.t - (S.sch9 ?? -999) < TICKS * 5) continue;
     const q = SCHEMES[id],
       g = SCHEMES[id].w;
     if (
@@ -8795,6 +8999,7 @@ function decide(S, c) {
     )
       continue;
     S.offer[id] = S.t;
+    if (!S.seen[id]) S.sch9 = S.t;
     S.seen[id] = S.seen[id] || S.t;
     S.lastAsk = S.t;
     S.ask = {
@@ -8903,6 +9108,7 @@ if (typeof module !== "undefined")
     ready,
     need9,
     FATE,
+    SIGNS,
     HARD,
     GROUND,
     LUCK,
@@ -8973,6 +9179,17 @@ const INK = (() => {
     J = (a) => (R() - 0.5) * a,
     f = (n) => (+n).toFixed(1);
   // a line by a hand that shakes a little. z closes it
+  const house = (x, y, w, h, t) => {
+    const r = h * 0.75,
+      B = [[x, y], [x + t, y - h], [x + w + t, y - h - 1], [x + w, y]],
+      T = [[x + t - 5, y - h + 2], [x + w * 0.45 + t * 1.6, y - h - r], [x + w + t + 6, y - h + 1]];
+    P(B, 1.5, C, 1);
+    H([[x + w * 0.62, y], [x + w * 0.62 + t, y - h], [x + w + t, y - h], [x + w, y]], 2.6, 1.2, 0.8);
+    P(T, 1.6, C, 1);
+    H(T, 2.7, 0.95, 0.9);
+    const d = x + w * 0.2 + t * 0.3;
+    P([[d, y], [d + 1, y - h * 0.6], [d + w * 0.24, y - h * 0.6], [d + w * 0.24, y]], 1.2, K, 1, 0.5);
+  };
   const P = (p, w = 1.2, fill = "none", z = 0, j = 1.1) => {
     const q = [];
     for (let i = 0; i < p.length - (z ? 0 : 1); i++) {
@@ -9172,6 +9389,187 @@ const INK = (() => {
         });
       });
     },
+    // the mine: a fire at the far wall, and two people leaving
+    mine() {
+      F("M0 0H340V232H0Z");
+      F("M70 232Q60 120 110 78Q170 40 232 80Q284 122 272 232Z", C);
+      H([[70, 232], [66, 150], [110, 78], [170, 54], [232, 80], [278, 150], [272, 232]], 3.4, 1.2, 0.8);
+      F("M128 176Q120 122 150 104Q172 92 196 106Q222 124 214 176Z");
+      F("M140 176Q138 150 152 158Q150 130 168 118Q166 142 180 136Q196 142 190 160Q204 154 204 176Z", C);
+      F("M156 176Q156 162 166 154Q168 166 178 160Q186 168 184 176Z");
+      for (let i = 0; i < 26; i++) { const a = -3 + R() * 2.9, d = 62 + R() * 14; S1(`M${f(171 + Math.cos(a) * d)} ${f(150 + Math.sin(a) * d)}l${f(Math.cos(a) * 12)} ${f(Math.sin(a) * 12)}`, 1.1); }
+      P([[66, 190], [130, 178], [212, 178], [276, 192]], 1.4);
+      for (const x of [88, 246]) { P([[x, 222], [x + (x < 170 ? 8 : -8), 108]], 6, "none", 0, 0.6); }
+      P([[86, 108], [256, 108]], 6, "none", 0, 0.8);
+      folk(128, 226, 1.15, () => { F("M-10 -14Q-16 -38 -2 -44Q12 -42 8 -16Z"); O(-7, -52, 7.4); S1("M-4 -17L-18 -4L-26 -8M4 -17L10 -3L20 2", 5); S1("M-5 -38L-20 -32L-26 -42M6 -36L16 -26L24 -32", 4); F("M-16 -55Q-14 -63 -6 -62Q2 -61 1 -54Z", C, 1.4); });
+      folk(206, 214, 0.85, () => { F("M-10 -14Q-16 -38 -2 -44Q12 -42 8 -16Z"); O(-7, -52, 7.4); S1("M-4 -17L-18 -6L-24 -14M4 -17L12 -4L22 -2", 5); S1("M-5 -38L-18 -44L-16 -56M6 -36L18 -42L22 -54", 4); });
+      for (const [x, y, q] of [[106, 92, 9], [232, 96, 7], [150, 66, 6]]) P([[x, y], [x + q, y - 3], [x + q + 2, y + q], [x + 2, y + q + 3]], 1.3, C, 1);
+    },
+    // the lake, and what was at the bottom of it
+    dam() {
+      P([[0, 40], [60, 24], [96, 62], [104, 108], [0, 112]], 1.5, C, 1, 2);
+      H([[0, 40], [60, 24], [96, 62], [104, 108], [0, 112]], 3.4, 1.3, 0.8);
+      P([[340, 30], [284, 20], [252, 64], [240, 108], [340, 112]], 1.5, C, 1, 2);
+      H([[340, 30], [284, 20], [252, 64], [240, 108], [340, 112]], 3.4, 1.8, 0.8);
+      P([[90, 112], [92, 66], [252, 66], [250, 112]], 1.9, C, 1);
+      for (let i = 0; i < 4; i++) { P([[91, 78 + i * 10], [251, 78 + i * 10]], 1); for (let j = 0; j < 9; j++) S1(`M${f(98 + j * 18 + (i % 2) * 9)} ${68 + i * 10}v10`, 0.8); }
+      P([[0, 112], [110, 108], [230, 110], [340, 112], [340, 232], [0, 232]], 1.5, C, 1);
+      for (const y of [124, 136, 150]) P([[0, y], [90, y - 4], [200, y - 2], [340, y + 2]], 0.9);
+      // what is left of it
+      F("M96 128Q160 118 226 126Q240 134 214 138Q150 144 104 138Q88 134 96 128Z");
+      for (let i = 0; i < 6; i++) S1(`M${f(112 + i * 18)} ${f(128 + (i % 3) * 3)}h12`, 1, C);
+      for (let i = 0; i < 22; i++) { const x = R() * 340, y = 160 + R() * 68; P([[x, y], [x + 9 + R() * 12, y + J(8)], [x + 22 + R() * 10, y + 6 + J(8)]], 1); S1(`M${f(x + 10)} ${f(y)}l${f(J(8))} ${f(6 + R() * 5)}`, 0.9); }
+      // the boat
+      o += '<g transform="translate(206 200) rotate(-13)">';
+      F("M-58 -18Q-46 14 0 14Q46 14 62 -22Q0 -8 -58 -18Z", C, 2);
+      H([[-54, -12], [-40, 10], [0, 14], [40, 10], [58, -16], [0, -4]], 3.4, 0.06, 0.9);
+      F("M-58 -18Q0 -30 62 -22Q0 -8 -58 -18Z", K, 1);
+      S1("M-22 -12L-26 -19M14 -11L14 -19", 3, C);
+      F("M-20 2Q-12 -3 -6 3Q-10 10 -18 8Z", K);
+      o += "</g>";
+      H([[150, 214], [270, 212], [262, 222], [156, 224]], 2.4, 0, 0.7);
+      folk(96, 212, 1.15, () => { S1("M-4 -18L-7 0M5 -18L9 0", 5.5); F("M-10 -14Q-12 -40 0 -43Q12 -41 10 -14Z"); O(2, -50, 7); S1("M-7 -36L-16 -26L-8 -19", 4); S1("M8 -37L18 -46L8 -55", 4); });
+      grass(8, 6, 60, 200, 228, 5);
+    },
+    // supper, a long way up
+    slope() {
+      P([[0, 92], [60, 30], [104, 66], [150, 20], [210, 78]], 1.5); H([[60, 30], [104, 66], [150, 20], [210, 78], [150, 100], [70, 96]], 4, 1.1, 0.7);
+      P([[196, 150], [250, 140], [340, 146], [340, 232], [170, 232]], 1.2, C, 1);
+      for (let i = 0; i < 6; i++) S1(`M${f(230 + i * 17)} ${f(226 - i * 13)}q${i % 2 ? -14 : 16} -6 ${i % 2 ? -6 : 10} -13`, 1.2);
+      // a cart, very small
+      o += '<g transform="translate(296 160) scale(.62)">'; F("M-12 -12H12L9 0H-9Z", C, 2); O(-5, 2, 5, C, 2); O(7, 2, 5, C, 2); S1("M12 -8L26 -6", 2); F("M28 6L30 -12Q34 -16 37 -12L39 6Z"); O(33, -19, 4); o += "</g>";
+      P([[0, 148], [90, 142], [184, 146], [206, 158], [196, 180], [210, 204], [196, 232], [0, 232]], 1.8, C, 1);
+      H([[184, 146], [206, 158], [196, 180], [210, 204], [196, 232], [172, 232], [180, 190], [170, 160]], 2.7, 1.2, 0.9);
+      // the pot
+      S1("M40 204L62 150L84 204M62 150V168", 2.6);
+      F("M44 172H80Q84 196 62 198Q40 196 44 172Z", K, 1.5); S1("M42 172H82", 3); S1("M52 180q10 4 20 0", 1, C);
+      F("M46 210Q50 200 56 206Q60 196 66 205Q74 200 78 210Z", C, 1.4);
+      for (const x of [56, 66]) S1(`M${x} 164q4 -6 0 -11t2 -10`, 1);
+      const sit = (x, y, k, b) => folk(x, y, k, () => { F("M-12 0Q-14 -28 0 -31Q13 -28 13 0Z"); O(1, -38, 6.8); S1("M6 -22L17 -16", 4); if (b) F("M13 -18H29Q28 -9 21 -9Q14 -9 13 -18Z", C, 1.6); else { S1("M17 -16L22 -34", 2.2); F("M19 -40q5 -3 7 2q-2 6 -6 4Z", C, 1.2); } });
+      sit(108, 206, 1, 1); sit(148, 212, 1.05, 1);
+      folk(20, 208, 1, () => { S1("M-4 -18L-7 0M5 -18L8 0", 5.5); F("M-9 -14Q-11 -40 1 -43Q12 -41 10 -14Z"); O(2, -50, 6.8); S1("M6 -34L20 -38L28 -32", 4); });
+      grass(16, 8, 170, 214, 230, 4);
+    },
+    // one hammer
+    fur() {
+      H([[0, 0], [340, 0], [340, 150], [0, 150]], 4.2, 1.45, 0.7);
+      P([[0, 156], [340, 152], [340, 232], [0, 232]], 1.5, C, 1);
+      P([[10, 156], [14, 66], [36, 50], [84, 50], [104, 66], [108, 156]], 2, C, 1);
+      for (let i = 0; i < 7; i++) { P([[13, 68 + i * 13], [106, 68 + i * 13]], 0.9); for (let j = 0; j < 5; j++) S1(`M${20 + j * 18 + (i % 2) * 8} ${68 + i * 13}v12`, 0.7); }
+      P([[40, 50], [44, 0], [78, 0], [82, 50]], 1.8, C, 1); H([[40, 50], [44, 0], [78, 0], [82, 50]], 3, 1.5, 0.8);
+      F("M32 146V112Q34 92 60 92Q86 92 88 112V146Z");
+      F("M42 146Q38 126 50 128Q50 108 60 104Q60 120 70 116Q82 126 78 146Z", C); F("M54 146Q52 134 60 130Q66 136 66 146Z");
+      F("M120 200H158V190Q146 186 148 176H172Q178 172 184 168H116Q118 176 130 177Q134 186 120 190Z", K, 1);
+      S1("M138 166h24", 4); for (const a of [-2.6, -2.1, -1.5, -0.9, -0.4]) S1(`M${f(150 + Math.cos(a) * 8)} ${f(162 + Math.sin(a) * 8)}l${f(Math.cos(a) * 9)} ${f(Math.sin(a) * 9)}`, 1.1);
+      folk(106, 210, 1.2, () => { S1("M-5 -18L-9 0M6 -18L10 0", 6); F("M-12 -14Q-13 -42 1 -45Q15 -42 12 -14Z"); O(4, -52, 7.4); F("M-2 -38H9V-14H-3Z", C, 1); S1("M9 -38L22 -48L24 -62", 4.6); S1("M18 -66L36 -60", 5.5); S1("M24 -62L32 -74", 0.1); });
+      // everybody who wants one
+      for (let i = 0; i < 6; i++) folk(206 + i * 25, 214 - i * 5, 1.05 - i * 0.07, () => { S1("M-4 -18L-6 0M4 -18L7 0", 5); F(i % 2 ? "M-9 -12Q-11 -38 0 -41Q11 -39 10 -12Z" : "M-13 0L-8 -34Q0 -44 9 -34L14 0Z"); O(-1, -48, 6.6); if (i % 3 === 0) F("M-10 -50Q-8 -59 -1 -58Q7 -57 7 -50L-13 -49Z", C, 1.3); S1("M-6 -32L-17 -28L-22 -33", 3.6); });
+      H([[190, 218], [338, 196], [338, 204], [196, 226]], 2.6, 0, 0.6);
+    },
+    // the stairs
+    shack() {
+      H([[0, 0], [340, 0], [340, 232], [0, 232]], 5, 1.5, 0.6);
+      P([[0, 206], [340, 204], [340, 232], [0, 232]], 1.5, C, 1);
+      const st = []; for (let i = 0; i < 7; i++) { st.push([66 + i * 36, 206 - i * 26], [66 + i * 36, 180 - i * 26]); } st.push([340, 24], [340, 206]);
+      P(st, 2, C, 1, 0.5);
+      H([[150, 206], [340, 70], [340, 206]], 3.6, 1.1, 0.7);
+      F("M206 206V158Q208 140 226 138H300Q318 140 318 158V206Z", C, 1.8);
+      const lie = (x, y, k, fl) => folk(x, y, k, () => { o += `<g transform="scale(${fl ? -1 : 1} 1)">`; F("M-16 0Q-14 -15 6 -15Q32 -14 40 -3L40 0Z"); O(-21, -7, 6.6); S1("M-8 -4Q-16 2 -26 1", 3.4); F("M-6 0Q-4 -17 10 -17Q34 -15 42 0Z", C, 1.5); for (const q of [4, 14, 24]) S1(`M${q} -15l2 14`, 0.8); o += "</g>"; });
+      for (let i = 0; i < 5; i++) lie(104 + i * 36 - 8, 180 - i * 26, 0.66, i % 2);
+      lie(236, 204, 1, 0); lie(284, 186, 0.8, 1);
+      P([[214, 186], [312, 186]], 2.4);
+      folk(38, 210, 1.1, () => { S1("M-4 -18L-6 0M5 -18L8 0", 5.5); F("M-10 -14Q-12 -40 0 -43Q12 -41 10 -14Z"); O(2, -50, 7); S1("M7 -34L16 -24L12 -16", 4); F("M8 -18H28V-8H8Z", C, 1.6); S1("M8 -13h20", 0.9); });
+      for (const [x, y] of [[126, 130], [200, 78], [262, 126]]) S1(`M${x} ${y}h7l-7 7h7M${x + 12} ${y - 10}h5l-5 5h5`, 1.1);
+    },
+    // Mill Street
+    muck() {
+      clouds(5);
+      house(-6, 138, 62, 60, 2); house(66, 130, 40, 50, -3); house(228, 130, 42, 52, 3); house(282, 140, 62, 62, -2);
+      P([[106, 130], [226, 130]], 1.2);
+      F("M0 140Q60 128 108 130H226Q290 130 340 142V232H0Z", K, 1);
+      for (let i = 0; i < 46; i++) { const x = R() * 330, y = 142 + R() * 86; S1(`M${f(x)} ${f(y)}q6 -3 ${f(8 + R() * 16)} 0`, 0.9, C); }
+      for (const [x, y] of [[40, 176], [250, 158], [300, 206], [120, 218]]) { o += `<ellipse cx="${x}" cy="${y}" rx="9" ry="3.4" fill="none" stroke="${C}" stroke-width="1.1"/>`; }
+      for (let i = 0; i < 24; i++) { const x = 30 + R() * 280, y = 104 + R() * 60; S1(`M${f(x)} ${f(y)}l2 -2l2 2`, 1, y > 138 ? C : K); }
+      // planks somebody put down
+      for (const [x, y, a] of [[18, 196, -4], [84, 190, 3]]) { o += `<g transform="rotate(${a} ${x} ${y})">`; P(box(x, y, 60, 7), 1.3, C, 1, 0.6); o += "</g>"; }
+      const pale = (d) => F(d, C, 1.3);
+      folk(168, 208, 1.25, () => { pale("M-11 0Q-14 -34 0 -38Q14 -35 12 0Z"); O(3, -46, 7.2, C, 1.3); pale("M-8 -49Q-6 -58 4 -57Q12 -56 12 -48L17 -47Z"); S1("M8 -28L24 -24L30 -12", 4.4, C); S1("M12 -42L46 10", 2.6, C); S1("M38 8L54 2M40 9l2 6M45 7l2 6M50 5l2 6", 2, C); });
+      const boot = (x, y, a) => { o += `<g transform="translate(${x} ${y}) rotate(${a})">`; F("M-5 -18H5V-5Q16 -5 17 2H-5Z", C, 1.6); S1("M-5 -13H5", 1); o += "</g>"; };
+      boot(234, 206, -12); boot(262, 214, 24);
+      P([[0, 232], [340, 232]], 1.5);
+    },
+    // next door's beans
+    flood() {
+      H([[0, 0], [340, 0], [340, 60], [0, 60]], 3.8, 0.1, 0.8);
+      P([[0, 96], [80, 84], [170, 92], [260, 80], [340, 90]], 1.3);
+      for (const [x, w] of [[16, 58], [262, 62]]) { const r = [[x - 8, 112], [x + w / 2, 74], [x + w + 8, 112]]; P(r, 1.8, C, 1); H(r, 2.8, 1, 0.9); P([[x, 112], [x, 134], [x + w, 134], [x + w, 112]], 1.6, C, 1); P(box(x + 20, 134, 14, 14), 1.3, K, 1, 0.4); }
+      F("M0 132Q90 124 170 130Q260 124 340 132V232H0Z", C, 1.4);
+      for (let y = 138; y < 232; y += 7) { let x = J(20); while (x < 340) { const l = 14 + R() * 34; S1(`M${f(x)} ${f(y)}q${f(l / 4)} -3 ${f(l / 2)} 0t${f(l / 2)} 0`, 0.7 + R() * 0.7); x += l + 8 + R() * 26; } }
+      // the tops of the beans
+      for (let i = 0; i < 11; i++) for (const y of [158, 214]) { const x = 14 + i * 32 + (y > 200 ? 14 : 0); if (x > 96 && x < 250 && y > 200) continue; S1(`M${x} ${y}v-15`, 1.6); F(`M${x} ${y - 9}q-9 -2 -8 -9q8 0 8 9Z`); F(`M${x} ${y - 11}q9 -2 8 -9q-8 0 -8 9Z`); }
+      o += '<g transform="translate(172 196) rotate(-5)">';
+      P([[-72, 6], [-72, -40], [-62, -40], [-62, -16], [58, -16], [58, -28], [68, -28], [68, 6]], 2, C, 1, 0.5);
+      H([[-62, -16], [58, -16], [58, 4], [-62, 4]], 3, 0.05, 0.8);
+      F("M-26 -16Q-20 -36 4 -34Q40 -36 58 -16Z", C, 1.8); for (const x of [-4, 14, 32]) S1(`M${x} -33q4 8 2 16`, 0.9);
+      F("M-42 -15Q-48 -44 -32 -48Q-16 -46 -18 -15Z"); O(-31, -57, 7.6); F("M-39 -60Q-38 -72 -26 -68L-10 -62L-23 -58Z", C, 1.4); S1("M-22 -40L-6 -32", 4.4); S1("M-40 -40L-52 -30L-48 -18", 4);
+      o += "</g>";
+      for (const r of [0, 1, 2]) S1(`M${92 - r * 7} ${204 + r * 6}q80 ${10 + r * 2} ${160 + r * 14} 0`, 1.1);
+    },
+    // the one good patch
+    soil() {
+      clouds(6);
+      P([[0, 84], [90, 74], [200, 82], [340, 70]], 1.3);
+      P([[0, 104], [340, 98], [340, 232], [0, 232]], 1.4, C, 1);
+      for (let i = -8; i < 12; i++) P([[110 + i * 12, 102], [110 + i * 42, 232]], 0.8, "none", 0, 1.4);
+      for (let y = 0; y < 5; y++) for (let i = 0; i < 9 - (y > 2 ? 1 : 0); i++) { const x = 8 + i * (20 + y * 4) + (y % 2) * 8, yy = 124 + y * 24; if (x > 196) continue; S1(`M${f(x)} ${yy}v${f(-5 - y * 1.1)}M${f(x)} ${yy - 4}l-3 -3M${f(x)} ${yy - 4}l3 -3`, 1.1); }
+      // and behind the privy
+      for (let i = 0; i < 9; i++) { const x = 216 + i * 14, h = 96 + R() * 34; S1(`M${f(x)} 186Q${f(x + J(14))} ${f(186 - h / 2)} ${f(x + J(10))} ${f(186 - h)}`, 3); for (let q = 0; q < 6; q++) { const y = 176 - q * (h / 7), d = q % 2 ? 1 : -1; F(`M${f(x)} ${f(y)}q${d * 9} -12 ${d * 20} -5q${-d * 7} 11 ${-d * 20} 5Z`, q % 3 ? K : C, 1); } }
+      P(box(236, 194, 52, 74), 2, C, 1); H(box(268, 194, 20, 74), 3, 1.5, 0.8); P([[230, 122], [292, 112], [294, 120], [232, 130]], 1.8, C, 1); P(box(243, 194, 24, 56), 1.6, C, 1, 0.5); F("M252 148a5 5 0 1 0 6 6a5 5 0 0 1 -6 -6Z"); for (const y of [150, 166, 182]) S1(`M244 ${y}h22`, 0.7);
+      folk(122, 214, 1.15, () => { S1("M-4 -18L-7 0M5 -18L8 0", 5.5); F("M-10 -14Q-12 -40 0 -43Q12 -41 10 -14Z"); O(3, -50, 7); F("M-8 -53Q-5 -62 4 -61Q12 -60 12 -53L19 -51L-12 -51Z", C, 1.4); S1("M7 -35L20 -38L30 -46", 4); S1("M-7 -35L-16 -24L-15 -14", 4); });
+      grass(14, 200, 336, 200, 228, 6);
+    },
+    // he has thought of a sack
+    marsh() {
+      H([[0, 0], [340, 0], [340, 118], [0, 118]], 3.6, 0.08, 0.9); H([[0, 0], [340, 0], [340, 66], [0, 66]], 3.8, 0.8, 0.8);
+      O(266, 38, 17, C, 1.3);
+      P([[0, 118], [120, 112], [240, 118], [340, 112], [340, 232], [0, 232]], 1.4, C, 1);
+      F("M0 128Q70 118 140 130Q210 120 340 130V154Q230 164 150 156Q70 166 0 154Z"); for (let i = 0; i < 16; i++) S1(`M${f(R() * 320)} ${f(132 + R() * 20)}h${f(8 + R() * 18)}`, 1, C);
+      for (let i = 0; i < 26; i++) { const x = i < 15 ? R() * 90 : 250 + R() * 90, y = 158 + R() * 14, h = 34 + R() * 40; S1(`M${f(x)} ${f(y)}q${f(J(8))} ${f(-h / 2)} ${f(J(14))} ${f(-h)}`, 1.5); if (i % 2) F(`M${f(x - 2.4)} ${f(y - h * 0.72)}h5v-15q-2.500 -4 -5 0Z`, K, 0.5); }
+      // the sack
+      H([[104, 212], [246, 208], [240, 220], [110, 224]], 2.4, 0, 0.7);
+      F("M112 212Q100 186 124 176Q170 160 214 172Q240 182 236 210Q180 220 112 212Z", C, 2); H([[150, 168], [214, 172], [238, 200], [234, 212], [160, 214]], 3.3, 0.4, 0.8);
+      F("M118 180Q104 170 98 178Q92 190 104 198Q112 202 118 196Z", C, 1.8); S1("M118 178Q112 188 118 198", 2.6); F("M102 184q5 -4 9 0q-1 7 -8 6Z"); O(105, 187, 1.3, C); O(109, 187, 1.3, C);
+      F("M150 182l10 -3l2 9l-10 2Z", C, 1.4); S1("M150 185l12 -2", 0.8);
+      const gnat = (x, y, k) => {
+        o += `<g transform="translate(${f(x)} ${f(y)}) scale(${k}) rotate(${f(J(70))})">`;
+        o += `<ellipse cx="0" cy="-7" rx="2.3" ry="6" transform="rotate(-38 0 0)" fill="${C}" stroke="${K}" stroke-width=".8"/><ellipse cx="0" cy="-7" rx="2.3" ry="6" transform="rotate(28 0 0)" fill="${C}" stroke="${K}" stroke-width=".8"/>`;
+        S1("M-7 2Q-2 -1.500 3 0", 2.6);
+        O(4.4, 0.4, 1.9);
+        S1("M6 1L11 4M-2 1L-4 7M0 1L1 7M2 1L6 7", 0.7);
+        o += "</g>";
+      };
+      for (let i = 0; i < 34; i++) { const a = R() * 6.28, d = 34 + R() * 66; gnat(170 + Math.cos(a) * d * 1.3, 140 + Math.sin(a) * d * 0.5 - 14, 0.75 + R() * 0.55); }
+      for (let i = 0; i < 9; i++) gnat(70 + R() * 30, 166 + R() * 34, 0.85);
+      grass(20, 4, 336, 196, 230, 6);
+    },
+    // one family each
+    peace() {
+      H([[0, 0], [340, 0], [340, 26], [0, 30]], 3.6, 0.06, 0.8);
+      const shelf = (x0, x1, y, lip) => { P([[x0, y], [(x0 + x1) / 2, y - 3], [x1, y], [x1 + lip, 232], [x0 - (lip < 0 ? 0 : lip), 232]], 1.8, C, 1); };
+      shelf(0, 128, 74, 14); H([[100, 76], [128, 74], [142, 232], [118, 232]], 2.8, 1.3, 0.9);
+      shelf(118, 246, 142, 12); H([[220, 144], [246, 142], [258, 232], [232, 232]], 2.8, 1.3, 0.9);
+      shelf(232, 340, 206, 0);
+      const table = (x, y, k) => folk(x, y, k, () => {
+        S1("M-28 -16V0M28 -16V0", 3); F("M-36 -20H36V-15H-36Z", K); F("M-10 -21q10 -9 20 0Z", C, 1.4); F("M-28 -21h10l-2 -6h-6Z", C, 1.2); S1("M20 -21v-8", 2.4);
+        F("M-52 0Q-54 -28 -43 -32Q-32 -30 -32 0Z"); O(-41, -39, 6.4); S1("M-38 -24L-26 -22", 3.6);
+        F("M52 0Q54 -28 43 -32Q32 -30 32 0Z"); O(41, -39, 6.4); S1("M38 -24L26 -22", 3.6);
+        F("M-7 -21Q-8 -38 0 -40Q8 -38 7 -21Z"); O(0, -46, 5.6);
+      });
+      table(62, 74, 0.92); table(180, 142, 0.92); table(287, 206, 0.86);
+      for (const [x, y] of [[62, 24], [180, 92], [287, 158]]) { S1(`M${x} ${y - 16}v6`, 1); O(x, y - 7, 2.6, C, 1.2); }
+      for (let i = 0; i < 14; i++) S1(`M${f(250 + R() * 86)} ${f(40 + R() * 90)}q5 -4 9 0q4 -4 9 0`, i < 4 ? 1.2 : 0);
+      grass(8, 8, 90, 78, 84, 4); grass(8, 136, 216, 148, 156, 4); grass(10, 240, 336, 212, 228, 5);
+    },
   };
   return (k, g, seed = 7) => {
     s = (Math.abs(seed | 0) % 90000) * 16807 + 11;
@@ -9190,6 +9588,121 @@ const PICS = {
       S.t + 7,
     );
   },
+};
+/* what is said about each scheme, and what each way does on the first day. up: it gets better. Red is somebody else's trouble */
+const SAID = {
+  mine: ["“Light it, run, count to ninety. Harl counted to seventy.”", [["Ore +80%"], ["Cave-ins 17% a year", 1]], [["Ore +3% a year", 0, 1]]],
+  dam: ["“Lake’s so low we found my uncle’s boat. He said it was stolen.”", [["Wall +1"], ["Lowlands grudge", 1]], [["Wall +1 in 18 years", 0, 1]]],
+  slope: ["“Cart’s late. This is yesterday’s soup, with a stone in it.”", [["Food +50%"], ["Pines −30%", 1]], [["Food +3% a year", 0, 1]]],
+  fur: ["“You want a shovel? What were you going to dig the iron with?”", [["Tools +50%"], ["Timber burnt +23%", 1], ["Filth up", 1]], [["Tools +2% a year", 0, 1]]],
+  shack: ["“I’ve got the stairs on Mondays. Tuesdays I’m under them.”", [["Beds +75%"], ["Fires 3% a year", 1]], [["Beds +2% a year", 0, 1], ["Barracks cost +50%", 1]]],
+  muck: ["“Lost a boot on Mill Street. Went back with a rake and found two.”", [["Filth −30%"], ["Lowlands grudge", 1]], [["Filth −3% a year", 0, 1]]],
+  flood: ["“Woke up and the bed had moved. I was in next door’s beans.”", [["Floods −70%"]], [["Floods −5% a year", 0, 1]]],
+  soil: ["“Nothing comes up past my knee now. Except behind the privy.”", [["Harvest +35%"], ["Highlands grudge", 1], ["Midlands grudge", 1]], [["Crops +1.5% a year", 0, 1]]],
+  marsh: ["“I slept in a sack. By Thursday they knew about sacks.”", [["Gnats −80%"], ["Opens the marsh"]], [["Gnats −4% a year", 0, 1]]],
+  peace: ["“My sister married up the hill. I know because somebody told me.”", [["Old grudges −50%"]], [["Peace +2% a year", 0, 1]]],
+};
+const schCard = (id, at) => {
+  const q = SCHEMES[id],
+    [say, ...w] = SAID[id];
+  return `<div class="pic"${DOT(q.all ? null : q.z)}>${INK(id, {}, 7)}<h2>${q.n}</h2><p class="q">${say}</p><div class="two2">${q.w
+    .map((o, i) => {
+      const b = barred(S, o[0]);
+      return `<button type="button" ${at(o[0], i)} ${b ? "disabled" : ""}><b>${o[1]}</b>${b ? `<span class="bad">${b}</span>` : w[i].map(([t, bad, up]) => `<span${bad ? ' class="bad"' : ""}>${t}${up ? '<i class="up" role="img" aria-label="and rising"></i>' : ""}</span>`).join("")}</button>`;
+    })
+    .join("")}</div></div>`;
+};
+
+/* ui/00b-signs.js */
+/* the three things they can see from the gate, drawn as they stand this year */
+const SIGN = (()=>{const K="#1b2432",C="#f1f2ec";let s=7,o="",id=0;
+const R=()=>(s=(s*16807)%2147483647)/2147483647,J=a=>(R()-.5)*a,f=n=>(+n).toFixed(1);
+const P=(p,w=1.2,fill="none",z=0,j=1.1,c=K)=>{const q=[];for(let i=0;i<p.length-(z?0:1);i++){const a=p[i],b=p[(i+1)%p.length],n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/11));for(let k=0;k<n;k++)q.push([a[0]+(b[0]-a[0])*k/n+J(j),a[1]+(b[1]-a[1])*k/n+J(j)])}if(!z)q.push(p[p.length-1]);o+=`<path d="M${q.map(v=>f(v[0])+" "+f(v[1])).join("L")}${z?"Z":""}" fill="${fill}" stroke="${c}" stroke-width="${f(w)}"/>`};
+const H=(p,gap,ang,w=.7,c2=K)=>{const c="sg"+id++,x=p.map(v=>v[0]),y=p.map(v=>v[1]),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y),m=[(x0+x1)/2,(y0+y1)/2],r=Math.hypot(x1-x0,y1-y0)/2,ca=Math.cos(ang),sa=Math.sin(ang);o+=`<clipPath id="${c}"><path d="M${p.map(v=>v.join(" ")).join("L")}Z"/></clipPath><g clip-path="url(#${c})">`;for(let t=-r;t<r;t+=gap*(.7+R()*.6)){const a=-r+R()*5,b=r*(R()<.25?R():1);P([[m[0]-sa*t+ca*a,m[1]+ca*t+sa*a],[m[0]-sa*t+ca*b,m[1]+ca*t+sa*b]],w*(.7+R()*.6),"none",0,.7,c2)}o+="</g>"};
+const L=(d,w,c=K)=>o+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`,F=(d,c=K,w=0)=>o+=`<path d="${d}" fill="${c}" stroke="${K}" stroke-width="${w}"/>`,O=(x,y,r,c=K)=>o+=`<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${c}"/>`;
+const man=(x,y,k,c=K,arm="M5 -20L16 -12")=>{o+=`<g transform="translate(${x} ${y}) scale(${k})">`;L("M-3 0L-5 16M4 0L5 16",5,c);F("M-8 4Q-10 -22 1 -26Q12 -24 9 4Z",c);O(2,-33,6.6,c);L(arm,4,c);o+="</g>"};
+const D={
+ // lamps down the valley. n: how many towns have gone dark, out of six
+ plague(n){F("M0 0H340V190H0Z");for(let i=0;i<26;i++)O(R()*340,R()*40,.7+R()*.5,C);
+  P([[0,62],[50,38],[96,56],[150,26],[204,54],[262,34],[340,60]],1.3,"none",0,1.4,C);
+  const T=[[150,60,.34],[196,71,.44],[138,86,.56],[214,104,.72],[116,126,.94],[236,150,1.2]];
+  L("M170 50Q204 60 178 68T150 80T196 96T130 116T226 142T150 190",1.2,"#8b929c");
+  T.forEach(([x,y,k],i)=>{const dark=i<n,c=dark?"#59616e":C;
+   for(const[dx,h]of[[-26,15],[-4,19],[19,14]]){const X=x+dx*k,w=17*k,hh=h*k;P([[X,y],[X,y-hh],[X+w/2,y-hh-9*k],[X+w,y-hh],[X+w,y]],dark?.8:1.2,K,1,.5,c);
+    if(!dark)F(`M${f(X+w*.3)} ${f(y-hh*.25)}h${f(w*.38)}v${f(-hh*.5)}h${f(-w*.38)}z`,C)}
+   if(dark&&i>2)L(`M${f(x+32*k)} ${f(y)}v${f(-11*k)}m${f(-4*k)} ${f(3*k)}h${f(8*k)}`,1,c)});
+  P([[0,178],[60,170],[130,177],[210,171],[340,180],[340,200],[0,200]],1.3,K,1,1,C);
+  man(58,164,.72,C,"M5 -20L18 -30");man(82,168,.5,C)},
+ // the marks on the rock. n: which mark the water has reached
+ flood(n){const lv=[160,136,108,80,68][n];
+  for(let i=0;i<3+n*9;i++){const x=R()*340,y=R()*60;L(`M${f(x)} ${f(y)}l-4 ${f(14+R()*16)}`,.7)}
+  const rock=[[168,200],[176,120],[164,70],[186,22],[236,8],[300,16],[340,10],[340,200]];P(rock,1.8,C,1);H([[262,12],[340,8],[340,200],[284,200]],4,1.25,.8);H([[168,196],[176,120],[168,82],[186,90],[196,200]],4,1.9,.7);
+  [136,108,80].forEach((y,i)=>{L(`M190 ${y}l${34+i*16} ${f(J(2))}`,3.4);for(let q=0;q<i+1;q++)L(`M${236+i*16+q*6} ${y-6}v10`,1.8)});
+  P([[0,70],[40,58],[90,72],[140,60],[172,74]],1.1);
+  P([[0,166],[40,158],[90,164],[150,174],[170,200],[0,200]],1.3,C,1);L("M44 162Q38 100 48 46M46 92L24 56M46 78L72 48",5);for(let i=0;i<22;i++)L(`M${f(16+R()*64)} ${f(38+R()*30)}l${f(J(10))} -6`,1);
+  if(n>3)F("M12 30Q48 46 86 28L76 48Q48 56 24 49Z",C,1.8);
+  F(`M0 ${lv+2}Q60 ${lv-3} 120 ${lv+1}T250 ${lv}T340 ${lv+1}V200H0Z`,K);for(let i=0;i<16;i++){const x=R()*300,y=lv+8+R()*(190-lv);L(`M${f(x)} ${f(y)}q10 -3 ${f(14+R()*18)} 0`,.9,C)}
+  // the one who watches the rock
+  const bx=130,by=lv;F(`M${bx-40} ${by-9}Q${bx} ${by+7} ${bx+36} ${by-10}L${bx+26} ${by+5}H${bx-28}Z`,C,1.5);man(bx-4,by-12,.72,K,"M5 -20L30 -24")},
+ // the wall under the lake. n: how much of it there is
+ drought(n){const lv=[92,104,124,168,188][n];O(286,30,15,C);o+=`<circle cx="286" cy="30" r="15" fill="none" stroke="${K}" stroke-width="1.5"/>`;if(n>2)for(let i=0;i<14;i++){const a=i/14*6.28;L(`M${f(286+Math.cos(a)*20)} ${f(30+Math.sin(a)*20)}l${f(Math.cos(a)*7)} ${f(Math.sin(a)*7)}`,1.2)}
+  P([[0,70],[50,46],[104,66],[160,40],[222,64],[280,54],[340,72]],1.3);H([[104,66],[160,40],[222,64],[216,82],[112,82]],4,1.1,.7);
+  P([[0,88],[90,84],[200,87],[340,84],[340,200],[0,200]],1.3,C,1);
+  // the old wall, with a door in it
+  P([[112,200],[114,118],[128,118],[128,110],[142,110],[142,118],[196,117],[196,109],[212,109],[212,117],[238,118],[240,200]],1.8,C,1);
+  for(let y=128;y<196;y+=11)for(let x=116+((y/11|0)%2)*9;x<232;x+=18)P([[x,y],[x+17,y],[x+17,y+10],[x,y+10]],.8,"none",1,.5);
+  F("M166 200V160Q176 146 187 160V200Z");
+  if(n>1)for(let i=0;i<8+n*7;i++){const x=R()<.5?R()*100:246+R()*90,y=lv-26+R()*24;if(y>90)L(`M${f(x)} ${f(y)}l${f(8+R()*8)} ${f(J(6))}l${f(J(8))} 7`,.9)}
+  F(`M0 ${lv}Q80 ${lv-3} 170 ${lv}T340 ${lv}V200H0Z`);for(let i=0;i<14;i++)L(`M${f(R()*310)} ${f(lv+7+R()*(192-lv))}h${f(10+R()*18)}`,.9,C);
+  if(n<2){F(`M62 ${lv-7}Q86 ${lv+5} 110 ${lv-8}L104 ${lv+4}H70Z`,C,1.4);man(84,lv-10,.6,K,"M5 -20L26 -30")}else if(n<4){man(62,lv-14,.72,K,"M5 -20L28 -22")}else{man(62,160,.72,K,"M5 -20L28 -22");man(150,100,.5,K);man(204,99,.5,K)}}};
+return(k,n)=>{const h=190;n=k==="plague"?[0,1,2,3,5][n]:n;s=7777+n*13+k.length*101;o="";D[k](n);return`<svg class="ink" viewBox="0 0 340 ${h}" stroke-linecap="round" stroke-linejoin="round"><rect width="340" height="${h}" fill="${C}"/>${o}</svg>`}})();
+// what it looks like now, in a line
+const see9 = (k) => {
+  const n = lev9(S, k),
+    V = VIEW9[k];
+  return n ? V.up[n] : { drought: "The lake is full.", flood: "The river is well under the marks.", plague: "Every lamp up the valley is lit." }[k];
+};
+// somebody cuts a notch in the gatepost every year. It is as long as it was bad
+const notch9 = (k) => {
+  const h = S.sg?.h[k] || [],
+    w = 320 / Math.max(40, h.length);
+  return `<svg viewBox="0 0 320 42" role="img" aria-label="How it has been, every year" style="display:block;margin-top:4px">${h
+    .map((n, i) => `<rect x="${(i * w).toFixed(1)}" y="${39 - (n ? 3 + n * 8.5 : 1.5)}" width="${Math.max(1, w - 1.2).toFixed(1)}" height="${n ? 3 + n * 8.5 : 1.5}" fill="var(--ink)"/>`)
+    .join("")}<path d="M0 40.5H320" stroke="var(--ink)"/></svg>`;
+};
+const HAD9 = (q) =>
+  typeof q.have === "number" && q.want > 1
+    ? [`${fmt(Math.floor(q.have))} of ${fmt(q.want)}`, q.v < 0.35]
+    : q.v > 0.97
+      ? ["Done", 0]
+      : q.v > 0.7
+        ? ["Nearly", 0]
+        : q.v > 0.4
+          ? ["About half", 0]
+          : q.v > 0.08
+            ? ["A start", 1]
+            : ["Nothing yet", 1];
+const sign = (k) => {
+  S.sg = S.sg || newSigns(S);
+  const F = S.fate,
+    it = F.said > 1 && F.k === k && !F.done,
+    p = it ? (F.on ? F.p : ready(S)) : 0,
+    f = it ? feel9(p) : null,
+    care = it || (F.said < 2 && FEAR[k]());
+  veil(
+    `<div class="pic">${SIGN(k, lev9(S, k))}<h2>${it ? FATE[k].n : VIEW9[k].n}</h2><p class="q">${it ? (F.on ? FATE[k].on : when9(S)) : VIEW9[k].q}</p></div><p style="margin:0 0 2px">${see9(k)}</p>${notch9(k)}<p class="dim" style="margin:2px 0 0;font-size:15px">A notch for every year they have been here. The longer it is, the further it went.</p>${
+      care
+        ? `<h3 style="font-size:21px;margin-top:14px">${it ? "What they have against it" : "If it ever came to the worst"}</h3>${it ? `<p class="${f[1] ? "bad" : "good"}" style="margin:0">${f[0]}.</p>${lapsed()}` : ""}<ul class="rows">${needs(S, count(S), k)
+            .sort((a, b) => b.w - a.w)
+            .map((q) => [q, HAD9(q)])
+            .map(([q, [t, b]]) => `<li><span style="flex:1;min-width:0;padding-right:12px">${q.n}</span><span${b ? ' class="bad"' : ""} style="flex:none;white-space:nowrap">${t}</span></li>`)
+            .join("")}</ul><p class="dim">${it && F.on ? "There is nothing more to be done about it now." : "The ones at the top count for the most."}</p>`
+        : ""
+    }<div class="see9">${SIGNS.filter((q) => q !== k)
+      .map((q) => `<button type="button" data-sign="${q}">${SIGN(q, lev9(S, q))}<span>${VIEW9[q].n}</span></button>`)
+      .join("")}</div>${X}`,
+    "coming",
+  );
 };
 
 /* ui/01-state.js */
@@ -9505,6 +10018,7 @@ function draw() {
   $("#yr span").textContent =
     `${season(S.t)}${S.sky === "drought" && S.t % TICKS >= 7 ? ", no rain" : S.sky === "flood" && S.t % TICKS >= 9 && S.t % TICKS < 14 ? ", flood" : ""}`;
   $("#folk b").textContent = fmt(c.n);
+  stocks(c);
   $("#pause").innerHTML = play
     ? '<svg viewBox="0 0 15 17"><path d="M1 0h4v17H1zM10 0h4v17h-4z" fill="var(--ink)"/></svg>'
     : '<svg viewBox="0 0 15 17"><path d="M1 0 15 8.5 1 17z" fill="var(--ink)"/></svg>';
@@ -9831,6 +10345,34 @@ Object.assign(SIGN9, {
   ),
 });
 
+/* ui/03b-stocks.js */
+/* what each level has, on the button that takes you there: months of food, lumber, iron. Red when there is not enough to put up a house, or to see the winter out */
+const PIC9 = {
+  f: '<svg viewBox="0 0 12 12"><path d="M6 12V3M6 5Q3 5 2.6 2Q5.6 2 6 5Q6.400 2 9.400 2Q9 5 6 5M6 8.500Q3 8.500 2.600 5.500Q5.600 5.500 6 8.500Q6.400 5.500 9.400 5.500Q9 8.500 6 8.500"/></svg>',
+  t: '<svg viewBox="0 0 12 12"><path d="M1 3.500 9 1.500 11 3 3 5zM1 3.500V6L3 7.500V5M3 7.500 11 5.500V3M1 7V9.500L3 11 11 9V6.500"/></svg>',
+  i: '<svg viewBox="0 0 12 12"><path d="M3 4H9L11 9.500H1zM3 4 4 2.500H8L9 4"/></svg>',
+};
+const k9 = (v) => (v < 1000 ? `${Math.floor(v)}` : `${(v / 1000).toFixed(1)}k`);
+const stocks = (c) => {
+  ["high", "mid", "low"].forEach((k, z) => {
+    const b = $(`#go [data-fly=${k}]`);
+    if (!b) return;
+    const m = months(S, c, z),
+      C = cost(S, HOME[z]),
+      few = (v, n) => v < Math.max(1, n),
+      R = [
+        ["f", c.z[z] ? (m > 99 ? "99" : m < 1 ? "0" : `${Math.round(m)}`) : "–", c.z[z] > 0 && m < 3, "months of food"],
+        ["t", k9(S.Tz[z]), few(S.Tz[z], C.t), "lumber"],
+        ["i", k9(S.Iz[z]), few(S.Iz[z], C.i), "iron"],
+      ],
+      h = R.map(([g, v, bad]) => `<i class="${bad ? "bad" : ""}">${PIC9[g]}${v}</i>`).join("");
+    if (b.dataset.g === h) return;
+    b.dataset.g = h;
+    b.lastElementChild.innerHTML = h;
+    b.setAttribute("aria-label", `${LEVELS[z]}. ${R.map(([, v, , n]) => `${v} ${n}`).join(", ")}`);
+  });
+};
+
 /* ui/04-build.js */
 let tabZ = 1,
   more = 0,
@@ -9980,8 +10522,6 @@ const build = (z = tabZ) => {
 const YRS = (n) => (n <= 1 ? "about a year" : `${n} years`),
   leftY = (g) => Math.max(1, Math.ceil((g.till - S.t) / TICKS)),
   seen = () => {
-    const c = count(S);
-    for (const k in SCHEMES) if (!S.seen[k] && SCHEMES[k].when(S, c)) S.seen[k] = S.t || 1;
     return Object.keys(SCHEMES).filter((k) => S.seen[k]);
   };
 const schLine = () => {
@@ -9994,14 +10534,11 @@ const doneWay = (id) => SCHEMES[id].w.find((w) => has(S, w[0])),
 const going9 = (k) => {
   const a = age9(S, k),
     g = gd(S, k),
-    h = hm(S, k),
     bar = (n, v, bad, w) =>
       `<div class="gr"><div style="display:flex;justify-content:space-between"><span>${n}</span><span class="${bad ? "bad" : "dim"}">${w}</span></div><i><b style="width:${Math.round(Math.min(1, v) * 100)}%${bad ? ";background:var(--red)" : ""}"></b></i></div>`,
-    end = QUICK[k] ? a >= 30 : a >= 25;
-  return `<span class="dim" style="display:block;margin-top:3px">Year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}. ${QUICK[k] ? "The quick way" : "The slow way"}</span>${bar("What it does for them", g / 1.4, 0, end ? (QUICK[k] ? "as little as it will" : "as much as it will") : QUICK[k] ? "less every year" : "more every year")}${QUICK[k] ? bar("What it does to them", h / 1.65, 1, end ? "as bad as it gets" : "more every year") : ""}${vsW(k)}`;
+    top = QUICK[k] || g >= 2;
+  return `<span class="dim" style="display:block;margin-top:3px">Since year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}</span>${bar("What it does", QUICK[k] ? 1 : g / 2, 0, QUICK[k] ? "all of it" : top ? "as much as it will" : "more every year")}${vsW(k)}`;
 };
-const ways9 = (w, i) =>
-  `<span style="display:block;margin-top:4px;color:var(--ink)">${i ? "Hardly helps at first. Better every year, and nothing goes wrong with it" : "Works at once. Worse every year, and so is what is wrong with it"}.${w[4].length ? ` <span class="bad">The ${w[4].map((x) => LEVELS[x[0]]).join(" and the ")} will hold it against them.</span>` : ""}${vsW(w[0])}</span>`;
 const BIGW = [
   [
     ["Ore from the mine", "+20%"],
@@ -10078,6 +10615,10 @@ const big = (z) => {
     "thing",
   );
 };
+const yet = (z) => {
+  const l = Object.keys(SCHEMES).filter((id) => !S.seen[id] && (SCHEMES[id].all ? z < 0 : SCHEMES[id].z === z));
+  return l.length ? `<p class="dim" style="margin:6px 0 2px">Still to earn</p><ul class="rows">${l.map((id) => `<li><span>${SCHEMES[id].need}</span></li>`).join("")}</ul>` : "";
+};
 const schemes = () => {
   const s = seen(),
     row = (id) => {
@@ -10085,19 +10626,19 @@ const schemes = () => {
         d = doneWay(id);
       return d
         ? `<div class="opt" style="cursor:default"><b>${d[1]}</b><span>${WAYT[d[0]]}.</span>${going9(d[0])}</div>`
-        : `<button type="button" class="opt" data-sch="${id}"><b>${q.n}</b><span>Not decided. Until it is, nothing changes</span></button>`;
+        : `<button type="button" class="opt" data-sch="${id}"><b>${q.n}</b><span>${SAID[id][0]}</span></button>`;
     };
   veil(
-    `<h2>Schemes</h2><p class="dim">Somebody has to decide how things are done. It costs nothing and it starts at once, but there is no going back on it.</p>${[
+    `<h2>Schemes</h2><p class="dim">A level asks once it has earned it. There is no going back.</p>${[
       0, 1, 2,
     ]
       .map((z) => {
         const l = s.filter((id) => SCHEMES[id].z === z && !SCHEMES[id].all);
-        return `<h3 class="lev" style="--c:${COL[z]}">${LEVELS[z]}</h3>${l.length ? l.map(row).join("") : '<p class="dim">They have not asked for anything yet</p>'}`;
+        return `<h3 class="lev" style="--c:${COL[z]}">${LEVELS[z]}</h3>${l.length ? l.map(row).join("") : ""}${yet(z)}`;
       })
       .join(
         "",
-      )}${s.includes("peace") ? `<h3 class="lev" style="--c:var(--red)">All three</h3>${row("peace")}` : ""}${X}`,
+      )}<h3 class="lev" style="--c:var(--red)">All three</h3>${s.includes("peace") ? row("peace") : yet(-1)}${X}`,
     "sch",
   );
 };
@@ -10119,17 +10660,9 @@ const own9 = (z) => (z < 0 ? [S.tm, S.ir] : [S.Tz[z], S.Iz[z]]),
     return `<p class="have">${z < 0 ? "All three have" : `The ${LEVELS[z]} have`} ${fmt(Math.floor(h[0]))} lumber and ${fmt(Math.floor(h[1]))} iron.</p>`;
   };
 const scheme = (id) => {
-  const q = SCHEMES[id];
   if (doneWay(id)) return schemes();
   veil(
-    `<h2>${q.n}</h2><p>${q.q}</p>${q.w
-      .map((w, i) => {
-        const b = barred(S, w[0]);
-        return `<button type="button" class="opt" data-begin="${w[0]}" ${b ? "disabled" : ""}><b>${w[1]}</b><span>${w[2]}.</span>${b ? `<span class="bad">${b}</span>` : ways9(w, i)}</button>`;
-      })
-      .join(
-        "",
-      )}<p class="dim">Whichever it is, they live with it from now on.</p><button type="button" class="opt" data-pol="sch" style="text-align:center"><b>Back</b></button>${X}`,
+    `${schCard(id, (k) => `data-begin="${k}"`)}<button type="button" class="opt later" data-pol="sch"><b>Back</b></button>${X}`,
     "sch",
   );
 };
@@ -10738,15 +11271,6 @@ const what9 = (p) =>
         .replace("a barracks", "one barracks")
         .replace("a works", "one works")
     : p.t;
-const left9 = () => {
-  const y = S.fate.y - year(S),
-    a = Math.max(1, Math.round(y / 5) * 5);
-  return S.fate.said < 3
-    ? `In about ${Math.max(5, a)} years.`
-    : y > 3
-      ? `In about ${y > 9 ? 10 : 5} years.`
-      : "Any day now.";
-};
 
 /* ui/09-promises.js */
 /* what a thing is worth when the worst comes. Only for what they have reason to think about */
@@ -10833,15 +11357,7 @@ const lapsed = () =>
     .filter(Boolean)
     .map((t) => `<p class="bad" style="margin:4px 0 0">${t}</p>`)
     .join("");
-const coming = () => {
-  const F = S.fate,
-    p = F.on ? F.p : ready(S),
-    [t, b] = feel9(p);
-  veil(
-    `<h2>${FATE[F.k].n}</h2><p class="bad">${F.on ? "It is here." : left9()}</p><p>${FATE[F.k].hint[1]}</p><p>${FATE[F.k].hint[2]}</p><div class="rd9"><div class="meter"><b style="width:${Math.round(p * 100)}%"></b></div><div style="display:flex;justify-content:space-between;gap:10px"><b class="said" style="font-weight:400;flex:none">${pct(p)} ready</b><span class="${b ? "bad" : "good"}" style="text-align:right">${t}</span></div></div>${lapsed()}<p class="dim">${F.on ? "There is nothing more to be done about it now." : `What can be built, decided or agreed says for itself what it would be worth. ${F.k === "plague" ? "This wants very nearly all of it." : "It wants most of it."}`}</p>${X}`,
-    "coming",
-  );
-};
+const coming = () => sign(S.fate.said > 1 ? S.fate.k : S.sg?.say?.k || "drought");
 const promised = () =>
   veil(
     `<h2>What you promised</h2>${
@@ -11218,7 +11734,7 @@ const known = () => {
           )
           .join("")}</ul>`
       : '<p class="dim">Nothing yet. They have only just got here.</p>'
-  }${F.said > 1 && !F.done ? `<button type="button" class="opt" data-coming><b>${FATE[F.k].n}</b><span class="bad">${F.on ? "It is here." : left9()} ${readyIn(S, c)}</span></button>` : ""}<h3 style="font-size:21px;margin-top:10px">This place</h3>${ground()}${deeds()}`;
+  }${F.said > 1 && !F.done ? `<button type="button" class="opt" data-coming><b>${FATE[F.k].n}</b><span class="bad">${F.on ? "It is here." : when9(S)} ${readyIn(S, c)}</span></button>` : ""}<h3 style="font-size:21px;margin-top:10px">What they can see from the gate</h3><div class="see9 three">${SIGNS.map((q) => `<button type="button" data-sign="${q}">${SIGN(q, lev9(S, q))}<span>${VIEW9[q].n}</span></button>`).join("")}</div><h3 style="font-size:21px;margin-top:10px">This place</h3>${ground()}${deeds()}`;
 };
 const comers = (a) => {
   const c = count(S),
@@ -11241,16 +11757,8 @@ const ask = () => {
   }
   if (a.k === "road") return comers(a);
   if (a.k === "offer") {
-    const q = SCHEMES[a.id];
     veil(
-      `<div${DOT(a.z)}><h2>${a.h}</h2><p>${a.p}</p></div>${q.w
-        .map((w, i) => {
-          const b = barred(S, w[0]);
-          return `<button type="button" class="opt" data-ans="${i}" ${b ? "disabled" : ""}><b>${w[1]}</b><span>${w[2]}.</span>${b ? `<span class="bad">${b}</span>` : ways9(w, i)}</button>`;
-        })
-        .join(
-          "",
-        )}<p class="dim">Whichever it is, they live with it from now on.</p><button type="button" class="opt" data-ans="2"><b>Not yet</b><span>They go on living with the trouble. It stays under Schemes</span></button>`,
+      `${schCard(a.id, (k, i) => `data-ans="${i}"`)}<button type="button" class="opt later" data-ans="2"><b>Not yet</b></button>`,
       "ask",
     );
     return;
@@ -11346,7 +11854,7 @@ const end = () => {
               "",
             )}${S.done.map((d) => `<li><span>${WAY[d.k].n}</span><span class="dim">Year ${d.y}</span></li>`).join("")}</ul><p>They sawed ${fmt(S.led.reduce((a, q) => a + q.t[0], 0))} loads of lumber and made ${fmt(S.led.reduce((a, q) => a + q.i[0], 0))} of iron. ${Math.round(100 * S.wood)}% of the woods are still standing.</p>`
         : ""
-    }<h3 style="font-size:21px;margin-top:12px">How they died</h3><ul class="rows">${D.map((d) => `<li style="display:block"><div style="display:flex;justify-content:space-between"><span>${d[0]}</span><span>${fmt(d[1])}, ${Math.round((100 * d[1]) / all)}%</span></div><div style="height:7px;margin-top:4px;width:${(100 * d[1]) / mx}%;background:var(--ink)"></div></li>`).join("")}</ul>${big.length ? `<h3 style="font-size:21px;margin-top:16px">What came for everybody</h3><ul class="rows">${big.map((o) => `<li style="display:block"><div style="display:flex;justify-content:space-between"><span>Year ${Math.floor(o.y)}, ${HARD[o.k].n}</span><span>${fmt(o.dead)} dead</span></div><p class="dim" style="margin:0;font-size:15px">${Math.round(o.ill * 100)}% caught it, ${Math.round((100 * o.dead) / Math.max(1, o.sick))}% of those died${o.apart > 0.6 ? ", and the sick had somewhere to go" : ""}</p></li>`).join("")}</ul>` : ""}<h3 style="font-size:21px;margin-top:16px">What it was</h3><ul class="rows">${Object.keys(
+    }${S.sg ? `<h3 style="font-size:21px;margin-top:12px">What they could see from the gate</h3>${SIGNS.map((k) => `<p style="margin:8px 0 0${k === S.fate.k ? ";color:var(--red)" : ""}">${VIEW9[k].n}</p>${notch9(k)}`).join("")}` : ""}<h3 style="font-size:21px;margin-top:12px">How they died</h3><ul class="rows">${D.map((d) => `<li style="display:block"><div style="display:flex;justify-content:space-between"><span>${d[0]}</span><span>${fmt(d[1])}, ${Math.round((100 * d[1]) / all)}%</span></div><div style="height:7px;margin-top:4px;width:${(100 * d[1]) / mx}%;background:var(--ink)"></div></li>`).join("")}</ul>${big.length ? `<h3 style="font-size:21px;margin-top:16px">What came for everybody</h3><ul class="rows">${big.map((o) => `<li style="display:block"><div style="display:flex;justify-content:space-between"><span>Year ${Math.floor(o.y)}, ${HARD[o.k].n}</span><span>${fmt(o.dead)} dead</span></div><p class="dim" style="margin:0;font-size:15px">${Math.round(o.ill * 100)}% caught it, ${Math.round((100 * o.dead) / Math.max(1, o.sick))}% of those died${o.apart > 0.6 ? ", and the sick had somewhere to go" : ""}</p></li>`).join("")}</ul>` : ""}<h3 style="font-size:21px;margin-top:16px">What it was</h3><ul class="rows">${Object.keys(
       HARD,
     )
       .filter((k) => S.hardT[k])
@@ -11392,12 +11900,19 @@ function bar(c) {
   {
     const b = $("#dis"),
       F = S.fate,
-      on = F.said > 1 && !F.done;
-    b.hidden = !on;
-    if (on) {
-      const p = F.on ? F.p : ready(S, c);
-      b.className = p < 0.8 && F.y - year(S) < 16 ? "bad" : "";
-      b.innerHTML = `${FATE[F.k].n}${F.on ? ". It is here" : `, ${left9()[0].toLowerCase()}${left9().slice(1, -1)}`}. ${pct(p)} ready<i><b style="width:${Math.round(p * 100)}%"></b></i>`;
+      it = F.said > 1 && !F.done,
+      say = S.sg?.say,
+      k = it ? F.k : say && S.t - say.t < TICKS * 1.5 ? say.k : "";
+    // only when there is something to remark on, until they know
+    b.hidden = !k;
+    if (k) {
+      const t = it ? `${FATE[k].n}. ${F.on ? "It is here." : when9(S)}` : say.x,
+        g = k + lev9(S, k) + t;
+      b.className = it && (F.on || F.y - year(S) < 4) ? "bad" : "";
+      if (b.dataset.g !== g) {
+        b.dataset.g = g;
+        b.innerHTML = `${SIGN(k, lev9(S, k))}<span>${t}</span>`;
+      }
     }
   }
   {
@@ -11546,6 +12061,7 @@ window.onMapTap = (x, y, id) => {
   const q = patchAt(S, x, y);
   if (q) thing2(q);
   else if (x > 760 && strD(x, y) < 13) thing3([0, 1, 2, 3].sort((a, b) => strD(x, y, a) - strD(x, y, b))[0]);
+  else if (x > 340 && riverD(x, y) < 4) thing5();
   else if (bogAt(S, x, y)) thing4();
   else if (open) shut();
 };
@@ -11803,11 +12319,10 @@ const HOW = {
   sch: [
     "Schemes",
     () => S.done.length > 0 || Object.keys(S.seen).length > 0,
-    "Ways of doing things. Each one is a decision: a quick way, or a slow one. They cost nothing and start at once, and nobody can go back on them.",
+    "Ways of doing things. Each one is a decision: all of it now, or a little more every year. They start at once, and nobody can go back on them.",
     [
-      "The quick way does all it ever will on the first day. After 30 years it does less than half of that",
-      "What is wrong with the quick way starts small, and is about four times worse after 30 years",
-      "The slow way does a quarter of what it should at first. After 25 years it does more than it should",
+      "Each level asks once it has been through something. One at a time",
+      "One way is all of it at once. The other is a little more every year",
       "If a bank or a dam gives way, that decision is open again",
     ],
     [
@@ -11820,8 +12335,8 @@ const HOW = {
         .filter((k) => has(S, k))
         .map((k) => [
           WAY[k].n,
-          QUICK[k] ? `${pct(gd(S, k))} good, ${pct(hm(S, k))} harm` : `${pct(gd(S, k))} good`,
-          QUICK[k] && hm(S, k) > 1 ? 1 : 0,
+pct(gd(S, k)),
+          0,
         ]),
   ],
   road: [
@@ -11871,23 +12386,24 @@ const HOW = {
   ],
   great: [
     "What is coming",
-    () => S.fate.said > 0,
+    () => S.fate.said > 1 || year(S) > 15,
     "Every canyon has one thing on its way: a great flood, a great drought or a great sickness. It takes a long time to get here, and it does come.",
     [
-      "Around year 30 somebody finds something odd. It is not always about the right thing",
-      "Around year 50 they work out what it is, and about when. That much is always true",
-      "From then on you can see how ready they are, at the top of the screen",
+      "From the gate you can see the lake, the marks on the rock and the lamps up the valley. All three come and go in ordinary years",
+      "One of them slowly stops going all the way back. Sometimes another looks as if it has, for ten or twenty years, and then it does",
+      "About fifteen years before it comes, somebody works it out and says so. That much is always true",
       "Half ready is not ready. Below about three quarters, hardly any town lives through it, and the great sickness wants more than that",
     ],
     [
-      "Buildings, schemes, major builds and trade all say what they would be worth when the worst comes. Look at what each one adds",
-      "Major builds take nine years, and nobody can start one before year 50",
-      "Slow schemes chosen early will have had time to work",
+      "Look at the notches for each of them. It is the short years that tell you, not the long ones",
+      "Buildings, schemes, major builds and trade all say what they would be worth when the worst comes",
+      "Major builds take nine years, and nobody can start one before year 50. Waiting to be told leaves time for one",
+      "Once they know what it is, everybody turns out, and whatever is built only for that costs half",
     ],
     () =>
       S.fate.said > 1
-        ? [[FATE[S.fate.k].n, `${pct(S.fate.on ? S.fate.p : ready(S))} ready`]]
-        : [["This canyon", "nobody knows yet"]],
+        ? [[FATE[S.fate.k].n, S.fate.on ? "here" : "coming"]]
+        : SIGNS.map((k) => [VIEW9[k].n, ["as it should be", "a little out", "a long way out", "as bad as anybody remembers", "past anything"][lev9(S, k)]]),
   ],
   goods: [
     "Timber, lumber and iron",
@@ -12024,6 +12540,31 @@ const thing3 = (q) => {
     go = up - D.reduce((a, d) => a + d[1] * f * W, 0);
   veil(
     `<h2>${cap9(FISH[q])}</h2><p${f < 0.18 ? ' class="bad"' : ""}>${f < 0.18 ? "It is fished out." : f < 0.4 ? "The fish are getting small." : f < 0.7 ? "There are fish in it, if you are patient." : "You could walk across on the fish."} People fish it by themselves, and it costs nothing.</p>${rows9("Now", [["Fish left in it", pct(f), f < 0.35 ? 1 : 0], ["Feeds", `${Math.round(fishOf(S, q) * W)} people a year, of 16`], ...(S.sky === "drought" ? [["It is a dry year", "a third of the catch", 1]] : []), ...(W < 1 ? [["Not enough people to fish it", `${pct(W)} of the catch`, 1]] : [])])}${rows9("In a year, at this rate", [["Fish breeding", `+${Math.round(up * 100)}%`, -1], ...D.map(([h, v]) => [h, `−${Math.max(1, Math.round(v * f * W * 100))}%`, 1]), ["So it is", go > 0.015 ? "filling up" : go < -0.015 ? "emptying" : "holding steady", go < -0.015 ? 1 : go > 0.015 ? -1 : 0]])}<div class="act2" style="grid-template-columns:1fr 1.6fr"><button type="button" data-shut>Leave it</button><button type="button" data-how="fish">How fish work</button></div>`,
+    "thing",
+  );
+};
+// what is in the river, whose it is, and what it does further down. What it does to people is for them to notice
+const thing5 = () => {
+  const c = count(S),
+    m = murk(S),
+    w = cinder(S),
+    a = [
+      ["People in the city, and how crowded they are", (c.z[1] / 900) ** 0.6 * Math.min(1.6, c.n ? c.z[1] / Math.max(6, S.beds[1]) : 0) * [1.35, 0.85, 0.42][S.pol.pits] * (1 - 0.6 * S.bathd) * dn9(S, "lined", 0.55) * dn9(S, "pipe", 0.7) * (1 - 0.25 * S.served[1]) * (0.85 + 0.2 * S.close[1] + 0.5 * S.shsh[1])],
+      ["The works", Math.min(0.2, S.B.works * 0.011) + 0.14 * hm(S, "night")],
+    ],
+    t = Math.max(0.01, a.reduce((q, x) => q + x[1], 0)),
+    say = m > 0.75 ? "You can hear it. It has stopped sounding like water." : m > 0.45 ? "The Lowlands have started letting it stand in a bucket overnight. Something settles." : m > 0.15 ? "It goes past the city blue on one side and not on the other." : w > 0.2 ? "There are black streaks in it below the works." : "You can see the stones.";
+  veil(
+    `<h2>The river, below the city</h2><p class="${m > 0.45 ? "bad" : ""}">${say}</p>${
+      m > 0.05 || w > 0.05
+        ? rows9("Where the filth comes from", a.filter((x) => x[1] / t > 0.03).sort((x, y) => y[1] - x[1]).map(([h, v]) => [h, pct(v / t), 0]))
+        : ""
+    }${rows9("What it is doing further down", [
+      ["Harvest, from filth", S.sour > 0.005 ? `−${pct(S.sour)}` : "nothing", S.sour > 0.05 ? 1 : 0],
+      ["Harvest, from the works", S.slag > 0.005 ? `−${pct(S.slag)}` : "nothing", S.slag > 0.05 ? 1 : 0],
+      ["Fish, every year", S.filth > 0.05 ? `−${Math.max(1, Math.round(20 * S.filth * Math.min(1, c.w[2] / 45)))}%` : "nothing", S.filth > 0.4 ? 1 : 0],
+      ["The Lowlands", S.filth > 0.3 ? "know whose it is" : "have not said anything", S.filth > 0.3 ? 1 : 0],
+    ])}<div class="act2" style="grid-template-columns:1fr 1.6fr"><button type="button" data-shut>Leave it</button><button type="button" data-how="filth">What can be done</button></div>`,
     "thing",
   );
 };
@@ -12337,7 +12878,9 @@ const TURNUP = [
 function begin(fresh) {
   S = (!fresh && load()) || newGame((Math.random() * 1e9) | 0, 1, KN.last);
   // so that the next one is not this one again
-  KN.last = { fate: S.fate.k, hard: Object.keys(HARD).filter((k) => !S.never.includes(k)) };
+  const hard = Object.keys(HARD).filter((k) => !S.never.includes(k));
+  KN.last = { hard, dealt: S.dealt ? KN.last?.dealt || [hard] : [hard, ...(KN.last?.dealt || [])].slice(0, 3) };
+  S.dealt = 1;
   keepK();
   document.body.classList.toggle("first", S.first != null);
   S.skies = S.skies || [];
@@ -12449,6 +12992,7 @@ document.addEventListener("click", (e) => {
   }
   if (d.prom != null) return promised();
   if (d.coming != null) return coming();
+  if (d.sign) return sign(d.sign);
   if (d.order9) return startPut(d.order9);
   if (d.kcat != null) return glossary(d.kcat);
   if (d.kn) return entry(d.kn);
@@ -12678,7 +13222,7 @@ requestAnimationFrame((t) => {
 
 /* ui/20-version.js */
 /* the page fetches a newer one by itself, if there is one and nobody has started playing yet */
-const VERSION = "b891314";
+const VERSION = "2f7e3c8";
 fetch("version.txt?" + Date.now(), { cache: "no-store" })
   .then((r) => (r.ok ? r.text() : VERSION))
   .then((t) => {
@@ -12687,5 +13231,5 @@ fetch("version.txt?" + Date.now(), { cache: "no-store" })
   })
   .catch(() => {});
 </script>
-<script type="module" src="engine.js?v=b891314"></script>
+<script type="module" src="engine.js?v=2f7e3c8"></script>
 </body></html>
