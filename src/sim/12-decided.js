@@ -4,6 +4,7 @@ function barred(S, k) {
     o = SCHEMES[w.id].w.find((q) => has(S, q[0]));
   if (o) return o[0] === k ? "This is how it is done now" : "They chose the other way";
   if (w.all ? S.lost.some(Boolean) : S.lost[w.z]) return "Somebody would have to be listening to you";
+  if (!S.seen[w.id] && !SCHEMES[w.id].when(S)) return "Nobody has asked";
   return "";
 }
 function begun(S, k) {
@@ -11,39 +12,6 @@ function begun(S, k) {
   decided(S, k);
   return true;
 }
-const WORSE = {
-  fset: [
-    "The roof in the mine has started to drip.",
-    "They have stopped sending anybody with children into the far end of the mine.",
-  ],
-  earth: [
-    "There is a wet patch at the foot of the dam. It is the shape of a hand.",
-    "You can hear the dam at night now.",
-  ],
-  burnt: ["There is more hill at the bottom of the hill every year.", "The goats have eaten it down to the stones."],
-  night: [
-    "The works have been hot for so long that the bricks have gone soft.",
-    "Nobody at the works can remember a quiet night, or half of what they were told to do.",
-  ],
-  stack: ["The top floors have started to lean toward one another.", "You can put a fist in the cracks. Children do."],
-  pipe: [
-    "The drains run slower than they did, and the river below them is brown.",
-    "The Lowlands have stopped letting their children in the river.",
-  ],
-  bank: [
-    "The river is higher than the fields now. It is only the bank that says otherwise.",
-    "Every year they put another row on the bank, and every year the river comes up to look at it.",
-  ],
-  fresh: ["The fields want more of it every year to do the same.", "Nobody eats anything raw any more."],
-  ditch: [
-    "The drained ground has sunk a hand, and cracked.",
-    "What used to stop in the marsh comes straight through now.",
-  ],
-  feast: [
-    "They are still arguing about who paid for the long night.",
-    "Everybody remembers the long night differently, and worse.",
-  ],
-};
 const BETTER = {
   prop: "They can get a cart all the way in now. Nobody has been hurt in there for years.",
   core: "There is grass on the dam, and it has settled.",

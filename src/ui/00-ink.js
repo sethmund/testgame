@@ -421,16 +421,16 @@ const PICS = {
 };
 /* what is said about each scheme, and what each way does on the first day. up: it gets better. Red is somebody else's trouble */
 const SAID = {
-  mine: ["“Light it, run, count to ninety. Harl counted to seventy.”", [["Ore +80%"], ["Cave-ins 10% a year", 1]], [["Ore +13%", 0, 1]]],
-  dam: ["“Lake’s so low we found my uncle’s boat. He said it was stolen.”", [["Wall +1"], ["Lowlands grudge", 1]], [["Wall +0.06 a year", 0, 1]]],
-  slope: ["“Cart’s late. This is yesterday’s soup, with a stone in it.”", [["Food +50%"], ["Pines −30%", 1]], [["Food +13%", 0, 1]]],
-  fur: ["“You want a shovel? What were you going to dig the iron with?”", [["Tools +50%"], ["Timber burnt +13%", 1], ["Filth up", 1]], [["Tools +9%", 0, 1]]],
-  shack: ["“I’ve got the stairs on Mondays. Tuesdays I’m under them.”", [["Beds +75%"], ["Fires 2% a year", 1]], [["Beds +10%", 0, 1], ["Barracks cost +50%", 1]]],
-  muck: ["“Lost a boot on Mill Street. Went back with a rake and found two.”", [["City filth −30%"], ["Lowlands grudge", 1]], [["City filth −11%", 0, 1]]],
-  flood: ["“Woke up and the bed had moved. I was in next door’s beans.”", [["Floods −70%"]], [["Floods −19%", 0, 1]]],
-  soil: ["“Nothing comes up past my knee now. Except behind the privy.”", [["Harvest +35%"], ["Highlands grudge", 1], ["Midlands grudge", 1]], [["Harvest +6%", 0, 1]]],
-  marsh: ["“I slept in a sack. By Thursday they knew about sacks.”", [["Gnats −80%"], ["Opens the marsh"]], [["Gnats −16%", 0, 1]]],
-  peace: ["“My sister married up the hill. I know because somebody told me.”", [["Old grudges −50%"]], [["Forgiving +10%", 0, 1]]],
+  mine: ["“Light it, run, count to ninety. Harl counted to seventy.”", [["Ore +80%"], ["Cave-ins 17% a year", 1]], [["Ore +3% a year", 0, 1]]],
+  dam: ["“Lake’s so low we found my uncle’s boat. He said it was stolen.”", [["Wall +1"], ["Lowlands grudge", 1]], [["Wall +1 in 18 years", 0, 1]]],
+  slope: ["“Cart’s late. This is yesterday’s soup, with a stone in it.”", [["Food +50%"], ["Pines −30%", 1]], [["Food +3% a year", 0, 1]]],
+  fur: ["“You want a shovel? What were you going to dig the iron with?”", [["Tools +50%"], ["Timber burnt +23%", 1], ["Filth up", 1]], [["Tools +2% a year", 0, 1]]],
+  shack: ["“I’ve got the stairs on Mondays. Tuesdays I’m under them.”", [["Beds +75%"], ["Fires 3% a year", 1]], [["Beds +2% a year", 0, 1], ["Barracks cost +50%", 1]]],
+  muck: ["“Lost a boot on Mill Street. Went back with a rake and found two.”", [["Filth −30%"], ["Lowlands grudge", 1]], [["Filth −3% a year", 0, 1]]],
+  flood: ["“Woke up and the bed had moved. I was in next door’s beans.”", [["Floods −70%"]], [["Floods −5% a year", 0, 1]]],
+  soil: ["“Nothing comes up past my knee now. Except behind the privy.”", [["Harvest +35%"], ["Highlands grudge", 1], ["Midlands grudge", 1]], [["Harvest +1.5% a year", 0, 1]]],
+  marsh: ["“I slept in a sack. By Thursday they knew about sacks.”", [["Gnats −80%"], ["Opens the marsh"]], [["Gnats −4% a year", 0, 1]]],
+  peace: ["“My sister married up the hill. I know because somebody told me.”", [["Old grudges −50%"]], [["Forgiving +2% a year", 0, 1]]],
 };
 const schCard = (id, at) => {
   const q = SCHEMES[id],

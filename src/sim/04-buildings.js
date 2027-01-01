@@ -84,6 +84,8 @@ const TUNE = Object.assign(
     last: 0.2,
     // how often an everyday sickness comes in off the road, each year, and how much of the work it takes with it
     carts: 1.5,
+    // how much of the quick way the slow way gains in a year
+    grow: 0.06,
     weigh: 6,
     birth: 0.195,
     frail: 1.2,

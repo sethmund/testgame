@@ -146,8 +146,6 @@ const build = (z = tabZ) => {
 const YRS = (n) => (n <= 1 ? "about a year" : `${n} years`),
   leftY = (g) => Math.max(1, Math.ceil((g.till - S.t) / TICKS)),
   seen = () => {
-    const c = count(S);
-    for (const k in SCHEMES) if (!S.seen[k] && SCHEMES[k].when(S, c)) S.seen[k] = S.t || 1;
     return Object.keys(SCHEMES).filter((k) => S.seen[k]);
   };
 const schLine = () => {
@@ -160,11 +158,10 @@ const doneWay = (id) => SCHEMES[id].w.find((w) => has(S, w[0])),
 const going9 = (k) => {
   const a = age9(S, k),
     g = gd(S, k),
-    h = hm(S, k),
     bar = (n, v, bad, w) =>
       `<div class="gr"><div style="display:flex;justify-content:space-between"><span>${n}</span><span class="${bad ? "bad" : "dim"}">${w}</span></div><i><b style="width:${Math.round(Math.min(1, v) * 100)}%${bad ? ";background:var(--red)" : ""}"></b></i></div>`,
-    end = QUICK[k] ? a >= 30 : a >= 25;
-  return `<span class="dim" style="display:block;margin-top:3px">Year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}. ${QUICK[k] ? "The quick way" : "The slow way"}</span>${bar("What it does for them", g / 1.4, 0, end ? (QUICK[k] ? "as little as it will" : "as much as it will") : QUICK[k] ? "less every year" : "more every year")}${QUICK[k] ? bar("What it does to them", h / 1.65, 1, end ? "as bad as it gets" : "more every year") : ""}${vsW(k)}`;
+    top = QUICK[k] || g >= 2;
+  return `<span class="dim" style="display:block;margin-top:3px">Since year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}</span>${bar("What it does", g / 2, 0, QUICK[k] ? "all of it" : top ? "as much as it will" : "more every year")}${vsW(k)}`;
 };
 const BIGW = [
   [
@@ -242,6 +239,10 @@ const big = (z) => {
     "thing",
   );
 };
+const yet = (z) => {
+  const l = Object.keys(SCHEMES).filter((id) => !S.seen[id] && (SCHEMES[id].all ? z < 0 : SCHEMES[id].z === z));
+  return l.length ? `<p class="dim">They would ask for more after: ${l.map((id) => SCHEMES[id].need.toLowerCase()).join("; ")}.</p>` : "";
+};
 const schemes = () => {
   const s = seen(),
     row = (id) => {
@@ -252,16 +253,16 @@ const schemes = () => {
         : `<button type="button" class="opt" data-sch="${id}"><b>${q.n}</b><span>${SAID[id][0]}</span></button>`;
     };
   veil(
-    `<h2>Schemes</h2><p class="dim">Free to decide. No going back.</p>${[
+    `<h2>Schemes</h2><p class="dim">They have to have been through something first. No going back.</p>${[
       0, 1, 2,
     ]
       .map((z) => {
         const l = s.filter((id) => SCHEMES[id].z === z && !SCHEMES[id].all);
-        return `<h3 class="lev" style="--c:${COL[z]}">${LEVELS[z]}</h3>${l.length ? l.map(row).join("") : '<p class="dim">They have not asked for anything yet</p>'}`;
+        return `<h3 class="lev" style="--c:${COL[z]}">${LEVELS[z]}</h3>${l.length ? l.map(row).join("") : ""}${yet(z)}`;
       })
       .join(
         "",
-      )}${s.includes("peace") ? `<h3 class="lev" style="--c:var(--red)">All three</h3>${row("peace")}` : ""}${X}`,
+      )}<h3 class="lev" style="--c:var(--red)">All three</h3>${s.includes("peace") ? row("peace") : yet(-1)}${X}`,
     "sch",
   );
 };

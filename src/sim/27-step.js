@@ -128,6 +128,7 @@ function step(S) {
   if (S.ask) return S;
   if (tk === 4) {
     S.wn = S.wn || {};
+    S.calm = S.pact.every((p) => p.on) ? (S.calm || 0) + 1 : 0;
     for (const id in SCHEMES)
       for (const w of SCHEMES[id].w) {
         const k = w[0];
@@ -136,11 +137,6 @@ function step(S) {
           n = S.wn[k] || 0;
         if (QUICK[k]) {
           for (const [b, q] of w[4]) sore(S, b, WAY[k].z, q, 1.5 * hm(S, k));
-          if (k === "earth") S.dam = Math.max(1, S.dam - 0.018);
-          if ((a > 9 && n < 1) || (a > 21 && n < 2)) {
-            S.wn[k] = n + 1;
-            tell(S, WORSE[k][n], "bad", WAY[k].z);
-          }
         } else {
           if (k === "core") S.dam += a < 25 ? 0.055 : 0;
           if (a > 15 && n < 1) {

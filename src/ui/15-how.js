@@ -241,9 +241,10 @@ const HOW = {
   sch: [
     "Schemes",
     () => S.done.length > 0 || Object.keys(S.seen).length > 0,
-    "Ways of doing things. Each one is a decision: a quick way, or a slow one. They cost nothing and start at once, and nobody can go back on them.",
+    "Ways of doing things. Each one is a decision: all of it now, or a little more every year. They start at once, and nobody can go back on them.",
     [
-      "The cards say what each way does on the first day. An arrow means it gets better",
+      "Each level asks once it has been through something. One at a time",
+      "One way is all of it at once. The other is a little more every year",
       "If a bank or a dam gives way, that decision is open again",
     ],
     [
@@ -256,8 +257,8 @@ const HOW = {
         .filter((k) => has(S, k))
         .map((k) => [
           WAY[k].n,
-          QUICK[k] ? `${pct(gd(S, k))} good, ${pct(hm(S, k))} harm` : `${pct(gd(S, k))} good`,
-          QUICK[k] && hm(S, k) > 1 ? 1 : 0,
+pct(gd(S, k)),
+          0,
         ]),
   ],
   road: [

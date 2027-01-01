@@ -2100,12 +2100,11 @@ const hurt = (S, a, b, k, v) => {
 // What each level wants to do about its own trouble. Two ways to go about every one: the first is quick and does harm, the second is slow and does not.
 // d: years. harm: who is on the wrong end of it, and what they will call it
 const has = (S, k) => S.did[k] === 1;
-// how long it has been done that way. The quick way starts well and wears out, and what is wrong with it grows. The slow way starts small and grows
+// The quick way is one bump, all of it on the day, and it stays as it is, good and bad. The slow way is a little more every year, and ends up further on
 const QUICK = { fset: 1, earth: 1, burnt: 1, night: 1, stack: 1, pipe: 1, bank: 1, fresh: 1, ditch: 1, feast: 1 },
-  age9 = (S, k) => (has(S, k) ? Math.max(0, S.t - (S.at9?.[k] ?? S.t)) / 24 : 0) * (QUICK[k] ? 1 : S.B.hall ? 1.35 : 1);
-const gd = (S, k) =>
-    !has(S, k) ? 0 : QUICK[k] ? 1 - 0.55 * Math.min(1, age9(S, k) / 30) : 0.25 + 1.15 * Math.min(1, age9(S, k) / 25),
-  hm = (S, k) => (has(S, k) && QUICK[k] ? 0.4 + 1.25 * Math.min(1, age9(S, k) / 30) : 0);
+  age9 = (S, k) => (has(S, k) ? Math.max(0, S.t - (S.at9?.[k] ?? S.t)) / 24 : 0) * (QUICK[k] ? 1 : S.B.hall ? 1.25 : 1);
+const gd = (S, k) => (!has(S, k) ? 0 : QUICK[k] ? 1 : Math.min(2, TUNE.grow * (1 + age9(S, k)))),
+  hm = (S, k) => (has(S, k) && QUICK[k] ? 0.7 : 0);
 const up9 = (S, k, m) => 1 + (m - 1) * gd(S, k),
   dn9 = (S, k, m) => Math.max(0.12, 1 - (1 - m) * gd(S, k)),
   wr9 = (S, k, m) => 1 + (m - 1) * hm(S, k);
@@ -2114,23 +2113,25 @@ const SCHEMES = {
     z: 0,
     n: "Getting at the ore",
     q: "There is more of it further in. Further in is not somewhere anybody wants to stand for long.",
-    when: (S, c) => c.z[0] > 14 && year(S) > 5,
+    need: "4 mines",
+    when: (S) => year(S) >= 22 && S.B.mine >= 4,
     w: [
       [
         "fset",
         "Fire the rock",
-        "Nearly twice the ore. The roof comes down now and then, on whoever is under it",
+        "Nearly twice the ore. The roof comes down now and then",
         1,
         [],
       ],
-      ["prop", "Timber the shafts", "In time, half as much ore again and more, and the roof stays where it is", 9, []],
+      ["prop", "Timber the shafts", "More ore every year, and the roof stays where it is", 9, []],
     ],
   },
   dam: {
     z: 0,
     n: "A higher wall",
     q: "The marks on the rock say the next dry will be longer than the last one.",
-    when: (S, c) => c.z[0] > 14 && year(S) > 12,
+    need: "Get through a drought",
+    when: (S) => year(S) >= 25 && S.dry0 > 0 && S.t / TICKS - S.dry0 > 1,
     w: [
       [
         "earth",
@@ -2146,7 +2147,8 @@ const SCHEMES = {
     z: 0,
     n: "Something to eat up here",
     q: "They are tired of waiting for a cart to come up the hill before they can have supper.",
-    when: (S, c) => c.z[0] > 30 && year(S) > 18,
+    need: "4 cabins",
+    when: (S) => year(S) >= 35 && S.B.cabin >= 4,
     w: [
       [
         "burnt",
@@ -2158,7 +2160,7 @@ const SCHEMES = {
       [
         "terrace",
         "Cut terraces",
-        "In time the Highlands feed more than half of themselves, and the hill stays where it is",
+        "The Highlands feed a little more of themselves every year",
         11,
         [],
       ],
@@ -2168,7 +2170,8 @@ const SCHEMES = {
     z: 1,
     n: "Slow hands",
     q: "Every tool in the canyon starts as a rock and goes through three lots of hands. They cannot keep up.",
-    when: (S, c) => c.z[1] > 60 && year(S) > 7,
+    need: "5 works",
+    when: (S) => year(S) >= 28 && S.B.works >= 5,
     w: [
       [
         "night",
@@ -2180,7 +2183,7 @@ const SCHEMES = {
       [
         "race",
         "Cut a race for the wheels",
-        "In time the works turn out half as much again, and the river does the lifting",
+        "The works turn out a little more every year, and the river does the lifting",
         9,
         [],
       ],
@@ -2190,13 +2193,14 @@ const SCHEMES = {
     z: 1,
     n: "Nowhere to put them",
     q: "They are sleeping in the works, under the stairs, and in one case on them.",
-    when: (S, c) => S.B.barr > 1 && c.z[1] > 110,
+    need: "5 barracks",
+    when: (S) => year(S) >= 32 && S.B.barr >= 5,
     w: [
       ["stack", "Put another floor on", "Every barracks holds three quarters more. So does a fire", 1, []],
       [
         "brick",
         "Build it properly",
-        "In time every barracks holds half as many again, with a window in each, and burns less. New ones cost half as much more",
+        "Every barracks holds a few more every year, with a window in each. New ones cost half as much more",
         10,
         [],
       ],
@@ -2206,17 +2210,19 @@ const SCHEMES = {
     z: 1,
     n: "Up to the ankles",
     q: "Nobody wants to say where it comes from. It comes from everybody.",
-    when: (S, c) => S.filth > 0.3 && c.z[1] > 80,
+    need: "Bury 15 in one sickness",
+    when: (S) => year(S) >= 25 && S.marks.some((m) => m.dead >= 15),
     w: [
       ["pipe", "Open drains to the river", "It leaves the city. The Lowlands drink the river", 1, [[2, 4]]],
-      ["lined", "Line the pits", "In time more than half of it is gone, everywhere", 9, []],
+      ["lined", "Line the pits", "There is a little less of it every year, everywhere", 9, []],
     ],
   },
   flood: {
     z: 2,
     n: "The river came in",
     q: "It was in the houses by morning. The best ground they have is the ground it comes back to.",
-    when: (S) => S.wet0 > 0 && year(S) > 5,
+    need: "Get through a flood",
+    when: (S) => year(S) >= 25 && S.wet0 > 0 && S.t / TICKS - S.wet0 > 1,
     w: [
       [
         "bank",
@@ -2225,14 +2231,15 @@ const SCHEMES = {
         1,
         [],
       ],
-      ["legs", "Heap up a mound to run to", "In time hardly anybody drowns. The crop still gets wet", 9, []],
+      ["legs", "Heap up a mound to run to", "Fewer drown every time. The crop still gets wet", 9, []],
     ],
   },
   soil: {
     z: 2,
     n: "Tired ground",
     q: "Everything grows a bit shorter than it did last year. Except behind the pit.",
-    when: (S, c) => c.z[2] > 60 && year(S) > 10,
+    need: "6 farms",
+    when: (S) => year(S) >= 30 && S.B.farm >= 6,
     w: [
       [
         "fresh",
@@ -2244,14 +2251,15 @@ const SCHEMES = {
           [1, 4],
         ],
       ],
-      ["rot", "Leave it a year first", "In time a third more from every field, and it is only dirt by then", 6, []],
+      ["rot", "Leave it a year first", "A little more from every field, every year", 6, []],
     ],
   },
   marsh: {
     z: 2,
     n: "They sing, then they bite",
     q: "They come up out of the marsh with the rain. Nobody in the Lowlands has slept properly in weeks.",
-    when: (S, c) => S.L.third[2] > 0.025 && year(S) > 12,
+    need: "4 stilt houses",
+    when: (S) => year(S) >= 32 && S.B.stilt >= 4,
     w: [
       [
         "ditch",
@@ -2260,7 +2268,7 @@ const SCHEMES = {
         2,
         [],
       ],
-      ["nets", "Reed nets", "A third of the bites, for everybody who mends their net", 7, []],
+      ["nets", "Reed nets", "Fewer bites every year, for everybody who mends their net", 7, []],
     ],
   },
   peace: {
@@ -2268,7 +2276,8 @@ const SCHEMES = {
     all: 1,
     n: "Three tables",
     q: "It has been a long time since anybody from one level ate with anybody from another.",
-    when: (S, c) => year(S) > 9 && c.n > 100,
+    need: "3 deals standing for 10 years",
+    when: (S) => year(S) >= 30 && (S.calm || 0) >= 10,
     w: [
       [
         "feast",
@@ -2382,6 +2391,8 @@ const TUNE = Object.assign(
     last: 0.2,
     // how often an everyday sickness comes in off the road, each year, and how much of the work it takes with it
     carts: 1.5,
+    // how much of the quick way the slow way gains in a year
+    grow: 0.06,
     weigh: 6,
     birth: 0.195,
     frail: 1.2,
@@ -3621,7 +3632,7 @@ function major8(S, dt) {
     p.fi ??= p.v;
     p.gt ??= 1;
     p.gi ??= 1;
-    const sh = (g) => (S.q.some((o) => !o.paid && o.wait === g && BUILD[o.k].z === z) ? 0.5 : 1),
+    const sh = (g) => (S.q.some((o) => !o.paid && o.wait === g && BUILD[o.k].z === z) ? 0.2 : 1),
       st = sh("lumber"),
       si = sh("iron"),
       wt = p.ft < 1 ? t * 2 * dt : 0,
@@ -3823,6 +3834,7 @@ function barred(S, k) {
     o = SCHEMES[w.id].w.find((q) => has(S, q[0]));
   if (o) return o[0] === k ? "This is how it is done now" : "They chose the other way";
   if (w.all ? S.lost.some(Boolean) : S.lost[w.z]) return "Somebody would have to be listening to you";
+  if (!S.seen[w.id] && !SCHEMES[w.id].when(S)) return "Nobody has asked";
   return "";
 }
 function begun(S, k) {
@@ -3830,39 +3842,6 @@ function begun(S, k) {
   decided(S, k);
   return true;
 }
-const WORSE = {
-  fset: [
-    "The roof in the mine has started to drip.",
-    "They have stopped sending anybody with children into the far end of the mine.",
-  ],
-  earth: [
-    "There is a wet patch at the foot of the dam. It is the shape of a hand.",
-    "You can hear the dam at night now.",
-  ],
-  burnt: ["There is more hill at the bottom of the hill every year.", "The goats have eaten it down to the stones."],
-  night: [
-    "The works have been hot for so long that the bricks have gone soft.",
-    "Nobody at the works can remember a quiet night, or half of what they were told to do.",
-  ],
-  stack: ["The top floors have started to lean toward one another.", "You can put a fist in the cracks. Children do."],
-  pipe: [
-    "The drains run slower than they did, and the river below them is brown.",
-    "The Lowlands have stopped letting their children in the river.",
-  ],
-  bank: [
-    "The river is higher than the fields now. It is only the bank that says otherwise.",
-    "Every year they put another row on the bank, and every year the river comes up to look at it.",
-  ],
-  fresh: ["The fields want more of it every year to do the same.", "Nobody eats anything raw any more."],
-  ditch: [
-    "The drained ground has sunk a hand, and cracked.",
-    "What used to stop in the marsh comes straight through now.",
-  ],
-  feast: [
-    "They are still arguing about who paid for the long night.",
-    "Everybody remembers the long night differently, and worse.",
-  ],
-};
 const BETTER = {
   prop: "They can get a cart all the way in now. Nobody has been hurt in there for years.",
   core: "There is grass on the dam, and it has settled.",
@@ -6067,6 +6046,7 @@ function step(S) {
   if (S.ask) return S;
   if (tk === 4) {
     S.wn = S.wn || {};
+    S.calm = S.pact.every((p) => p.on) ? (S.calm || 0) + 1 : 0;
     for (const id in SCHEMES)
       for (const w of SCHEMES[id].w) {
         const k = w[0];
@@ -6075,11 +6055,6 @@ function step(S) {
           n = S.wn[k] || 0;
         if (QUICK[k]) {
           for (const [b, q] of w[4]) sore(S, b, WAY[k].z, q, 1.5 * hm(S, k));
-          if (k === "earth") S.dam = Math.max(1, S.dam - 0.018);
-          if ((a > 9 && n < 1) || (a > 21 && n < 2)) {
-            S.wn[k] = n + 1;
-            tell(S, WORSE[k][n], "bad", WAY[k].z);
-          }
         } else {
           if (k === "core") S.dam += a < 25 ? 0.055 : 0;
           if (a > 15 && n < 1) {
@@ -8807,6 +8782,8 @@ function decide(S, c) {
   }
   if (S.t - (S.lastAsk || -99) < TICKS * 1.6 || S.out) return;
   for (const id in SCHEMES) {
+    // one at a time. They have to live with the last one for a while first
+    if (!S.seen[id] && S.t - (S.last9 ?? -999) < TICKS * 5) continue;
     const q = SCHEMES[id],
       g = SCHEMES[id].w;
     if (
@@ -8816,6 +8793,7 @@ function decide(S, c) {
     )
       continue;
     S.offer[id] = S.t;
+    if (!S.seen[id]) S.last9 = S.t;
     S.seen[id] = S.seen[id] || S.t;
     S.lastAsk = S.t;
     S.ask = {
@@ -9406,16 +9384,16 @@ const PICS = {
 };
 /* what is said about each scheme, and what each way does on the first day. up: it gets better. Red is somebody else's trouble */
 const SAID = {
-  mine: ["“Light it, run, count to ninety. Harl counted to seventy.”", [["Ore +80%"], ["Cave-ins 10% a year", 1]], [["Ore +13%", 0, 1]]],
-  dam: ["“Lake’s so low we found my uncle’s boat. He said it was stolen.”", [["Wall +1"], ["Lowlands grudge", 1]], [["Wall +0.06 a year", 0, 1]]],
-  slope: ["“Cart’s late. This is yesterday’s soup, with a stone in it.”", [["Food +50%"], ["Pines −30%", 1]], [["Food +13%", 0, 1]]],
-  fur: ["“You want a shovel? What were you going to dig the iron with?”", [["Tools +50%"], ["Timber burnt +13%", 1], ["Filth up", 1]], [["Tools +9%", 0, 1]]],
-  shack: ["“I’ve got the stairs on Mondays. Tuesdays I’m under them.”", [["Beds +75%"], ["Fires 2% a year", 1]], [["Beds +10%", 0, 1], ["Barracks cost +50%", 1]]],
-  muck: ["“Lost a boot on Mill Street. Went back with a rake and found two.”", [["City filth −30%"], ["Lowlands grudge", 1]], [["City filth −11%", 0, 1]]],
-  flood: ["“Woke up and the bed had moved. I was in next door’s beans.”", [["Floods −70%"]], [["Floods −19%", 0, 1]]],
-  soil: ["“Nothing comes up past my knee now. Except behind the privy.”", [["Harvest +35%"], ["Highlands grudge", 1], ["Midlands grudge", 1]], [["Harvest +6%", 0, 1]]],
-  marsh: ["“I slept in a sack. By Thursday they knew about sacks.”", [["Gnats −80%"], ["Opens the marsh"]], [["Gnats −16%", 0, 1]]],
-  peace: ["“My sister married up the hill. I know because somebody told me.”", [["Old grudges −50%"]], [["Forgiving +10%", 0, 1]]],
+  mine: ["“Light it, run, count to ninety. Harl counted to seventy.”", [["Ore +80%"], ["Cave-ins 17% a year", 1]], [["Ore +3% a year", 0, 1]]],
+  dam: ["“Lake’s so low we found my uncle’s boat. He said it was stolen.”", [["Wall +1"], ["Lowlands grudge", 1]], [["Wall +1 in 18 years", 0, 1]]],
+  slope: ["“Cart’s late. This is yesterday’s soup, with a stone in it.”", [["Food +50%"], ["Pines −30%", 1]], [["Food +3% a year", 0, 1]]],
+  fur: ["“You want a shovel? What were you going to dig the iron with?”", [["Tools +50%"], ["Timber burnt +23%", 1], ["Filth up", 1]], [["Tools +2% a year", 0, 1]]],
+  shack: ["“I’ve got the stairs on Mondays. Tuesdays I’m under them.”", [["Beds +75%"], ["Fires 3% a year", 1]], [["Beds +2% a year", 0, 1], ["Barracks cost +50%", 1]]],
+  muck: ["“Lost a boot on Mill Street. Went back with a rake and found two.”", [["Filth −30%"], ["Lowlands grudge", 1]], [["Filth −3% a year", 0, 1]]],
+  flood: ["“Woke up and the bed had moved. I was in next door’s beans.”", [["Floods −70%"]], [["Floods −5% a year", 0, 1]]],
+  soil: ["“Nothing comes up past my knee now. Except behind the privy.”", [["Harvest +35%"], ["Highlands grudge", 1], ["Midlands grudge", 1]], [["Harvest +1.5% a year", 0, 1]]],
+  marsh: ["“I slept in a sack. By Thursday they knew about sacks.”", [["Gnats −80%"], ["Opens the marsh"]], [["Gnats −4% a year", 0, 1]]],
+  peace: ["“My sister married up the hill. I know because somebody told me.”", [["Old grudges −50%"]], [["Forgiving +2% a year", 0, 1]]],
 };
 const schCard = (id, at) => {
   const q = SCHEMES[id],
@@ -10216,8 +10194,6 @@ const build = (z = tabZ) => {
 const YRS = (n) => (n <= 1 ? "about a year" : `${n} years`),
   leftY = (g) => Math.max(1, Math.ceil((g.till - S.t) / TICKS)),
   seen = () => {
-    const c = count(S);
-    for (const k in SCHEMES) if (!S.seen[k] && SCHEMES[k].when(S, c)) S.seen[k] = S.t || 1;
     return Object.keys(SCHEMES).filter((k) => S.seen[k]);
   };
 const schLine = () => {
@@ -10230,11 +10206,10 @@ const doneWay = (id) => SCHEMES[id].w.find((w) => has(S, w[0])),
 const going9 = (k) => {
   const a = age9(S, k),
     g = gd(S, k),
-    h = hm(S, k),
     bar = (n, v, bad, w) =>
       `<div class="gr"><div style="display:flex;justify-content:space-between"><span>${n}</span><span class="${bad ? "bad" : "dim"}">${w}</span></div><i><b style="width:${Math.round(Math.min(1, v) * 100)}%${bad ? ";background:var(--red)" : ""}"></b></i></div>`,
-    end = QUICK[k] ? a >= 30 : a >= 25;
-  return `<span class="dim" style="display:block;margin-top:3px">Year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}. ${QUICK[k] ? "The quick way" : "The slow way"}</span>${bar("What it does for them", g / 1.4, 0, end ? (QUICK[k] ? "as little as it will" : "as much as it will") : QUICK[k] ? "less every year" : "more every year")}${QUICK[k] ? bar("What it does to them", h / 1.65, 1, end ? "as bad as it gets" : "more every year") : ""}${vsW(k)}`;
+    top = QUICK[k] || g >= 2;
+  return `<span class="dim" style="display:block;margin-top:3px">Since year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}</span>${bar("What it does", g / 2, 0, QUICK[k] ? "all of it" : top ? "as much as it will" : "more every year")}${vsW(k)}`;
 };
 const BIGW = [
   [
@@ -10312,6 +10287,10 @@ const big = (z) => {
     "thing",
   );
 };
+const yet = (z) => {
+  const l = Object.keys(SCHEMES).filter((id) => !S.seen[id] && (SCHEMES[id].all ? z < 0 : SCHEMES[id].z === z));
+  return l.length ? `<p class="dim">They would ask for more after: ${l.map((id) => SCHEMES[id].need.toLowerCase()).join("; ")}.</p>` : "";
+};
 const schemes = () => {
   const s = seen(),
     row = (id) => {
@@ -10322,16 +10301,16 @@ const schemes = () => {
         : `<button type="button" class="opt" data-sch="${id}"><b>${q.n}</b><span>${SAID[id][0]}</span></button>`;
     };
   veil(
-    `<h2>Schemes</h2><p class="dim">Free to decide. No going back.</p>${[
+    `<h2>Schemes</h2><p class="dim">They have to have been through something first. No going back.</p>${[
       0, 1, 2,
     ]
       .map((z) => {
         const l = s.filter((id) => SCHEMES[id].z === z && !SCHEMES[id].all);
-        return `<h3 class="lev" style="--c:${COL[z]}">${LEVELS[z]}</h3>${l.length ? l.map(row).join("") : '<p class="dim">They have not asked for anything yet</p>'}`;
+        return `<h3 class="lev" style="--c:${COL[z]}">${LEVELS[z]}</h3>${l.length ? l.map(row).join("") : ""}${yet(z)}`;
       })
       .join(
         "",
-      )}${s.includes("peace") ? `<h3 class="lev" style="--c:var(--red)">All three</h3>${row("peace")}` : ""}${X}`,
+      )}<h3 class="lev" style="--c:var(--red)">All three</h3>${s.includes("peace") ? row("peace") : yet(-1)}${X}`,
     "sch",
   );
 };
@@ -12021,9 +12000,10 @@ const HOW = {
   sch: [
     "Schemes",
     () => S.done.length > 0 || Object.keys(S.seen).length > 0,
-    "Ways of doing things. Each one is a decision: a quick way, or a slow one. They cost nothing and start at once, and nobody can go back on them.",
+    "Ways of doing things. Each one is a decision: all of it now, or a little more every year. They start at once, and nobody can go back on them.",
     [
-      "The cards say what each way does on the first day. An arrow means it gets better",
+      "Each level asks once it has been through something. One at a time",
+      "One way is all of it at once. The other is a little more every year",
       "If a bank or a dam gives way, that decision is open again",
     ],
     [
@@ -12036,8 +12016,8 @@ const HOW = {
         .filter((k) => has(S, k))
         .map((k) => [
           WAY[k].n,
-          QUICK[k] ? `${pct(gd(S, k))} good, ${pct(hm(S, k))} harm` : `${pct(gd(S, k))} good`,
-          QUICK[k] && hm(S, k) > 1 ? 1 : 0,
+pct(gd(S, k)),
+          0,
         ]),
   ],
   road: [
@@ -12894,7 +12874,7 @@ requestAnimationFrame((t) => {
 
 /* ui/20-version.js */
 /* the page fetches a newer one by itself, if there is one and nobody has started playing yet */
-const VERSION = "65a099b";
+const VERSION = "81a5fd7";
 fetch("version.txt?" + Date.now(), { cache: "no-store" })
   .then((r) => (r.ok ? r.text() : VERSION))
   .then((t) => {
@@ -12903,5 +12883,5 @@ fetch("version.txt?" + Date.now(), { cache: "no-store" })
   })
   .catch(() => {});
 </script>
-<script type="module" src="engine.js?v=65a099b"></script>
+<script type="module" src="engine.js?v=81a5fd7"></script>
 </body></html>

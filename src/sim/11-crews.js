@@ -59,7 +59,7 @@ function major8(S, dt) {
     p.fi ??= p.v;
     p.gt ??= 1;
     p.gi ??= 1;
-    const sh = (g) => (S.q.some((o) => !o.paid && o.wait === g && BUILD[o.k].z === z) ? 0.5 : 1),
+    const sh = (g) => (S.q.some((o) => !o.paid && o.wait === g && BUILD[o.k].z === z) ? 0.2 : 1),
       st = sh("lumber"),
       si = sh("iron"),
       wt = p.ft < 1 ? t * 2 * dt : 0,
