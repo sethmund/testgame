@@ -2534,7 +2534,7 @@ async function start() {
       const n = Math.ceil(CL[q][CL[q].length - 1] / 4) + 2,
         A = new Float32Array(n);
       for (const [s, w] of L) for (let i = 0; i < n; i++) A[i] += w / (1 + Math.exp((i * 4 - s) / 7));
-      return A.map((v) => 0.85 * (1 - Math.exp(-v * (0.8 + 1.6 * mk))));
+      return A.map((v) => 0.85 * (1 - Math.exp(-v * (1.5 + 2.5 * mk))));
     });
     const at = (x, s) => {
       const i = Math.max(0, Math.min(NA - 1, ((x - 338) / 4) | 0));
