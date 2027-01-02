@@ -75,7 +75,7 @@ const putAt = (x, y) => {
     L = (x, y) => (PL.turned ? PL.at.a : lie9(S, k, x, y));
   let a = L(x, y);
   if (fit(S, k, { x, y, a })) {
-    near: for (let d = 3; d < 16; d += 3)
+    near: for (let d = 3; d < (x < 335 ? 46 : 22); d += 3)
       for (let i = 0; i < 12; i++) {
         const u = x + Math.cos(i * 0.524) * d,
           v = y + Math.sin(i * 0.524) * d,

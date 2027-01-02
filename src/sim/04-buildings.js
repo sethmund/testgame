@@ -158,7 +158,7 @@ const BUILD = {
     t: 9,
     i: 1,
     y: 0.6,
-    d: "Four of them, with the goats underneath. Beds for 40, out of the water and off the ground",
+    d: "Four of them, with the boats underneath. Beds for 40, out of the water and off the ground",
   },
   w0: { z: 0, n: "Wells and privies", well: 1, t: 5, i: 1, y: 0.4, d: "" },
   w1: { z: 1, n: "Wells and privies", well: 1, t: 5, i: 1, y: 0.4, d: "" },

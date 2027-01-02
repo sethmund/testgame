@@ -490,6 +490,11 @@ const thing5 = () => {
     "thing",
   );
 };
+const thing6 = () =>
+  veil(
+    `<h2>The pyre</h2><p>This is where they burn the dead. You told them to, under Rules. It is lit whenever somebody has died, and they put it up well away from the houses.</p><div class="act2" style="grid-template-columns:1fr 1.6fr"><button type="button" data-shut>Leave it</button><button type="button" data-pol="dead">Change the rule</button></div>`,
+    "thing",
+  );
 const thing4 = () =>
   veil(
     `<h2>The marsh</h2><p>${S.bog > 0.55 ? "It has come up a long way. It will go back when the wet years do." : S.bog < 0.25 ? "It has gone back further than anybody remembers." : "It comes up in wet years and goes back in dry ones."}</p>${rows9("Now", HOW.marsh[5]())}<div class="act2" style="grid-template-columns:1fr 1.6fr"><button type="button" data-shut>Leave it</button><button type="button" data-how="marsh">How the marsh works</button></div>`,

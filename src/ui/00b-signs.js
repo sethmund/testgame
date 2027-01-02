@@ -66,8 +66,12 @@ const HAD9 = (q) =>
           : q.v > 0.08
             ? ["A start", 1]
             : ["Nothing yet", 1];
+// what there is to see of it now. It changes when it goes up or down, and when it gets close
+const sign9 = (k) => [k, lev9(S, k), S.fate.k === k ? S.fate.said : 0, S.fate.on ? 1 : 0].join();
 const sign = (k) => {
   S.sg = S.sg || newSigns(S);
+  const c0 = S.fate.said > 1 && !S.fate.done ? S.fate.k : S.sg.say?.k;
+  if (c0 === k) S.sg.read = sign9(k);
   const F = S.fate,
     it = F.said > 1 && F.k === k && !F.done,
     p = it ? (F.on ? F.p : ready(S)) : 0,

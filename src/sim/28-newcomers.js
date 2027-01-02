@@ -2,7 +2,7 @@ const ROAD = [
   [
     "A family came in through the Lowlands. They had seen the smoke.",
     "Five more on the path. They keep asking if the river is always like that.",
-    "A man has brought eleven sheep and the wrong sort of coat.",
+    "A man has brought eleven hats and the wrong sort of coat.",
   ],
   [
     "A woman on the path asked whether this was the last river. Nobody knew what to tell her.",

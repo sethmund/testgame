@@ -9,7 +9,7 @@ const CLUES = {
     "The houses that drink from the lake had nobody in bed. The houses that drink from the river had nobody standing.",
   ],
   kneel: [
-    "It was the ones who had been digging. The cattle went down before they did.",
+    "It was the ones who had been digging. The ones who only stood and watched them were all right.",
     "Nobody has caught it from a person. They catch it from a field, and it is always the same field.",
   ],
   thorn: [

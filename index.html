@@ -1847,8 +1847,8 @@ const HARD = {
     D: 1,
     cf: 0.44,
     quick: 1,
-    how: "The flood dug up old cattle ground.",
-    omen: "The flood has left the old cattle ground open, and black.",
+    how: "The flood dug up ground that somebody had buried something in.",
+    omen: "The flood has opened up some old ground, and it is black.",
     R: () => [0.3, 0.6, 0.8],
   },
   thorn: {
@@ -2236,7 +2236,7 @@ const SCHEMES = {
     w: [
       [
         "burnt",
-        "Burn the slope for goats",
+        "Burn the slope for beans",
         "The Highlands feed half of themselves. The pines go, and the hill moves when it rains",
         1,
         [],
@@ -2549,7 +2549,7 @@ const BUILD = {
     t: 9,
     i: 1,
     y: 0.6,
-    d: "Four of them, with the goats underneath. Beds for 40, out of the water and off the ground",
+    d: "Four of them, with the boats underneath. Beds for 40, out of the water and off the ground",
   },
   w0: { z: 0, n: "Wells and privies", well: 1, t: 5, i: 1, y: 0.4, d: "" },
   w1: { z: 1, n: "Wells and privies", well: 1, t: 5, i: 1, y: 0.4, d: "" },
@@ -3081,10 +3081,67 @@ const GRID =
   GW8 = 195,
   GH8 = 90,
   MOUND = [556, 356, 274];
+/* the Highlands are a ledge round the lake. How far it is from the water, how wide the ledge is there, and where the rock starts */
+const HW = 48,
+  SHORE = (() => {
+    const wet = [],
+      a = new Float32Array(HW * GH8);
+    for (let j = 0; j < GH8; j++) for (let i = 0; i < 41; i++) if (GRID[j * GW8 + i] === "6") wet.push([i, j]);
+    for (let j = 0; j < GH8; j++)
+      for (let i = 0; i < HW; i++) {
+        let d = 1e9;
+        for (const [u, v] of wet) d = Math.min(d, (u - i) ** 2 + (v - j) ** 2);
+        a[j * HW + i] = Math.sqrt(d) * 8 - 4;
+      }
+    return a;
+  })(),
+  shoreD = (x, y) => {
+    const u = Math.max(0, Math.min(HW - 1.001, x / 8 - 0.5)),
+      v = Math.max(0, Math.min(GH8 - 1.001, y / 8 - 0.5)),
+      i = u | 0,
+      j = v | 0,
+      a = u - i,
+      b = v - j,
+      q = (m, n) => SHORE[n * HW + m];
+    return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b;
+  },
+  wave9 = (x, y) => Math.sin(x * 0.045 + y * 0.021) * 0.5 + Math.sin(x * 0.019 - y * 0.052 + 2) * 0.5,
+  // from the dam to the falls it is left as it was
+  byDam = (x, y) => x > 306 && y > 222 && y < 352,
+  ledgeW = (x, y) => Math.min(84 + 12 * wave9(x, y), Math.max(40, shoreD(x, y) + Math.min(y - 20, 700 - y))),
+  ss9 = (a, b, v) => {
+    const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  },
+  // the height of the ground up here, given what the hill was
+  ledge = (x, y, h) => {
+    if (x > 430) return h;
+    const d = shoreD(x, y);
+    if (d < 1 && x < 318) return h;
+    const k = 1 - ss9(314, 338, x),
+      dam = 1 - ss9(306, 322, x) * ss9(216, 240, y) * (1 - ss9(346, 372, y)),
+      w = ledgeW(x, y),
+      flat = Math.min(h, 137 + Math.min(d, w) * 0.045),
+      // the south side is cut down low, so that anybody can see over it
+      s = ss9(300, 372, y) * (1 - ss9(392, 428, x)),
+      cap = 158 + 9 * wave9(x * 1.7, y * 1.7),
+      far = 232 + 16 * wave9(x * 1.3, y),
+      // the shoulder between the lake and the city comes down toward the falls
+      e = ss9(280, 312, x) * (1 - ss9(392, 428, x)),
+      high = far + (cap + 34 * (1 - ss9(110, 205, y)) - far) * e,
+      top = h + (Math.min(h, high + (cap - high) * s) - h) * (1 - ss9(392, 428, x)),
+      on = flat + (top - flat) * ss9(w, w + 20, d),
+      to = top + (on - top) * k;
+    return top + (to - top) * dam;
+  };
 const cell = (x, y) => {
   const i = (x / 8) | 0,
     j = (y / 8) | 0;
-  return i < 0 || j < 0 || i >= GW8 || j >= GH8 || x < 0 || y < 0 ? 0 : +GRID[j * GW8 + i];
+  if (i < 0 || j < 0 || i >= GW8 || j >= GH8 || x < 0 || y < 0) return 0;
+  const g = +GRID[j * GW8 + i];
+  if (x > 318 || g === 6 || byDam(x, y)) return g;
+  const d = shoreD(x, y);
+  return d < ledgeW(x, y) - 3 ? 1 : 5;
 };
 const segD = (x, y, a, b) => {
   const u = b[0] - a[0],
@@ -3984,7 +4041,7 @@ function decided(S, k) {
     prop: "You can stand up straight in there now.",
     earth: "It is a taller wall. Nobody is leaning on it.",
     core: "They walked across the top of it to show that you could.",
-    burnt: "There are goats. The goats are pleased.",
+    burnt: "The hill is black, and there are beans on it by the summer.",
     terrace: "It looks like a staircase for somebody enormous.",
     night: "You can read by it, from the Lowlands.",
     race: "Everybody came to watch the wheel start. Then nobody could hear anybody.",
@@ -5422,7 +5479,7 @@ const CLUES = {
     "The houses that drink from the lake had nobody in bed. The houses that drink from the river had nobody standing.",
   ],
   kneel: [
-    "It was the ones who had been digging. The cattle went down before they did.",
+    "It was the ones who had been digging. The ones who only stood and watched them were all right.",
     "Nobody has caught it from a person. They catch it from a field, and it is always the same field.",
   ],
   thorn: [
@@ -5863,7 +5920,7 @@ const VARY = [
     /^(\d+) from the city have settled on Lowland ground\. Nobody.*$/,
     [
       "$1 from the city have settled on Lowland ground. Nobody asked the Lowlands.",
-      "$1 more have come down from the city with a tent and a goat. The Lowlands were using that field.",
+      "$1 more have come down from the city with a tent and a stove. The Lowlands were using that field.",
       "There are $1 new fires in the Lowlands, and city people sitting round them.",
       "The Lowlands woke up to $1 new neighbors.",
     ],
@@ -5873,7 +5930,7 @@ const VARY = [
     [
       "The river came over the Lowlands. Nobody drowned. The silt will be good next year.",
       "The river has been in the houses again. Everybody got up a ladder in time.",
-      "It came over in the night, and went back by morning. It took the hens.",
+      "It came over in the night, and went back by morning. It took the washing.",
     ],
   ],
   [
@@ -6025,7 +6082,7 @@ const WHYS = {
   cabin: [
     "We are sleeping under turf, and it is not a figure of speech.",
     "# people woke up with grass in their hair.",
-    "Somebody’s goat ate part of the roof.",
+    "Somebody’s washing line took part of the roof with it.",
   ],
   w0: [
     "We walk to the lake with a bucket. The lake walks back with it frozen.",
@@ -6486,7 +6543,7 @@ function step(S) {
       const u = Math.max(0, S.fd[z] - b9),
         w = Math.min(v, u);
       ac(S, z, "f", "From the Lowlands", w);
-      ac(S, z, "f", z ? "Pigeons, pigs and window boxes" : "Goats, and what they snare", u - w);
+      ac(S, z, "f", z ? "Pigeons and window boxes" : "Beans on the shelf, and what they snare", u - w);
     }
     const i = pairOf(2, z),
       due = on[i] ? SHARE[T[k]] * eat[z] : 0;
@@ -6705,8 +6762,8 @@ function step(S) {
     ac(S, z, "i", "From the Midlands", v);
     if (S.pj[1].on && on[i] && S.Iz[z] < 3 && c.n > 90) {
       sore(S, z, 1, 3, 3 * dt);
-      if (S.t - (S.told["pig" + z] ?? -9999) > TICKS * 8) {
-        S.told["pig" + z] = S.t;
+      if (S.t - (S.told["pipe" + z] ?? -9999) > TICKS * 8) {
+        S.told["pipe" + z] = S.t;
         tell(S, `The ${LEVELS[z]} say the iron they were promised is going into the pipes.`, "bad", z);
       }
     }
@@ -7471,7 +7528,7 @@ const ROAD = [
   [
     "A family came in through the Lowlands. They had seen the smoke.",
     "Five more on the path. They keep asking if the river is always like that.",
-    "A man has brought eleven sheep and the wrong sort of coat.",
+    "A man has brought eleven hats and the wrong sort of coat.",
   ],
   [
     "A woman on the path asked whether this was the last river. Nobody knew what to tell her.",
@@ -9682,8 +9739,12 @@ const HAD9 = (q) =>
           : q.v > 0.08
             ? ["A start", 1]
             : ["Nothing yet", 1];
+// what there is to see of it now. It changes when it goes up or down, and when it gets close
+const sign9 = (k) => [k, lev9(S, k), S.fate.k === k ? S.fate.said : 0, S.fate.on ? 1 : 0].join();
 const sign = (k) => {
   S.sg = S.sg || newSigns(S);
+  const c0 = S.fate.said > 1 && !S.fate.done ? S.fate.k : S.sg.say?.k;
+  if (c0 === k) S.sg.read = sign9(k);
   const F = S.fate,
     it = F.said > 1 && F.k === k && !F.done,
     p = it ? (F.on ? F.p : ready(S)) : 0,
@@ -9833,6 +9894,27 @@ const load = () => {
     o.r = rng(o);
     bind5(o);
     o.bog ??= 0.4;
+    // the rock has been cut back since. Any mine standing out in the open goes back to the face of it
+    if (!o.ledge) {
+      o.ledge = 1;
+      for (const p of o.P.filter((p) => p.k === "mine")) {
+        const all = o.P;
+        o.P = all.filter((q) => q !== p);
+        const ok = (x, y) => !fit(o, "mine", { x, y, a: lie("mine", x, y) });
+        if (!ok(p.x, p.y))
+          go: for (let d = 4; d < 120; d += 4)
+            for (let i = 0; i < 20; i++) {
+              const x = p.x + Math.cos(i * 0.314) * d,
+                y = p.y + Math.sin(i * 0.314) * d;
+              if (!ok(x, y)) continue;
+              p.x = x;
+              p.y = y;
+              break go;
+            }
+        p.a = lie("mine", p.x, p.y);
+        o.P = all;
+      }
+    }
     if (!o.at9) {
       o.at9 = {};
       for (const d of o.done || []) o.at9[d.k] = (d.y - 1) * 24;
@@ -10745,7 +10827,7 @@ const putAt = (x, y) => {
     L = (x, y) => (PL.turned ? PL.at.a : lie9(S, k, x, y));
   let a = L(x, y);
   if (fit(S, k, { x, y, a })) {
-    near: for (let d = 3; d < 16; d += 3)
+    near: for (let d = 3; d < (x < 335 ? 46 : 22); d += 3)
       for (let i = 0; i < 12; i++) {
         const u = x + Math.cos(i * 0.524) * d,
           v = y + Math.sin(i * 0.524) * d,
@@ -11416,7 +11498,7 @@ const deeds = () =>
 const WANT9 = {
   Food: [
     "We cannot eat promises. More food.",
-    "Our children are eating the bread for the goats.",
+    "Our children are eating what you sweep up.",
     "Put more food in it, and we can talk.",
   ],
   Ore: ["There is nothing to work with. We need ore.", "The fires are lit and there is nothing on them."],
@@ -11902,7 +11984,9 @@ function bar(c) {
       F = S.fate,
       it = F.said > 1 && !F.done,
       say = S.sg?.say,
-      k = it ? F.k : say && S.t - say.t < TICKS * 1.5 ? say.k : "";
+      k0 = it ? F.k : say && S.t - say.t < TICKS * 1.5 ? say.k : "",
+      // once it has been looked at it goes, until there is something new to see
+      k = k0 && S.sg?.read !== sign9(k0) ? k0 : "";
     // only when there is something to remark on, until they know
     b.hidden = !k;
     if (k) {
@@ -12061,6 +12145,7 @@ window.onMapTap = (x, y, id) => {
   const q = patchAt(S, x, y);
   if (q) thing2(q);
   else if (x > 760 && strD(x, y) < 13) thing3([0, 1, 2, 3].sort((a, b) => strD(x, y, a) - strD(x, y, b))[0]);
+  else if ((MAP.placed.pyre || []).some((p) => Math.hypot(p.x - x, p.y - y) < 14)) thing6();
   else if (x > 340 && riverD(x, y) < 4) thing5();
   else if (bogAt(S, x, y)) thing4();
   else if (open) shut();
@@ -12568,6 +12653,11 @@ const thing5 = () => {
     "thing",
   );
 };
+const thing6 = () =>
+  veil(
+    `<h2>The pyre</h2><p>This is where they burn the dead. You told them to, under Rules. It is lit whenever somebody has died, and they put it up well away from the houses.</p><div class="act2" style="grid-template-columns:1fr 1.6fr"><button type="button" data-shut>Leave it</button><button type="button" data-pol="dead">Change the rule</button></div>`,
+    "thing",
+  );
 const thing4 = () =>
   veil(
     `<h2>The marsh</h2><p>${S.bog > 0.55 ? "It has come up a long way. It will go back when the wet years do." : S.bog < 0.25 ? "It has gone back further than anybody remembers." : "It comes up in wet years and goes back in dry ones."}</p>${rows9("Now", HOW.marsh[5]())}<div class="act2" style="grid-template-columns:1fr 1.6fr"><button type="button" data-shut>Leave it</button><button type="button" data-how="marsh">How the marsh works</button></div>`,
@@ -13222,7 +13312,7 @@ requestAnimationFrame((t) => {
 
 /* ui/20-version.js */
 /* the page fetches a newer one by itself, if there is one and nobody has started playing yet */
-const VERSION = "2f7e3c8";
+const VERSION = "62128c0";
 fetch("version.txt?" + Date.now(), { cache: "no-store" })
   .then((r) => (r.ok ? r.text() : VERSION))
   .then((t) => {
@@ -13231,5 +13321,5 @@ fetch("version.txt?" + Date.now(), { cache: "no-store" })
   })
   .catch(() => {});
 </script>
-<script type="module" src="engine.js?v=2f7e3c8"></script>
+<script type="module" src="engine.js?v=62128c0"></script>
 </body></html>

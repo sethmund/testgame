@@ -5,7 +5,9 @@ function bar(c) {
       F = S.fate,
       it = F.said > 1 && !F.done,
       say = S.sg?.say,
-      k = it ? F.k : say && S.t - say.t < TICKS * 1.5 ? say.k : "";
+      k0 = it ? F.k : say && S.t - say.t < TICKS * 1.5 ? say.k : "",
+      // once it has been looked at it goes, until there is something new to see
+      k = k0 && S.sg?.read !== sign9(k0) ? k0 : "";
     // only when there is something to remark on, until they know
     b.hidden = !k;
     if (k) {
@@ -164,6 +166,7 @@ window.onMapTap = (x, y, id) => {
   const q = patchAt(S, x, y);
   if (q) thing2(q);
   else if (x > 760 && strD(x, y) < 13) thing3([0, 1, 2, 3].sort((a, b) => strD(x, y, a) - strD(x, y, b))[0]);
+  else if ((MAP.placed.pyre || []).some((p) => Math.hypot(p.x - x, p.y - y) < 14)) thing6();
   else if (x > 340 && riverD(x, y) < 4) thing5();
   else if (bogAt(S, x, y)) thing4();
   else if (open) shut();

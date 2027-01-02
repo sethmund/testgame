@@ -365,7 +365,7 @@ function step(S) {
       const u = Math.max(0, S.fd[z] - b9),
         w = Math.min(v, u);
       ac(S, z, "f", "From the Lowlands", w);
-      ac(S, z, "f", z ? "Pigeons, pigs and window boxes" : "Goats, and what they snare", u - w);
+      ac(S, z, "f", z ? "Pigeons and window boxes" : "Beans on the shelf, and what they snare", u - w);
     }
     const i = pairOf(2, z),
       due = on[i] ? SHARE[T[k]] * eat[z] : 0;
@@ -584,8 +584,8 @@ function step(S) {
     ac(S, z, "i", "From the Midlands", v);
     if (S.pj[1].on && on[i] && S.Iz[z] < 3 && c.n > 90) {
       sore(S, z, 1, 3, 3 * dt);
-      if (S.t - (S.told["pig" + z] ?? -9999) > TICKS * 8) {
-        S.told["pig" + z] = S.t;
+      if (S.t - (S.told["pipe" + z] ?? -9999) > TICKS * 8) {
+        S.told["pipe" + z] = S.t;
         tell(S, `The ${LEVELS[z]} say the iron they were promised is going into the pipes.`, "bad", z);
       }
     }

@@ -275,10 +275,67 @@ const GRID =
   GW8 = 195,
   GH8 = 90,
   MOUND = [556, 356, 274];
+/* the Highlands are a ledge round the lake. How far it is from the water, how wide the ledge is there, and where the rock starts */
+const HW = 48,
+  SHORE = (() => {
+    const wet = [],
+      a = new Float32Array(HW * GH8);
+    for (let j = 0; j < GH8; j++) for (let i = 0; i < 41; i++) if (GRID[j * GW8 + i] === "6") wet.push([i, j]);
+    for (let j = 0; j < GH8; j++)
+      for (let i = 0; i < HW; i++) {
+        let d = 1e9;
+        for (const [u, v] of wet) d = Math.min(d, (u - i) ** 2 + (v - j) ** 2);
+        a[j * HW + i] = Math.sqrt(d) * 8 - 4;
+      }
+    return a;
+  })(),
+  shoreD = (x, y) => {
+    const u = Math.max(0, Math.min(HW - 1.001, x / 8 - 0.5)),
+      v = Math.max(0, Math.min(GH8 - 1.001, y / 8 - 0.5)),
+      i = u | 0,
+      j = v | 0,
+      a = u - i,
+      b = v - j,
+      q = (m, n) => SHORE[n * HW + m];
+    return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b;
+  },
+  wave9 = (x, y) => Math.sin(x * 0.045 + y * 0.021) * 0.5 + Math.sin(x * 0.019 - y * 0.052 + 2) * 0.5,
+  // from the dam to the falls it is left as it was
+  byDam = (x, y) => x > 306 && y > 222 && y < 352,
+  ledgeW = (x, y) => Math.min(84 + 12 * wave9(x, y), Math.max(40, shoreD(x, y) + Math.min(y - 20, 700 - y))),
+  ss9 = (a, b, v) => {
+    const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  },
+  // the height of the ground up here, given what the hill was
+  ledge = (x, y, h) => {
+    if (x > 430) return h;
+    const d = shoreD(x, y);
+    if (d < 1 && x < 318) return h;
+    const k = 1 - ss9(314, 338, x),
+      dam = 1 - ss9(306, 322, x) * ss9(216, 240, y) * (1 - ss9(346, 372, y)),
+      w = ledgeW(x, y),
+      flat = Math.min(h, 137 + Math.min(d, w) * 0.045),
+      // the south side is cut down low, so that anybody can see over it
+      s = ss9(300, 372, y) * (1 - ss9(392, 428, x)),
+      cap = 158 + 9 * wave9(x * 1.7, y * 1.7),
+      far = 232 + 16 * wave9(x * 1.3, y),
+      // the shoulder between the lake and the city comes down toward the falls
+      e = ss9(280, 312, x) * (1 - ss9(392, 428, x)),
+      high = far + (cap + 34 * (1 - ss9(110, 205, y)) - far) * e,
+      top = h + (Math.min(h, high + (cap - high) * s) - h) * (1 - ss9(392, 428, x)),
+      on = flat + (top - flat) * ss9(w, w + 20, d),
+      to = top + (on - top) * k;
+    return top + (to - top) * dam;
+  };
 const cell = (x, y) => {
   const i = (x / 8) | 0,
     j = (y / 8) | 0;
-  return i < 0 || j < 0 || i >= GW8 || j >= GH8 || x < 0 || y < 0 ? 0 : +GRID[j * GW8 + i];
+  if (i < 0 || j < 0 || i >= GW8 || j >= GH8 || x < 0 || y < 0) return 0;
+  const g = +GRID[j * GW8 + i];
+  if (x > 318 || g === 6 || byDam(x, y)) return g;
+  const d = shoreD(x, y);
+  return d < ledgeW(x, y) - 3 ? 1 : 5;
 };
 const segD = (x, y, a, b) => {
   const u = b[0] - a[0],
