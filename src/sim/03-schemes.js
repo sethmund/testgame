@@ -62,7 +62,7 @@ const SCHEMES = {
     w: [
       [
         "burnt",
-        "Burn the slope for goats",
+        "Burn the slope for beans",
         "The Highlands feed half of themselves. The pines go, and the hill moves when it rains",
         1,
         [],

@@ -91,8 +91,3 @@ function signs(S) {
     tell(S, best.x, "");
   }
 }
-// how long they think they have. Nobody has a number
-const when9 = (S) => {
-  const y = S.fate.y - year(S);
-  return y > 8 ? "Before the youngest are grown, they think." : y > 3 ? "Before the roofs want doing again." : "Any day now.";
-};

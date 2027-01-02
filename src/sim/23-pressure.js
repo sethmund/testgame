@@ -88,22 +88,11 @@ function great(S, c, tk) {
     y = year(S);
   if (F.done) return;
   if (!F.on && tk === 5 && F.said < 4 && y >= F.at[F.said]) {
+    // one remark each time, in passing. Nobody says what it means, or what to do about it
     const i = F.said++,
-      t = i === 1 ? `${q.hint[1]} ${q.hint[2]}` : i === 2 ? q.near : q.hint[i];
+      t = i === 2 ? q.near : q.hint[i];
     S.heard.push({ y, t });
-    note(
-      S,
-      2,
-      ["", `${q.n} is coming`, "It is getting closer", "Soon"][i],
-      t,
-      null,
-      "bad",
-      "coming",
-      i === 1
-        ? `${when9(S)} Whoever is ready will live through it. Hardly anybody else will. ${readyIn(S, c)}`
-        : readyIn(S, c) + few(S, c),
-    );
-    tell(S, i === 1 ? `${q.n} is coming. They have worked it out.` : t, "bad");
+    tell(S, t, "");
   }
   if (!F.on && y >= F.y && tk === 0) {
     F.on = 1;
@@ -112,7 +101,9 @@ function great(S, c, tk) {
     F.p = ready(S, c);
     S.due = S.t + TICKS * (F.k === "plague" ? 99 : 5);
     if (F.k === "plague") S.omen = null;
-    note(S, 2, q.n, q.on, null, "bad", q.go, readyIn(S, c));
+    // what was most missing, for anybody left to talk about afterwards
+    F.short = needs(S, c).sort((a, b) => b.w * (1 - b.v) - a.w * (1 - a.v))[0]?.n;
+    note(S, 2, q.n, q.on, null, "bad", "");
     tell(S, q.on, "bad");
   }
   if (!F.on) return;
@@ -146,7 +137,7 @@ function great(S, c, tk) {
       `${n} drowned.${b ? ` ${b} buildings went down the river with the lamps still lit.` : ""}`,
       2,
       "bad",
-      "build2",
+      "",
     );
   }
   if (F.k === "drought" && tk === 20) {
@@ -159,7 +150,7 @@ function great(S, c, tk) {
       `${n} died of thirst, or of what they drank instead.`,
       1,
       "bad",
-      "build0",
+      "",
     );
     for (const [a, b] of [
       [1, 0],

@@ -54,35 +54,14 @@ const notch9 = (k) => {
     .map((n, i) => `<rect x="${(i * w).toFixed(1)}" y="${39 - (n ? 3 + n * 8.5 : 1.5)}" width="${Math.max(1, w - 1.2).toFixed(1)}" height="${n ? 3 + n * 8.5 : 1.5}" fill="var(--ink)"/>`)
     .join("")}<path d="M0 40.5H320" stroke="var(--ink)"/></svg>`;
 };
-const HAD9 = (q) =>
-  typeof q.have === "number" && q.want > 1
-    ? [`${fmt(Math.floor(q.have))} of ${fmt(q.want)}`, q.v < 0.35]
-    : q.v > 0.97
-      ? ["Done", 0]
-      : q.v > 0.7
-        ? ["Nearly", 0]
-        : q.v > 0.4
-          ? ["About half", 0]
-          : q.v > 0.08
-            ? ["A start", 1]
-            : ["Nothing yet", 1];
+// what there is to see of it now
+const sign9 = (k) => [k, lev9(S, k), S.fate.on ? 1 : 0].join();
 const sign = (k) => {
   S.sg = S.sg || newSigns(S);
-  const F = S.fate,
-    it = F.said > 1 && F.k === k && !F.done,
-    p = it ? (F.on ? F.p : ready(S)) : 0,
-    f = it ? feel9(p) : null,
-    care = it || (F.said < 2 && FEAR[k]());
+  const on = S.fate.on && !S.fate.done && S.fate.k === k;
+  if (on || S.sg.say?.k === k) S.sg.read = sign9(k);
   veil(
-    `<div class="pic">${SIGN(k, lev9(S, k))}<h2>${it ? FATE[k].n : VIEW9[k].n}</h2><p class="q">${it ? (F.on ? FATE[k].on : when9(S)) : VIEW9[k].q}</p></div><p style="margin:0 0 2px">${see9(k)}</p>${notch9(k)}<p class="dim" style="margin:2px 0 0;font-size:15px">A notch for every year they have been here. The longer it is, the further it went.</p>${
-      care
-        ? `<h3 style="font-size:21px;margin-top:14px">${it ? "What they have against it" : "If it ever came to the worst"}</h3>${it ? `<p class="${f[1] ? "bad" : "good"}" style="margin:0">${f[0]}.</p>${lapsed()}` : ""}<ul class="rows">${needs(S, count(S), k)
-            .sort((a, b) => b.w - a.w)
-            .map((q) => [q, HAD9(q)])
-            .map(([q, [t, b]]) => `<li><span style="flex:1;min-width:0;padding-right:12px">${q.n}</span><span${b ? ' class="bad"' : ""} style="flex:none;white-space:nowrap">${t}</span></li>`)
-            .join("")}</ul><p class="dim">${it && F.on ? "There is nothing more to be done about it now." : "The ones at the top count for the most."}</p>`
-        : ""
-    }<div class="see9">${SIGNS.filter((q) => q !== k)
+    `<div class="pic">${SIGN(k, lev9(S, k))}<h2>${on ? FATE[k].n : VIEW9[k].n}</h2><p class="q">${on ? FATE[k].on : VIEW9[k].q}</p></div>${on ? "" : `<p style="margin:0 0 2px">${see9(k)}</p>`}${notch9(k)}<p class="dim" style="margin:2px 0 0;font-size:15px">A notch for every year they have been here. The longer it is, the further it went.</p><div class="see9">${SIGNS.filter((q) => q !== k)
       .map((q) => `<button type="button" data-sign="${q}">${SIGN(q, lev9(S, q))}<span>${VIEW9[q].n}</span></button>`)
       .join("")}</div>${X}`,
     "coming",

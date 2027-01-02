@@ -74,7 +74,7 @@ const VARY = [
     /^(\d+) from the city have settled on Lowland ground\. Nobody.*$/,
     [
       "$1 from the city have settled on Lowland ground. Nobody asked the Lowlands.",
-      "$1 more have come down from the city with a tent and a goat. The Lowlands were using that field.",
+      "$1 more have come down from the city with a tent and a stove. The Lowlands were using that field.",
       "There are $1 new fires in the Lowlands, and city people sitting round them.",
       "The Lowlands woke up to $1 new neighbors.",
     ],
@@ -84,7 +84,7 @@ const VARY = [
     [
       "The river came over the Lowlands. Nobody drowned. The silt will be good next year.",
       "The river has been in the houses again. Everybody got up a ladder in time.",
-      "It came over in the night, and went back by morning. It took the hens.",
+      "It came over in the night, and went back by morning. It took the washing.",
     ],
   ],
   [
@@ -236,7 +236,7 @@ const WHYS = {
   cabin: [
     "We are sleeping under turf, and it is not a figure of speech.",
     "# people woke up with grass in their hair.",
-    "Somebody’s goat ate part of the roof.",
+    "Somebody’s washing line took part of the roof with it.",
   ],
   w0: [
     "We walk to the lake with a bucket. The lake walks back with it frozen.",

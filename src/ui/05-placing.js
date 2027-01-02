@@ -75,7 +75,7 @@ const putAt = (x, y) => {
     L = (x, y) => (PL.turned ? PL.at.a : lie9(S, k, x, y));
   let a = L(x, y);
   if (fit(S, k, { x, y, a })) {
-    near: for (let d = 3; d < 16; d += 3)
+    near: for (let d = 3; d < (x < 335 ? 46 : 22); d += 3)
       for (let i = 0; i < 12; i++) {
         const u = x + Math.cos(i * 0.524) * d,
           v = y + Math.sin(i * 0.524) * d,
@@ -160,7 +160,7 @@ const putCard = () => {
       : '<p class="bad">There are no barracks near enough to use it.</p>';
   }
   veil(
-    `<h2>${S.first != null ? ["The first farm", "A granary", "A timber camp", "A sawmill", "A mine", "The works"][S.first] : nameOf(k)}</h2>${S.first != null ? `<p>${WANTED[S.first]()}</p>` : ""}${no ? `<p class="bad">${no}</p>` : tellIt || '<p class="dim">This will do.</p>'}${S.first == null ? vsLine(k) : ""}${k === "farm" || k === "clear" ? '<p class="key9"><i style="background:#a9d69a"></i>Best <i style="background:#ecd467"></i>Dry <i style="background:#a8967c"></i>Sour, or a stream</p>' : ""}<p class="dim">Touch the map or drag it. ${k === "farm" ? "Nothing will grow on gray ground until the trees are gone." : k === "clear" ? "" : "Green ground will take it."} ${S.first != null || k === "grave" ? "" : q ? ((C) => [C.t ? `${C.t} lumber` : "", C.i ? `${C.i} iron` : ""].filter(Boolean).join(", ") + ".")(cost(S, k)) : ""}</p><div class="act2"${S.first != null ? ' style="grid-template-columns:' + (S.first ? "1fr 1fr 1.4fr" : "1fr 1.5fr") + '"' : ""}>${S.first ? '<button type="button" data-putdo="back">Go back</button>' : S.first != null ? "" : '<button type="button" data-putdo="done">Done</button>'}<button type="button" data-putdo="turn" ${q && FOOT[k] ? "" : "disabled"}>Turn it</button><button type="button" class="main" data-putdo="yes" ${no ? "disabled" : ""}>${k === "clear" ? "Clear it" : "Build here"}</button></div>`,
+    `<h2>${S.first != null ? ["The first farm", "A granary", "A timber camp", "A sawmill", "A mine", "The works"][S.first] : nameOf(k)}</h2>${S.first != null ? `<p>${WANTED[S.first]()}</p>` : ""}${no ? `<p class="bad">${no}</p>` : tellIt || '<p class="dim">This will do.</p>'}${k === "farm" || k === "clear" ? '<p class="key9"><i style="background:#a9d69a"></i>Best <i style="background:#ecd467"></i>Dry <i style="background:#a8967c"></i>Sour, or a stream</p>' : ""}<p class="dim">Touch the map or drag it. ${k === "farm" ? "Nothing will grow on gray ground until the trees are gone." : k === "clear" ? "" : "Green ground will take it."} ${S.first != null || k === "grave" ? "" : q ? ((C) => [C.t ? `${C.t} lumber` : "", C.i ? `${C.i} iron` : ""].filter(Boolean).join(", ") + ".")(cost(S, k)) : ""}</p><div class="act2"${S.first != null ? ' style="grid-template-columns:' + (S.first ? "1fr 1fr 1.4fr" : "1fr 1.5fr") + '"' : ""}>${S.first ? '<button type="button" data-putdo="back">Go back</button>' : S.first != null ? "" : '<button type="button" data-putdo="done">Done</button>'}<button type="button" data-putdo="turn" ${q && FOOT[k] ? "" : "disabled"}>Turn it</button><button type="button" class="main" data-putdo="yes" ${no ? "disabled" : ""}>${k === "clear" ? "Clear it" : "Build here"}</button></div>`,
     "put",
   );
   window.MAP?.ghost(S, k, at, no);

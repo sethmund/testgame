@@ -73,8 +73,8 @@ const HARD = {
     D: 1,
     cf: 0.44,
     quick: 1,
-    how: "The flood dug up old cattle ground.",
-    omen: "The flood has left the old cattle ground open, and black.",
+    how: "The flood dug up ground that somebody had buried something in.",
+    omen: "The flood has opened up some old ground, and it is black.",
     R: () => [0.3, 0.6, 0.8],
   },
   thorn: {

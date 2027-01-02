@@ -125,6 +125,27 @@ const load = () => {
     o.r = rng(o);
     bind5(o);
     o.bog ??= 0.4;
+    // the rock has been cut back since. Any mine standing out in the open goes back to the face of it
+    if (!o.ledge) {
+      o.ledge = 1;
+      for (const p of o.P.filter((p) => p.k === "mine")) {
+        const all = o.P;
+        o.P = all.filter((q) => q !== p);
+        const ok = (x, y) => !fit(o, "mine", { x, y, a: lie("mine", x, y) });
+        if (!ok(p.x, p.y))
+          go: for (let d = 4; d < 120; d += 4)
+            for (let i = 0; i < 20; i++) {
+              const x = p.x + Math.cos(i * 0.314) * d,
+                y = p.y + Math.sin(i * 0.314) * d;
+              if (!ok(x, y)) continue;
+              p.x = x;
+              p.y = y;
+              break go;
+            }
+        p.a = lie("mine", p.x, p.y);
+        o.P = all;
+      }
+    }
     if (!o.at9) {
       o.at9 = {};
       for (const d of o.done || []) o.at9[d.k] = (d.y - 1) * 24;

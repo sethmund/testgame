@@ -161,7 +161,7 @@ const going9 = (k) => {
     bar = (n, v, bad, w) =>
       `<div class="gr"><div style="display:flex;justify-content:space-between"><span>${n}</span><span class="${bad ? "bad" : "dim"}">${w}</span></div><i><b style="width:${Math.round(Math.min(1, v) * 100)}%${bad ? ";background:var(--red)" : ""}"></b></i></div>`,
     top = QUICK[k] || g >= 2;
-  return `<span class="dim" style="display:block;margin-top:3px">Since year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}</span>${bar("What it does", QUICK[k] ? 1 : g / 2, 0, QUICK[k] ? "all of it" : top ? "as much as it will" : "more every year")}${vsW(k)}`;
+  return `<span class="dim" style="display:block;margin-top:3px">Since year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}</span>${bar("What it does", QUICK[k] ? 1 : g / 2, 0, QUICK[k] ? "all of it" : top ? "as much as it will" : "more every year")}`;
 };
 const BIGW = [
   [
@@ -211,7 +211,7 @@ const big = (z) => {
     off = S.lost[z] || year(S) < 50,
     o = [0, 1, 2].filter((q) => q !== z);
   veil(
-    `<h2>${PROJ[z].n}</h2><p>${done ? PROJ[z].done : `${PROJ[z].s}.`}</p><p class="${k}">${k === "dim" && !p.v && year(S) >= 50 ? `Nobody has started it. The ${LEVELS[z]} would need to agree on where to stand.`.replace(" would need to agree on where to stand", " have the drawing") : `${t}.`}</p>${p.v > 0 && p.v < 1 ? `<div class="meter"><b style="width:${Math.round(p.v * 100)}%"></b></div>` : ""}${rows9(done ? "What it does" : "When it is finished", BIGW[z].concat(vsBig(z).map((q) => [...q, -1])))}${rows9(
+    `<h2>${PROJ[z].n}</h2><p>${done ? PROJ[z].done : `${PROJ[z].s}.`}</p><p class="${k}">${k === "dim" && !p.v && year(S) >= 50 ? `Nobody has started it. The ${LEVELS[z]} would need to agree on where to stand.`.replace(" would need to agree on where to stand", " have the drawing") : `${t}.`}</p>${p.v > 0 && p.v < 1 ? `<div class="meter"><b style="width:${Math.round(p.v * 100)}%"></b></div>` : ""}${rows9(done ? "What it does" : "When it is finished", BIGW[z])}${rows9(
       done ? "To keep it going" : "What it takes",
       done
         ? [

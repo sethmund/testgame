@@ -13,12 +13,12 @@ const between = (a, b) => a + rnd() * (b - a);
 const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 async function start() {
-  const map = await (await fetch("map/map.json?v=2f7e3c8")).json();
+  const map = await (await fetch("map/map.json?v=ec3153f")).json();
   const extra = { spots: map.spots };
   map.b0 = map.b;
   map.b = [];
   const texs = await Promise.all(
-    ["map/ground-1.jpg?v=2f7e3c8", "map/ground-2.jpg?v=2f7e3c8", "map/ground-3.jpg?v=2f7e3c8"].map((f) => new THREE.TextureLoader().loadAsync(f)),
+    ["map/ground-1.jpg?v=ec3153f", "map/ground-2.jpg?v=ec3153f", "map/ground-3.jpg?v=ec3153f"].map((f) => new THREE.TextureLoader().loadAsync(f)),
   );
   await Promise.race([
     Promise.all([
@@ -117,7 +117,7 @@ async function start() {
             (1 - sm9(70, 130, h)) *
             sm9(340, 366, x);
         }
-        Zf[k] = (h + f + fallAt(x)) / UP;
+        Zf[k] = ledge(x, y, h + f + fallAt(x)) / UP;
       }
   }
   const zAt = (i, j) => Zf[Math.max(0, Math.min(gh - 1, j)) * gw + Math.max(0, Math.min(gw - 1, i))];
@@ -666,18 +666,25 @@ async function start() {
         for (let y = -v + 1; y < v; y += 1.6)
           seg(P(x, 0, y), P(x, h * Math.sqrt(Math.max(0, 1 - (y / v / 1.12) ** 2)), y));
       });
+  // a thin wash on the ground, and whatever is under it still shows
+  let shade9 = null;
   const shadow = (P, u, v, k) => {
-    const c = [
-        [-u + k, -v + k],
-        [u + k, -v + k],
-        [u + k, v + k],
-        [-u + k, v + k],
-      ].map(([a, b]) => {
-        const q = P(a, 0, b);
-        return [q[0], ground(q[0], q[2]) + 0.8, q[2]];
-      }),
-      h = c.map((q) => q[1]);
-    if (Math.max(...h) - Math.min(...h) < 4) face(c, 0x7f8d92);
+    if (!shade9) return;
+    const e = Math.min(2.4, k * 0.45),
+      n = Math.max(1, Math.round(u / 5)),
+      m = Math.max(1, Math.round(v / 5)),
+      at = (i, j) => {
+        const q = P(-u + (2 * u * i) / n + e, 0, -v + (2 * v * j) / m + e);
+        return [q[0], ground(q[0], q[2]) + 0.35, q[2]];
+      };
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < m; j++) {
+        const a = at(i, j),
+          b = at(i + 1, j),
+          c = at(i + 1, j + 1),
+          d = at(i, j + 1);
+        shade9.push(...a, ...c, ...b, ...a, ...d, ...c);
+      }
   };
   const smokes = [];
   let gnatGo = null;
@@ -1179,10 +1186,31 @@ async function start() {
     },
     mine(P) {
       // the hill was cut back to a square face, propped, and a hole driven in
-      box(P, -30, -1, -14, 30, -15.5, 15.5, [0x9a97a5, 0x8b8896, 0xaeabb8]);
-      for (let k = 0; k < 46; k++) {
-        const y = between(-14, 14),
-          h = between(2, 29);
+      const nR = 7,
+        rim9 = Array.from({ length: nR + 1 }, (_, i) => {
+          const t = (i / nR) * 2 - 1;
+          return [t * (16 + between(-0.6, 0.6)), 27 - 9 * Math.abs(t) ** 3 + between(-2.6, 2.6), -1 - Math.abs(t) ** 2 * 5 + between(-0.5, 0.5)];
+        }),
+        back9 = rim9.map(([v, h]) => [v * 1.12, h + between(4, 9), -24]),
+        R9 = ([v, h, u]) => P(u, h, v),
+        F9 = ([v, , u]) => P(u, -14, v);
+      for (let i = 0; i < nR; i++) {
+        const a = rim9[i],
+          b = rim9[i + 1],
+          c = back9[i],
+          d = back9[i + 1];
+        face([F9(a), F9(b), R9(b), R9(a)], i % 3 === 1 ? 0xc9c7d0 : 0xaeabb8);
+        face([R9(a), R9(b), R9(d), R9(c)], i % 2 ? 0x9a97a5 : 0x8b8896);
+        seg(R9(a), R9(b));
+      }
+      for (const i of [0, nR]) {
+        face([F9(rim9[i]), R9(rim9[i]), R9(back9[i]), F9(back9[i])], 0x8b8896);
+        seg(R9(rim9[i]), F9(rim9[i]));
+        seg(R9(rim9[i]), R9(back9[i]));
+      }
+      for (let k = 0; k < 40; k++) {
+        const y = between(-11, 11),
+          h = between(3, 21);
         seg(P(-0.8, h, y), P(-0.8, h - between(1, 3.4), y + between(-1.6, 1.6)));
       }
       face([P(-0.6, -4, -6.4), P(-0.6, -4, 6.4), P(-0.6, 13.6, 5.6), P(-0.6, 13.6, -5.6)], BLACK);
@@ -1980,63 +2008,6 @@ async function start() {
           x.stroke();
         }
       });
-    const sheep = () =>
-      sign(128, 96, (x) => {
-        x.lineWidth = 8;
-        x.beginPath();
-        for (const a of [36, 50, 82, 94]) {
-          x.moveTo(a, 66);
-          x.lineTo(a, 92);
-        }
-        x.stroke();
-        x.fillStyle = paper;
-        x.lineWidth = 7;
-        x.beginPath();
-        for (let i = 0; i < 9; i++) {
-          const a = (i / 9) * 6.283,
-            b = ((i + 1) / 9) * 6.283,
-            m = (a + b) / 2;
-          if (!i) x.moveTo(64 + 38, 46);
-          x.quadraticCurveTo(
-            64 + Math.cos(m) * 52,
-            46 + Math.sin(m) * 36,
-            64 + Math.cos(b) * 38,
-            46 + Math.sin(b) * 25,
-          );
-        }
-        x.fill();
-        x.stroke();
-        x.fillStyle = "#1b2432";
-        x.beginPath();
-        x.ellipse(20, 42, 13, 9, 0.5, 0, 7);
-        x.fill();
-      });
-    const cow = () =>
-      sign(160, 112, (x) => {
-        x.beginPath();
-        x.moveTo(30, 34);
-        x.lineTo(128, 30);
-        x.quadraticCurveTo(142, 34, 140, 60);
-        x.lineTo(138, 108);
-        x.lineTo(126, 108);
-        x.lineTo(122, 74);
-        x.lineTo(62, 76);
-        x.lineTo(60, 108);
-        x.lineTo(48, 108);
-        x.lineTo(44, 66);
-        x.lineTo(28, 56);
-        x.lineTo(8, 62);
-        x.lineTo(4, 50);
-        x.lineTo(22, 30);
-        x.lineTo(16, 18);
-        x.lineTo(28, 26);
-        x.closePath();
-        x.fill();
-        x.fillStyle = paper;
-        x.beginPath();
-        x.ellipse(92, 48, 17, 11, 0.3, 0, 7);
-        x.fill();
-      });
     for (const yr of [1, 2, 3]) {
       const w = [],
         c = [],
@@ -2060,31 +2031,6 @@ async function start() {
       if (c.length) stand(greens(), c, 6.6, 5, 0.14, G[yr]);
       if (o.length) stand(leafy(), o, 11, 13, 0.1, G[yr]);
       if (b.length) stand(bush(), b, 9, 7, 0.24, G[yr]);
-      const sh = [],
-        cw = [];
-      for (const l of map.b)
-        if (l.k === "long" && l.yr === yr) {
-          const a0 = rnd() * 6.28;
-          for (let k = 0; k < 13; k++) {
-            const d = between(52, 84),
-              a = a0 + between(-0.5, 0.5),
-              x = l.x + Math.cos(a) * d,
-              y = l.y + Math.sin(a) * d;
-            if (
-              x < 800 ||
-              x > 1320 ||
-              y < 20 ||
-              y > 700 ||
-              map.f.some((f) => inPoly(f.poly, x, y)) ||
-              map.b.some((q) => Math.hypot(q.x - x, q.y - y) < q.r0 + 4) ||
-              Math.abs(river(x).y - y) < 26
-            )
-              continue;
-            (k % 4 ? sh : cw).push([x, y]);
-          }
-        }
-      if (sh.length) stand(sheep(), sh, 6, 4.5, 0.1, G[yr]);
-      if (cw.length) stand(cow(), cw, 9.4, 6.6, 0.08, G[yr]);
     }
   }
 
@@ -2298,7 +2244,7 @@ async function start() {
   const GW = 260,
     GH = 120,
     CW = 6,
-    base0 = bytes(map.g6),
+    base0 = bytes(map.g6).map((v, q) => (((q % 260) * 6 + 3) < 332 && v === 2 && cell((q % 260) * 6 + 3, ((q / 260) | 0) * 6 + 3) === 1 ? 0 : v)),
     WW = 520,
     WH = 240,
     WC = 3,
@@ -2455,13 +2401,184 @@ async function start() {
     // x: what people leave in the river. y: what the works leave. z: how far it has got into the fields
     polU = { value: new THREE.Vector3() },
     polTo = new THREE.Vector3();
+  /* what is in the water, everywhere there is any. It goes in at the bank by whatever let it out, mixes across on the way down, and thins out in the marsh.
+     r: what people and sawmills leave. g: what the works leave */
+  const NA = 306,
+    NO = 16,
+    foulD = new Uint8Array(FW * FH * 4),
+    foulT = new THREE.DataTexture(foulD, FW, FH, THREE.RGBAFormat),
+    flowU = { value: 0 };
+  foulT.minFilter = foulT.magFilter = THREE.LinearFilter;
+  const wetR = [],
+    wetC = [],
+    wetM = [],
+    CL = map.creeks.map((C) => {
+      const a = [0];
+      for (let k = 1; k < C.length; k++) a.push(a[k - 1] + Math.hypot(C[k][0] - C[k - 1][0], C[k][1] - C[k - 1][1]));
+      return a;
+    });
+  const along = (C, A, x, y) => {
+    let d = 1e9,
+      s = 0;
+    for (let q = 0; q + 1 < C.length; q++) {
+      const u = C[q + 1][0] - C[q][0],
+        v = C[q + 1][1] - C[q][1],
+        t = Math.max(0, Math.min(1, ((x - C[q][0]) * u + (y - C[q][1]) * v) / (u * u + v * v || 1))),
+        e = Math.hypot(C[q][0] + u * t - x, C[q][1] + v * t - y);
+      if (e < d) {
+        d = e;
+        s = A[q] + t * (A[q + 1] - A[q]);
+      }
+    }
+    return [d, s];
+  };
+  {
+    const c = W / FW;
+    for (let j = 0; j < FH; j++)
+      for (let i = (338 / c) | 0; i < FW; i++) {
+        const x = (i + 0.5) * c,
+          y = (j + 0.5) * c,
+          R = river(x),
+          k = j * FW + i,
+          o = ((y - R.y) * Math.cos(R.a)) / (R.w / 2);
+        if (Math.abs(o) < 1 + 12 / R.w) wetR.push(k, Math.min(NA - 1, ((x - 338) / 4) | 0), Math.max(0, Math.min(NO - 1, ((o + 1) / 2) * NO)) | 0);
+        if (x > 1180) {
+          const d = Math.max(0, Math.abs(y - R.y) - R.w / 2);
+          wetM.push(k, Math.exp(-d / 150) * lin(1180, 1380, x) * (1 - 0.35 * lin(1400, 1560, x)));
+        }
+      }
+    map.creeks.forEach((C, q) => {
+      const xs = C.map((p) => p[0]),
+        ys = C.map((p) => p[1]);
+      for (let j = Math.max(0, ((Math.min(...ys) - 9) / c) | 0); j < Math.min(FH, (Math.max(...ys) + 9) / c); j++)
+        for (let i = Math.max(0, ((Math.min(...xs) - 9) / c) | 0); i < Math.min(FW, (Math.max(...xs) + 9) / c); i++) {
+          const [d, s] = along(C, CL[q], (i + 0.5) * c, (j + 0.5) * c);
+          if (d < 9) wetC.push(j * FW + i, q, s);
+        }
+    });
+  }
+  let sigF = "";
+  const foulNow = (S, first) => {
+    const mk = murk(S),
+      cn = cinder(S),
+      shacks = placed.shack || [],
+      huts = placed.hut || [],
+      sig = [Math.round(mk * 25), Math.round(cn * 25), S.pv, shacks.length, huts.length, S.land.length].join();
+    if (sig === sigF && !first) return;
+    sigF = sig;
+    const src = new Float32Array(NA * NO * 2),
+      hot = new Float32Array(NA * NO * 2);
+    const let9 = (x, y, a, b) => {
+      if (x < 342 || x > 1300) return;
+      const R = river(x),
+        off = Math.abs(y - R.y) - R.w / 2,
+        k = Math.exp(-Math.max(0, off - 16) / 42),
+        side = y < R.y ? 0 : NO - 1,
+        i0 = ((x - 338) / 4) | 0;
+      for (let d = -2; d <= 3; d++)
+        for (let e = 0; e < 4; e++) {
+          const i = i0 + d;
+          if (i < 0 || i >= NA) continue;
+          const q = (i * NO + Math.abs(side - e)) * 2;
+          src[q] += a * k;
+          src[q + 1] += b * k;
+        }
+    };
+    for (const p of S.P) {
+      if (p.k === "works") let9(p.x, p.y, 1, 1.4);
+      else if (p.k === "saw") let9(p.x, p.y, 0.8, 0);
+      else if (p.k === "barr") let9(p.x, p.y, 0.5, 0);
+      else if (p.k === "bath" || p.k === "mkt" || p.k === "smoke") let9(p.x, p.y, 0.3, 0);
+      else if (p.k === "stilt") let9(p.x, p.y, 0.12, 0);
+    }
+    for (const b of shacks) let9(b.x, b.y, 0.3, 0);
+    for (const b of huts) let9(b.x, b.y, 0.06, 0);
+    // down the river, a step at a time. What mixes in stays in. What is still in a lump sinks in a couple of hundred feet
+    const C = new Float32Array(NA * NO * 2),
+      a = new Float32Array(NO * 2),
+      b = new Float32Array(NO * 2),
+      h = new Float32Array(NO * 2);
+    for (let i = 0; i < NA; i++) {
+      for (let q = 0; q < NO * 2; q++) {
+        a[q] += src[i * NO * 2 + q];
+        h[q] = h[q] * 0.955 + src[i * NO * 2 + q];
+      }
+      for (const v of [a, h]) {
+        for (let o = 0; o < NO; o++) for (const s of [0, 1]) b[o * 2 + s] = v[o * 2 + s] * 0.5 + 0.25 * (v[Math.max(0, o - 1) * 2 + s] + v[Math.min(NO - 1, o + 1) * 2 + s]);
+        v.set(b);
+      }
+      C.set(a, i * NO * 2);
+      hot.set(h, i * NO * 2);
+    }
+    const sum = [0, 0],
+      E = ((780 - 338) / 4) | 0;
+    for (let o = 0; o < NO; o++) for (const s of [0, 1]) sum[s] += C[(E * NO + o) * 2 + s] / NO;
+    const k0 = sum[0] > 0 ? mk / sum[0] : 0,
+      k1 = sum[1] > 0 ? cn / sum[1] : 0,
+      V = new Float32Array(NA * NO * 2);
+    for (let q = 0; q < NA * NO; q++) {
+      V[q * 2] = 1 - Math.exp(-(2.3 * C[q * 2] * k0 + hot[q * 2] * (0.16 + 0.4 * mk)));
+      V[q * 2 + 1] = 1 - Math.exp(-(1.2 * C[q * 2 + 1] * k1 + hot[q * 2 + 1] * (0.05 + 0.2 * cn)));
+    }
+    // the streams have their own: who lives along them, and what is grown there
+    const own = map.creeks.map((c, q) => {
+      if (c[0][0] > 1320) return null;
+      const L = [];
+      const put = (x, y, w) => {
+        const [d, s] = along(c, CL[q], x, y);
+        if (d < 46) L.push([s, w * (1 - d / 60)]);
+      };
+      for (const p of S.P) if (p.x > 760) put(p.x, p.y, p.k === "stilt" ? 0.3 : BUILD[p.k]?.home ? 0.3 : p.k === "gran" ? 0.05 : 0.1);
+      for (const b of huts) put(b.x, b.y, 0.15);
+      for (const p of S.land) if (p.s === "f" || p.s === "x") put(p.x, p.y, 0.14);
+      const n = Math.ceil(CL[q][CL[q].length - 1] / 4) + 2,
+        A = new Float32Array(n);
+      for (const [s, w] of L) for (let i = 0; i < n; i++) A[i] += w / (1 + Math.exp((i * 4 - s) / 7));
+      return A.map((v) => 0.85 * (1 - Math.exp(-v * (1.5 + 2.5 * mk))));
+    });
+    const at = (x, s) => {
+      const i = Math.max(0, Math.min(NA - 1, ((x - 338) / 4) | 0));
+      let v = 0;
+      for (let o = 0; o < NO; o++) v += V[(i * NO + o) * 2 + s] / NO;
+      return v;
+    };
+    const m0 = at(1380, 0),
+      m1 = at(1380, 1);
+    foulD.fill(0);
+    const up = (k, r, g) => {
+      const q = k * 4;
+      if (r * 255 > foulD[q]) foulD[q] = r * 255;
+      if (g * 255 > foulD[q + 1]) foulD[q + 1] = g * 255;
+    };
+    for (let q = 0; q < wetM.length; q += 2) up(wetM[q], m0 * wetM[q + 1], m1 * wetM[q + 1]);
+    for (let q = 0; q < wetC.length; q += 3) {
+      const c = wetC[q + 1],
+        s = wetC[q + 2],
+        x = map.creeks[c][0][0];
+      if (own[c]) {
+        const e = c < 4 ? Math.exp(-s / 16) : 0;
+        up(wetC[q], Math.max(own[c][(s / 4) | 0], at(x, 0) * e), at(x, 1) * e);
+      } else {
+        const e = 1 - (0.3 * s) / CL[c][CL[c].length - 1];
+        up(wetC[q], m0 * e, m1 * e);
+      }
+    }
+    for (let q = 0; q < wetR.length; q += 3) {
+      const v = (wetR[q + 1] * NO + wetR[q + 2]) * 2,
+        x = 338 + wetR[q + 1] * 4,
+        e = 1 - 0.3 * lin(1400, 1560, x);
+      up(wetR[q], V[v] * e, V[v + 1] * e);
+    }
+    foulT.needsUpdate = true;
+  };
   let cellH = null;
   gm.onBeforeCompile = (sh) => {
     sh.uniforms.wearMap = { value: wearTex };
     sh.uniforms.uSilt = siltU;
     sh.uniforms.muckMap = { value: muckTex };
     sh.uniforms.uDirt = dirtU;
-    sh.uniforms.uTime = timeU;
+    sh.uniforms.uTime = flowU;
+    sh.uniforms.uFoulT = { value: foulT };
     sh.uniforms.uField = { value: fieldT };
     sh.uniforms.okMap = { value: okT };
     sh.uniforms.uOk = okU;
@@ -2476,7 +2593,7 @@ async function start() {
       .replace(
         "#include <common>",
         `#include <common>
-      uniform sampler2D wearMap, muckMap, uField, okMap; uniform float uOk; uniform float uRise, uBog, uLow, uSilt, uDirt, uTime; uniform vec3 uPol; varying float gH; varying vec3 gP3, gN3;
+      uniform sampler2D wearMap, muckMap, uField, okMap, uFoulT; uniform float uOk; uniform float uRise, uBog, uLow, uSilt, uDirt, uTime; uniform vec3 uPol; varying float gH; varying vec3 gP3, gN3;
       float h2(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }`,
       )
@@ -2492,6 +2609,8 @@ async function start() {
         if (rise9 > .05) d = max(d, min(depth * 7., 40.) * low + (low - 1.) * 40.);
         float thr = 1. - uBog, bog = F.b + n2 * .05 - thr, pond = (F.b - thr - .17 + (vn(q * vec2(.021, .026) + 3.) - .5) * .75 + n2 * .06) * 58.; if (F.b > .01) d = max(d, min(pond, bog * 200.));
         float aa = max(px * .7, .12), in1 = smoothstep(-aa, aa, d); vec3 ink = vec3(.0108, .0176, .0319), blue = vec3(.035, .13, .22);
+        // up on the ledge: snow, trodden thin, and not much drawn on it
+        if (q.x < 424.) { float fl = (1. - smoothstep(.10, .26, 1. - normalize(gN3).y)) * (1. - smoothstep(300., 326., q.x)) + (1. - smoothstep(.16, .34, 1. - normalize(gN3).y)) * smoothstep(300., 326., q.x) * (1. - smoothstep(330., 420., q.x)) * step(140., gH); vec3 sn = mix(vec3(.80, .815, .80), vec3(.90, .91, .895), smoothstep(.25, .7, vn(q * .035))); sn = mix(sn, ink, step(.93, h2(floor(q * .5))) * (1. - smoothstep(.10, .10 + px * .3, length((fract(q * .5) - .5) * vec2(.5, 1.6)))) * .5 * near); diffuseColor.rgb = mix(diffuseColor.rgb, sn, clamp(fl, 0., 1.)); }
         // the marsh itself: wet ground, combed one way, thinning out to nothing at its edge
         if (F.b > .01 && bog > -.03) { float row = floor(q.y / 3.7), fy = fract(q.y / 3.7), h = h2(vec2(row, 3.)), seg = (q.x + h * 40.) / 17., run = step(.30 - clamp(bog, 0., .2) * 1.2, h2(vec2(floor(seg), row)) - .32) * smoothstep(0., .08, fract(seg)) * (1. - smoothstep(.82, .92, fract(seg)));
           float w = clamp(bog * 7., 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.47, .60, .60), w * .34); float l = (1. - smoothstep(.075, .075 + px * .30, abs(fy - .5))) * run * w; diffuseColor.rgb = mix(diffuseColor.rgb, blue, l * mix(.35, .85, near)); }
@@ -2504,15 +2623,15 @@ async function start() {
           c = mix(c, hi, smoothstep(.62, .74, vn(q * vec2(.05, .16) + vec2(-uTime * .04, 0.))) * .22);
           // lines that follow the bank in, broken where the ink ran out
           float e = d + n2 * 1.3 + n1 * 1.4; for (int i = 0; i < 6; i++) { float L = i == 0 ? 3.2 : i == 1 ? 7. : i == 2 ? 12. : i == 3 ? 18.5 : i == 4 ? 28. : 41., a2 = max(px * .55, .17), run = smoothstep(.30 + .07 * float(i), .42 + .07 * float(i), vn(q * .055 + float(i) * 7.7)); c = mix(c, blue, (1. - smoothstep(a2, a2 * 2.4, abs(e - L))) * run * max(.16, .66 - .12 * float(i)) * mix(.4, 1., near)); }
-          // it goes in at the banks in the city, and by the Lowlands it is everybody's
-          if (river > stream && q.x > 430.) { float go9 = clamp((q.x - 470.) / 330., 0., 1.), far9 = mix(2.5, 46., go9), a9 = uPol.x * smoothstep(430., 540., q.x), b9 = uPol.y * smoothstep(520., 640., q.x);
-            float drift = vn(q * vec2(.022, .17) + vec2(-uTime * .22, n1 * 2.)), curl = vn(q * vec2(.06, .30) + vec2(-uTime * .30, 9.));
-            float m9 = a9 * (1. - smoothstep(far9 * .55, far9, d + (drift - .5) * 14.)) * mix(.72, 1., drift); c = mix(c, mix(vec3(.235, .20, .075), vec3(.125, .115, .05), curl), clamp(m9 * 1.05, 0., .93));
-            float s9 = b9 * smoothstep(.50, .64, vn(q * vec2(.016, .24) + vec2(-uTime * .20, 21.))); c = mix(c, vec3(.035, .036, .042), s9 * .78);
+          // whatever is in it here
+          vec2 P9 = texture2D(uFoulT, q / vec2(1560., 720.)).rg;
+          if (P9.r + P9.g > .01) { float drift = vn(q * vec2(.022, .17) + vec2(-uTime * .22, n1 * 2.)), curl = vn(q * vec2(.06, .30) + vec2(-uTime * .30, 9.));
+            float m9 = clamp(P9.r * (.78 + .5 * drift) , 0., 1.); c = mix(c, mix(vec3(.235, .20, .075), vec3(.125, .115, .05), curl), clamp(m9 * 1.02, 0., .94));
+            float s9 = P9.g * smoothstep(.50, .64, vn(q * vec2(.016, .24) + vec2(-uTime * .20, 21.))); c = mix(c, vec3(.035, .036, .042), s9 * .78);
             // the lines on it thicken, and things go by
             c = mix(c, ink, smoothstep(.70, .76, curl) * m9 * .5 * mix(.4, 1., near));
-            vec2 f9 = vec2(q.x - uTime * 7., q.y) * .17, i9 = floor(f9); float h9 = h2(i9 + 3.); vec2 o9 = fract(f9) - vec2(.25 + .5 * h2(i9 + 8.), .25 + .5 * h2(i9 + 5.)); float l9 = length(o9 * vec2(.7, 1.5)); float on9 = step(1. - .42 * m9, h9);
-            c = mix(c, vec3(.60, .56, .36), on9 * (1. - smoothstep(.10, .10 + px * .2, l9))); c = mix(c, ink, on9 * (1. - smoothstep(.02, .02 + px * .17, abs(l9 - .13))) * .9); }
+            if (river > 0.) { vec2 f9 = vec2(q.x - uTime * 7., q.y) * .17, i9 = floor(f9); float h9 = h2(i9 + 3.); vec2 o9 = fract(f9) - vec2(.25 + .5 * h2(i9 + 8.), .25 + .5 * h2(i9 + 5.)); float l9 = length(o9 * vec2(.7, 1.5)); float on9 = step(1. - .42 * m9 * smoothstep(.15, .5, m9), h9);
+            c = mix(c, vec3(.60, .56, .36), on9 * (1. - smoothstep(.10, .10 + px * .2, l9))); c = mix(c, ink, on9 * (1. - smoothstep(.02, .02 + px * .17, abs(l9 - .13))) * .9); } }
           c = mix(c, blue, (1. - smoothstep(.3, 2.3, d)) * .62);
           diffuseColor.rgb = mix(diffuseColor.rgb, c, in1); WQ = in1; }
         float gw = length(vec2(dFdx(d), dFdy(d))) / max(px * .7, .001), d0 = abs(d) / clamp(gw, .12, 1.), w0 = max(px * .75, mix(.75, .45, smoothstep(2., -2., F.g) * step(river, 0.))), brk = max(smoothstep(.18, .3, vn(q * .09 + 11.)), .55); diffuseColor.rgb = mix(diffuseColor.rgb, ink, (1. - smoothstep(w0, w0 + max(px, .35), d0)) * brk * (F.b > .01 && river < -3. && stream < -3. ? .8 : 1.)); }
@@ -2541,7 +2660,7 @@ async function start() {
         float trace = step(.74, h2(floor(mp * .8))) * smoothstep(.035, .13, w) * (1. - on); diffuseColor.rgb = mix(diffuseColor.rgb, inkc, trace * .4);
         vec3 mk = texture2D(muckMap, vec2(vMapUv.x, 1. - vMapUv.y)).rgb; float far = 1. - smoothstep(.5, 2.2, fwidth(mp.x));
         // the river, from the first house down to the reeds. It is never quite the same color twice
-        float water = WQ * mix(.25, 1., smoothstep(12. + uRise * 7., -4., texture2D(uField, mp / vec2(1560., 720.)).r)) * smoothstep(400., 640., mp.x) * (1. - .5 * smoothstep(1360., 1540., mp.x)), lum = dot(diffuseColor.rgb, vec3(.3, .55, .15));
+        float water = WQ * texture2D(uFoulT, mp / vec2(1560., 720.)).r * .45, lum = dot(diffuseColor.rgb, vec3(.3, .55, .15));
         float slick = vn(vec2(mp.x * .035 - uTime * .22, mp.y * .22)), k2 = water * smoothstep(0., .8, uDirt);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.60, .47, .20), vec3(.33, .30, .13), slick) * (.32 + lum * 1.35), k2);
         float scum = abs(slick - .56); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .66, .42), k2 * uDirt * (1. - smoothstep(.0, .035, scum)) * .8 * far);
@@ -2928,8 +3047,11 @@ async function start() {
     }
   };
   let grown6 = -1;
+  // the water goes at a walk, and slower still when the years are going past quickly
+  const calm = () => (typeof SPEEDS === "undefined" || slow ? 0.5 : SPEEDS[sp] >= 12 ? 0.2 : SPEEDS[sp] >= 4 ? 0.32 : 0.5);
   const spread = (dt, t) => {
     timeU.value = t;
+    flowU.value += dt * calm();
     const g = dirtTo - dirtU.value;
     if (Math.abs(g) > 0.002) dirtU.value += Math.sign(g) * Math.min(Math.abs(g), dt * 0.16);
     if (Math.abs(dirtU.value - grown6) > 0.02 || (Math.abs(g) <= 0.002 && grown6 !== dirtU.value)) {
@@ -3369,7 +3491,7 @@ async function start() {
     limbs.count = li;
     balls.count = bi;
     rills.forEach((d, i) => {
-      d.t = ((((d.t + (d.s * dt) / d.L) % 0.96) + 0.96) % 0.96) + 0.02;
+      d.t = ((((d.t + (d.s * dt * calm()) / d.L) % 0.96) + 0.96) % 0.96) + 0.02;
       const C = map.creeks[d.c],
         f = d.t * (C.length - 1),
         k = Math.floor(f),
@@ -3383,7 +3505,7 @@ async function start() {
     });
     rillM.instanceMatrix.needsUpdate = true;
     drops.forEach((d, i) => {
-      d.x += d.s * dt;
+      d.x += d.s * dt * calm();
       if (d.x > W - 4) d.x = 372;
       const r = river(d.x),
         y = r.y + d.o * r.w,
@@ -4200,14 +4322,17 @@ async function start() {
     P.h = h;
     P.big = big;
     P.q = q;
+    shade9 = [];
     make[kind](P);
     const o = {
+      g: new Float32Array(shade9),
       p: new Float32Array(tri),
       c: new Float32Array(paperize(col)),
       e: new Float32Array(pen),
       f: new Float32Array(fine),
       s: smokes.splice(sm),
     };
+    shade9 = null;
     [tri, col, pen, fine, seed] = was;
     return o;
   };
@@ -4243,6 +4368,16 @@ async function start() {
     L.list.splice(L.list.indexOf(b), 1);
     L.dirty = 1;
   };
+  const shadeM = new THREE.MeshBasicMaterial({
+    color: INK,
+    transparent: true,
+    opacity: 0.16,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -2,
+  });
   const commit = () => {
     let any = 0;
     for (const L of LEVELG) {
@@ -4272,6 +4407,7 @@ async function start() {
         g = G2(join("p"));
       g.setAttribute("color", join("c"));
       L.g.add(
+        new THREE.Mesh(G2(join("g")), shadeM),
         new THREE.Mesh(g, wallM),
         new THREE.LineSegments(G2(join("e")), inkLine),
         new THREE.LineSegments(G2(join("f")), fineInk),
@@ -4974,6 +5110,7 @@ async function start() {
       for (const k of [1, 2, 3]) ONLY[k].visible = k === d6;
       map.crest.forEach((i) => (nodes[i].h = TOPS[d6]));
     }
+    foulNow(S, first);
     dirtTo = Math.max(0, Math.min(1, (S.filth || 0) * 0.62 + Math.min(1, c.n / 2600) * 0.28));
     if (first) {
       dirtU.value = dirtTo;

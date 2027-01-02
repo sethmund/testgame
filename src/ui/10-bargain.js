@@ -2,7 +2,7 @@
 const WANT9 = {
   Food: [
     "We cannot eat promises. More food.",
-    "Our children are eating the bread for the goats.",
+    "Our children are eating what you sweep up.",
     "Put more food in it, and we can talk.",
   ],
   Ore: ["There is nothing to work with. We need ore.", "The fires are lit and there is nothing on them."],

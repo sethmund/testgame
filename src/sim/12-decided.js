@@ -56,7 +56,7 @@ function decided(S, k) {
     prop: "You can stand up straight in there now.",
     earth: "It is a taller wall. Nobody is leaning on it.",
     core: "They walked across the top of it to show that you could.",
-    burnt: "There are goats. The goats are pleased.",
+    burnt: "The hill is black, and there are beans on it by the summer.",
     terrace: "It looks like a staircase for somebody enormous.",
     night: "You can read by it, from the Lowlands.",
     race: "Everybody came to watch the wheel start. Then nobody could hear anybody.",

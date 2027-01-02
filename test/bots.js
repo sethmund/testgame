@@ -368,7 +368,7 @@ const house = (S, c, good) => {
   }
   if (good && G.year(S) >= 50 && S.pj.every((p) => !p.on)) {
     const z = { flood: 2, blight: 2, drought: 1, plague: 1, winter: 0 }[guess(S)] ?? 1,
-      o = S.fate.said > 1 || guess(S) ? [z, 1, 2, 0] : [1, 2, 0];
+      o = guess(S) ? [z, 1, 2, 0] : [1, 2, 0];
     const k = o.find((z) => S.pj[z].v < 1);
     if (k != null) G.startPj(S, k);
   }
@@ -408,17 +408,24 @@ const word = (S, c, good) => {
 };
 /* what a careful player makes of the three signs: which has not gone all the way back for eight years. Nothing, if none of them stand out */
 const guess = (S) => {
-  if (S.fate.said > 1) return S.fate.k;
+  if (S.fate.on) return S.fate.k;
   if (!S.sg) return "";
   const low = (k) => [...S.sg.h[k].slice(-8)].sort((a, b) => a - b)[2] || 0,
     L = [...G.SIGNS].sort((a, b) => low(b) - low(a));
   return low(L[0]) > low(L[1]) ? L[0] : "";
 };
+/* what somebody new makes of them: nothing, until one of them looks really bad. Then they panic about that one, and it might be the wrong one */
+const alarm = (S) => {
+  if (S.fate.on) return S.fate.k;
+  const b = S.sg && [...G.SIGNS].sort((a, b) => G.lev9(S, b) - G.lev9(S, a))[0];
+  if (b && G.lev9(S, b) > 2) S.scare = b;
+  return S.scare || "";
+};
 /* getting ready for whatever is coming, once it has been said plainly enough, or for what it looks like */
 const prep = (S, c, sure) => {
   const F = S.fate;
   if (!F || F.done) return;
-  const fk = sure ? guess(S) : F.said > 1 ? F.k : "";
+  const fk = sure ? guess(S) : alarm(S);
   if (!fk) return;
   let L = G.needs(S, c, fk)
     .filter((q) => q.v < 0.98)
@@ -480,7 +487,7 @@ const prep = (S, c, sure) => {
               : [])
       if (S.B[b] < m && !wait(S, b)) G.order(S, b);
     // nobody builds walls two at a time with the water at the top mark
-    if (wait(S, k) < (F.said > 1 ? (sure ? 6 : 2) : sure ? 2 : 1)) {
+    if (wait(S, k) < ((S.sg ? Math.max(...G.SIGNS.map((q) => G.lev9(S, q))) : 0) > 2 ? (sure ? 6 : 2) : sure ? 2 : 1)) {
       G.order(S, k);
       if (sure && q.w > 0.13) {
         const i = S.q.findIndex((o) => o.k === k && !o.paid);

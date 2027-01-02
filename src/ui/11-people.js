@@ -66,7 +66,7 @@ const known = () => {
           )
           .join("")}</ul>`
       : '<p class="dim">Nothing yet. They have only just got here.</p>'
-  }${F.said > 1 && !F.done ? `<button type="button" class="opt" data-coming><b>${FATE[F.k].n}</b><span class="bad">${F.on ? "It is here." : when9(S)} ${readyIn(S, c)}</span></button>` : ""}<h3 style="font-size:21px;margin-top:10px">What they can see from the gate</h3><div class="see9 three">${SIGNS.map((q) => `<button type="button" data-sign="${q}">${SIGN(q, lev9(S, q))}<span>${VIEW9[q].n}</span></button>`).join("")}</div><h3 style="font-size:21px;margin-top:10px">This place</h3>${ground()}${deeds()}`;
+  }<h3 style="font-size:21px;margin-top:10px">What they can see from the gate</h3><div class="see9 three">${SIGNS.map((q) => `<button type="button" data-sign="${q}">${SIGN(q, lev9(S, q))}<span>${VIEW9[q].n}</span></button>`).join("")}</div><h3 style="font-size:21px;margin-top:10px">This place</h3>${ground()}${deeds()}`;
 };
 const comers = (a) => {
   const c = count(S),

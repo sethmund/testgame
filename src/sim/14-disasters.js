@@ -23,7 +23,6 @@ const FATE = {
     n: "The great flood",
     d: 2,
     near: "The spring floods have started coming a week earlier, and going a week later. Somebody has moved the line on the rock.",
-    go: "build2",
     kind: "levee",
     hint: [
       "There is a boat in the top of a tree on the far bank. It is an old tree.",
@@ -38,7 +37,6 @@ const FATE = {
     n: "The great drought",
     d: 3,
     near: "The lake has a new beach. It is a wide one.",
-    go: "build0",
     kind: "cist",
     hint: [
       "There is a wall under the lake. Somebody built it when there was no lake.",
@@ -52,14 +50,13 @@ const FATE = {
   plague: {
     n: "The great sickness",
     d: 2,
-    go: "build1",
     kind: "far",
     near: "The next town but one has shut its gates. The next town but two has nobody left to shut them.",
     hint: [
       "There is a long low hill by the road, with nothing growing on it. It is not a hill.",
       "Three towns up the road have stopped lighting their lamps.",
-      "A woman off the road drew them a map of it. It comes down the valley town by town, it takes a generation over it, and it has never missed one. The only place that lived had clean water, a bed for everybody, and somewhere to put the sick.",
-      "Nobody has come down the path for a month. There was a dog.",
+      "A woman off the road drew them a map of it. Every town she put in, she put a line through.",
+      "Nobody has come down the path for a month.",
     ],
     on: "It is in all three levels, and it was in all three on the same day.",
     done: "There is nobody new in the beds.",
@@ -140,16 +137,6 @@ const takes9 = (S, p) => {
   const [lo, hi] = { flood: [0.45, 0.9], drought: [0.5, 0.92], plague: [0.55, 0.94] }[S.fate.k];
   return 0.04 + 0.92 * clampN((hi - p) / (hi - lo), 0, 1);
 };
-const READY = [
-    "They are not ready for it.",
-    "They have made a start.",
-    "They are half ready.",
-    "They are nearly ready.",
-    "They are as ready as anybody could be.",
-  ],
-  readyIn = (S, c) => READY[[0.35, 0.6, 0.8, 0.92].filter((v) => ready(S, c) >= v).length];
-const few = (S, c) =>
-  c.n < 240 ? ` There are ${c.n} of them. Fewer than 150 would not be a town when it is over.` : "";
 const kill8 = (S, f, why) => {
   let n = 0;
   S.ppl = S.ppl.filter((p) => {
