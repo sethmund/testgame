@@ -4165,7 +4165,6 @@ const FATE = {
     n: "The great flood",
     d: 2,
     near: "The spring floods have started coming a week earlier, and going a week later. Somebody has moved the line on the rock.",
-    go: "build2",
     kind: "levee",
     hint: [
       "There is a boat in the top of a tree on the far bank. It is an old tree.",
@@ -4180,7 +4179,6 @@ const FATE = {
     n: "The great drought",
     d: 3,
     near: "The lake has a new beach. It is a wide one.",
-    go: "build0",
     kind: "cist",
     hint: [
       "There is a wall under the lake. Somebody built it when there was no lake.",
@@ -4194,14 +4192,13 @@ const FATE = {
   plague: {
     n: "The great sickness",
     d: 2,
-    go: "build1",
     kind: "far",
     near: "The next town but one has shut its gates. The next town but two has nobody left to shut them.",
     hint: [
       "There is a long low hill by the road, with nothing growing on it. It is not a hill.",
       "Three towns up the road have stopped lighting their lamps.",
-      "A woman off the road drew them a map of it. It comes down the valley town by town, it takes a generation over it, and it has never missed one. The only place that lived had clean water, a bed for everybody, and somewhere to put the sick.",
-      "Nobody has come down the path for a month. There was a dog.",
+      "A woman off the road drew them a map of it. Every town she put in, she put a line through.",
+      "Nobody has come down the path for a month.",
     ],
     on: "It is in all three levels, and it was in all three on the same day.",
     done: "There is nobody new in the beds.",
@@ -4282,16 +4279,6 @@ const takes9 = (S, p) => {
   const [lo, hi] = { flood: [0.45, 0.9], drought: [0.5, 0.92], plague: [0.55, 0.94] }[S.fate.k];
   return 0.04 + 0.92 * clampN((hi - p) / (hi - lo), 0, 1);
 };
-const READY = [
-    "They are not ready for it.",
-    "They have made a start.",
-    "They are half ready.",
-    "They are nearly ready.",
-    "They are as ready as anybody could be.",
-  ],
-  readyIn = (S, c) => READY[[0.35, 0.6, 0.8, 0.92].filter((v) => ready(S, c) >= v).length];
-const few = (S, c) =>
-  c.n < 240 ? ` There are ${c.n} of them. Fewer than 150 would not be a town when it is over.` : "";
 const kill8 = (S, f, why) => {
   let n = 0;
   S.ppl = S.ppl.filter((p) => {
@@ -4400,11 +4387,6 @@ function signs(S) {
     tell(S, best.x, "");
   }
 }
-// how long they think they have. Nobody has a number
-const when9 = (S) => {
-  const y = S.fate.y - year(S);
-  return y > 8 ? "Before the youngest are grown, they think." : y > 3 ? "Before the roofs want doing again." : "Any day now.";
-};
 
 /* sim/15-major.js */
 /* one big thing for each level, paid for a piece at a time, and never quite paid off */
@@ -4641,14 +4623,14 @@ const THINGS = { saw: 1, cabin: 1, barr: 1, farm: 1, camp: 1, gran: 1, mine: 1, 
     w0: (S) => S.B.cabin > 0,
     w1: (S) => S.B.barr > 0,
     w2: (S) => S.B.stilt > 0,
-    far: (S) => !!S.shun || cued(S, "far"),
+    far: (S) => !!S.shun || seen9(S, "far"),
     bath: (S, c) => S.filth > 0.3 && c.z[1] > 70,
     mkt: (S, c) => c.z[1] > 100,
     hall: (S, c) => c.n > 160 && S.B.mkt > 0,
-    cist: (S) => S.dry0 > 0 || cued(S, "cist"),
-    hearth: (S) => S.told.cold != null || cued(S, "hearth"),
-    levee: (S) => S.wet0 > 0 || cued(S, "levee"),
-    smoke: (S, c) => (c.n > 60 && (S.told.rot != null || Math.max(...S.hunger) > 0.06)) || cued(S, "smoke"),
+    cist: (S) => S.dry0 > 0 || seen9(S, "cist"),
+    hearth: (S) => S.told.cold != null || seen9(S, "hearth"),
+    levee: (S) => S.wet0 > 0 || seen9(S, "levee"),
+    smoke: (S, c) => (c.n > 60 && (S.told.rot != null || Math.max(...S.hunger) > 0.06)) || seen9(S, "smoke"),
     grave: (S) => S.pol.dead === 0,
     ...Object.fromEntries(
       [0, 1, 2].flatMap((z) => [
@@ -4678,18 +4660,18 @@ const THINGS = { saw: 1, cabin: 1, barr: 1, farm: 1, camp: 1, gran: 1, mine: 1, 
   THINGSIN = [0, 1, 2].map((z) =>
     Object.keys(BUILD).filter((k) => BUILD[k].z === z && !/^(yard|store|yd|st\d)/.test(k)),
   ),
-  cued = (S, k) =>
-    S.fate.said > 1 &&
-    !S.fate.done &&
-    (FATE[S.fate.k].kind === k || { plague: ["bath"], flood: ["hearth"], drought: ["smoke"] }[S.fate.k].includes(k));
+  // what each of the three signs puts in people's heads once it has gone far enough, whether or not it means anything
+  MINDS = { plague: ["far", "bath"], flood: ["levee", "hearth"], drought: ["cist", "smoke"] },
+  seen9 = (S, k) => Object.keys(MINDS).some((f) => MINDS[f].includes(k) && lev9(S, f) > 1),
+  // they start carrying without being asked
+  cued = (S, k) => S.fate.said > 1 && !S.fate.done && MINDS[S.fate.k].includes(k);
 /* what happened that made somebody think of it */
 const because = (S, k) => {
   const L = `The ${LEVELS[BUILD[k].z]}`,
-    n = BUILD[k].n.toLowerCase(),
-    F = S.fate,
-    for9 = F.said > 1 && !F.done && cued(S, k);
-  if (for9)
-    return `${{ far: "The one town that lived had somewhere to put the sick. The Midlands can build a sanatorium now", bath: "The one town that lived was clean. The Midlands can build bathhouses now", levee: "They have seen how high the line on the rock is. The Lowlands can build river walls now", hearth: "When the river comes, people will run uphill, wet. The Highlands can build long hearths now", cist: "Four dry years is more than the lake can do. The Highlands can build cisterns now", smoke: "Grain will not grow in it, and smoked fish does not have to. The Lowlands can build smokehouses now" }[k]}.`;
+    n = BUILD[k].n.toLowerCase();
+  // nobody was frozen, flooded or ill yet. Somebody just thought of it
+  if (!(k === "levee" ? S.wet0 : k === "cist" ? S.dry0 : k === "hearth" ? S.told.cold != null : k === "far" ? S.shun : 1))
+    return `${L} have been talking, and they can build ${/^[aeiou]/.test(n) ? "an " : /s$/.test(n) ? "" : "a "}${n} now.`;
   if (KY.includes(k)) return `${L} are running out of room for lumber. They can build a yard for it now.`;
   if (KS.includes(k)) return `${L} have nowhere left to put iron. They can build a store for it now.`;
   return (
@@ -5357,22 +5339,11 @@ function great(S, c, tk) {
     y = year(S);
   if (F.done) return;
   if (!F.on && tk === 5 && F.said < 4 && y >= F.at[F.said]) {
+    // one remark each time, in passing. Nobody says what it means, or what to do about it
     const i = F.said++,
-      t = i === 1 ? `${q.hint[1]} ${q.hint[2]}` : i === 2 ? q.near : q.hint[i];
+      t = i === 2 ? q.near : q.hint[i];
     S.heard.push({ y, t });
-    note(
-      S,
-      2,
-      ["", `${q.n} is coming`, "It is getting closer", "Soon"][i],
-      t,
-      null,
-      "bad",
-      "coming",
-      i === 1
-        ? `${when9(S)} Whoever is ready will live through it. Hardly anybody else will. ${readyIn(S, c)}`
-        : readyIn(S, c) + few(S, c),
-    );
-    tell(S, i === 1 ? `${q.n} is coming. They have worked it out.` : t, "bad");
+    tell(S, t, "");
   }
   if (!F.on && y >= F.y && tk === 0) {
     F.on = 1;
@@ -5381,7 +5352,9 @@ function great(S, c, tk) {
     F.p = ready(S, c);
     S.due = S.t + TICKS * (F.k === "plague" ? 99 : 5);
     if (F.k === "plague") S.omen = null;
-    note(S, 2, q.n, q.on, null, "bad", q.go, readyIn(S, c));
+    // what was most missing, for anybody left to talk about afterwards
+    F.short = needs(S, c).sort((a, b) => b.w * (1 - b.v) - a.w * (1 - a.v))[0]?.n;
+    note(S, 2, q.n, q.on, null, "bad", "");
     tell(S, q.on, "bad");
   }
   if (!F.on) return;
@@ -5415,7 +5388,7 @@ function great(S, c, tk) {
       `${n} drowned.${b ? ` ${b} buildings went down the river with the lamps still lit.` : ""}`,
       2,
       "bad",
-      "build2",
+      "",
     );
   }
   if (F.k === "drought" && tk === 20) {
@@ -5428,7 +5401,7 @@ function great(S, c, tk) {
       `${n} died of thirst, or of what they drank instead.`,
       1,
       "bad",
-      "build0",
+      "",
     );
     for (const [a, b] of [
       [1, 0],
@@ -9166,6 +9139,7 @@ if (typeof module !== "undefined")
     need9,
     FATE,
     SIGNS,
+    lev9,
     HARD,
     GROUND,
     LUCK,
@@ -9727,39 +9701,14 @@ const notch9 = (k) => {
     .map((n, i) => `<rect x="${(i * w).toFixed(1)}" y="${39 - (n ? 3 + n * 8.5 : 1.5)}" width="${Math.max(1, w - 1.2).toFixed(1)}" height="${n ? 3 + n * 8.5 : 1.5}" fill="var(--ink)"/>`)
     .join("")}<path d="M0 40.5H320" stroke="var(--ink)"/></svg>`;
 };
-const HAD9 = (q) =>
-  typeof q.have === "number" && q.want > 1
-    ? [`${fmt(Math.floor(q.have))} of ${fmt(q.want)}`, q.v < 0.35]
-    : q.v > 0.97
-      ? ["Done", 0]
-      : q.v > 0.7
-        ? ["Nearly", 0]
-        : q.v > 0.4
-          ? ["About half", 0]
-          : q.v > 0.08
-            ? ["A start", 1]
-            : ["Nothing yet", 1];
-// what there is to see of it now. It changes when it goes up or down, and when it gets close
-const sign9 = (k) => [k, lev9(S, k), S.fate.k === k ? S.fate.said : 0, S.fate.on ? 1 : 0].join();
+// what there is to see of it now
+const sign9 = (k) => [k, lev9(S, k), S.fate.on ? 1 : 0].join();
 const sign = (k) => {
   S.sg = S.sg || newSigns(S);
-  const c0 = S.fate.said > 1 && !S.fate.done ? S.fate.k : S.sg.say?.k;
-  if (c0 === k) S.sg.read = sign9(k);
-  const F = S.fate,
-    it = F.said > 1 && F.k === k && !F.done,
-    p = it ? (F.on ? F.p : ready(S)) : 0,
-    f = it ? feel9(p) : null,
-    care = it || (F.said < 2 && FEAR[k]());
+  const on = S.fate.on && !S.fate.done && S.fate.k === k;
+  if (on || S.sg.say?.k === k) S.sg.read = sign9(k);
   veil(
-    `<div class="pic">${SIGN(k, lev9(S, k))}<h2>${it ? FATE[k].n : VIEW9[k].n}</h2><p class="q">${it ? (F.on ? FATE[k].on : when9(S)) : VIEW9[k].q}</p></div><p style="margin:0 0 2px">${see9(k)}</p>${notch9(k)}<p class="dim" style="margin:2px 0 0;font-size:15px">A notch for every year they have been here. The longer it is, the further it went.</p>${
-      care
-        ? `<h3 style="font-size:21px;margin-top:14px">${it ? "What they have against it" : "If it ever came to the worst"}</h3>${it ? `<p class="${f[1] ? "bad" : "good"}" style="margin:0">${f[0]}.</p>${lapsed()}` : ""}<ul class="rows">${needs(S, count(S), k)
-            .sort((a, b) => b.w - a.w)
-            .map((q) => [q, HAD9(q)])
-            .map(([q, [t, b]]) => `<li><span style="flex:1;min-width:0;padding-right:12px">${q.n}</span><span${b ? ' class="bad"' : ""} style="flex:none;white-space:nowrap">${t}</span></li>`)
-            .join("")}</ul><p class="dim">${it && F.on ? "There is nothing more to be done about it now." : "The ones at the top count for the most."}</p>`
-        : ""
-    }<div class="see9">${SIGNS.filter((q) => q !== k)
+    `<div class="pic">${SIGN(k, lev9(S, k))}<h2>${on ? FATE[k].n : VIEW9[k].n}</h2><p class="q">${on ? FATE[k].on : VIEW9[k].q}</p></div>${on ? "" : `<p style="margin:0 0 2px">${see9(k)}</p>`}${notch9(k)}<p class="dim" style="margin:2px 0 0;font-size:15px">A notch for every year they have been here. The longer it is, the further it went.</p><div class="see9">${SIGNS.filter((q) => q !== k)
       .map((q) => `<button type="button" data-sign="${q}">${SIGN(q, lev9(S, q))}<span>${VIEW9[q].n}</span></button>`)
       .join("")}</div>${X}`,
     "coming",
@@ -10619,7 +10568,7 @@ const going9 = (k) => {
     bar = (n, v, bad, w) =>
       `<div class="gr"><div style="display:flex;justify-content:space-between"><span>${n}</span><span class="${bad ? "bad" : "dim"}">${w}</span></div><i><b style="width:${Math.round(Math.min(1, v) * 100)}%${bad ? ";background:var(--red)" : ""}"></b></i></div>`,
     top = QUICK[k] || g >= 2;
-  return `<span class="dim" style="display:block;margin-top:3px">Since year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}</span>${bar("What it does", QUICK[k] ? 1 : g / 2, 0, QUICK[k] ? "all of it" : top ? "as much as it will" : "more every year")}${vsW(k)}`;
+  return `<span class="dim" style="display:block;margin-top:3px">Since year ${year(S) - Math.floor((S.t - (S.at9?.[k] ?? S.t)) / TICKS)}</span>${bar("What it does", QUICK[k] ? 1 : g / 2, 0, QUICK[k] ? "all of it" : top ? "as much as it will" : "more every year")}`;
 };
 const BIGW = [
   [
@@ -10669,7 +10618,7 @@ const big = (z) => {
     off = S.lost[z] || year(S) < 50,
     o = [0, 1, 2].filter((q) => q !== z);
   veil(
-    `<h2>${PROJ[z].n}</h2><p>${done ? PROJ[z].done : `${PROJ[z].s}.`}</p><p class="${k}">${k === "dim" && !p.v && year(S) >= 50 ? `Nobody has started it. The ${LEVELS[z]} would need to agree on where to stand.`.replace(" would need to agree on where to stand", " have the drawing") : `${t}.`}</p>${p.v > 0 && p.v < 1 ? `<div class="meter"><b style="width:${Math.round(p.v * 100)}%"></b></div>` : ""}${rows9(done ? "What it does" : "When it is finished", BIGW[z].concat(vsBig(z).map((q) => [...q, -1])))}${rows9(
+    `<h2>${PROJ[z].n}</h2><p>${done ? PROJ[z].done : `${PROJ[z].s}.`}</p><p class="${k}">${k === "dim" && !p.v && year(S) >= 50 ? `Nobody has started it. The ${LEVELS[z]} would need to agree on where to stand.`.replace(" would need to agree on where to stand", " have the drawing") : `${t}.`}</p>${p.v > 0 && p.v < 1 ? `<div class="meter"><b style="width:${Math.round(p.v * 100)}%"></b></div>` : ""}${rows9(done ? "What it does" : "When it is finished", BIGW[z])}${rows9(
       done ? "To keep it going" : "What it takes",
       done
         ? [
@@ -10912,7 +10861,7 @@ const putCard = () => {
       : '<p class="bad">There are no barracks near enough to use it.</p>';
   }
   veil(
-    `<h2>${S.first != null ? ["The first farm", "A granary", "A timber camp", "A sawmill", "A mine", "The works"][S.first] : nameOf(k)}</h2>${S.first != null ? `<p>${WANTED[S.first]()}</p>` : ""}${no ? `<p class="bad">${no}</p>` : tellIt || '<p class="dim">This will do.</p>'}${S.first == null ? vsLine(k) : ""}${k === "farm" || k === "clear" ? '<p class="key9"><i style="background:#a9d69a"></i>Best <i style="background:#ecd467"></i>Dry <i style="background:#a8967c"></i>Sour, or a stream</p>' : ""}<p class="dim">Touch the map or drag it. ${k === "farm" ? "Nothing will grow on gray ground until the trees are gone." : k === "clear" ? "" : "Green ground will take it."} ${S.first != null || k === "grave" ? "" : q ? ((C) => [C.t ? `${C.t} lumber` : "", C.i ? `${C.i} iron` : ""].filter(Boolean).join(", ") + ".")(cost(S, k)) : ""}</p><div class="act2"${S.first != null ? ' style="grid-template-columns:' + (S.first ? "1fr 1fr 1.4fr" : "1fr 1.5fr") + '"' : ""}>${S.first ? '<button type="button" data-putdo="back">Go back</button>' : S.first != null ? "" : '<button type="button" data-putdo="done">Done</button>'}<button type="button" data-putdo="turn" ${q && FOOT[k] ? "" : "disabled"}>Turn it</button><button type="button" class="main" data-putdo="yes" ${no ? "disabled" : ""}>${k === "clear" ? "Clear it" : "Build here"}</button></div>`,
+    `<h2>${S.first != null ? ["The first farm", "A granary", "A timber camp", "A sawmill", "A mine", "The works"][S.first] : nameOf(k)}</h2>${S.first != null ? `<p>${WANTED[S.first]()}</p>` : ""}${no ? `<p class="bad">${no}</p>` : tellIt || '<p class="dim">This will do.</p>'}${k === "farm" || k === "clear" ? '<p class="key9"><i style="background:#a9d69a"></i>Best <i style="background:#ecd467"></i>Dry <i style="background:#a8967c"></i>Sour, or a stream</p>' : ""}<p class="dim">Touch the map or drag it. ${k === "farm" ? "Nothing will grow on gray ground until the trees are gone." : k === "clear" ? "" : "Green ground will take it."} ${S.first != null || k === "grave" ? "" : q ? ((C) => [C.t ? `${C.t} lumber` : "", C.i ? `${C.i} iron` : ""].filter(Boolean).join(", ") + ".")(cost(S, k)) : ""}</p><div class="act2"${S.first != null ? ' style="grid-template-columns:' + (S.first ? "1fr 1fr 1.4fr" : "1fr 1.5fr") + '"' : ""}>${S.first ? '<button type="button" data-putdo="back">Go back</button>' : S.first != null ? "" : '<button type="button" data-putdo="done">Done</button>'}<button type="button" data-putdo="turn" ${q && FOOT[k] ? "" : "disabled"}>Turn it</button><button type="button" class="main" data-putdo="yes" ${no ? "disabled" : ""}>${k === "clear" ? "Clear it" : "Build here"}</button></div>`,
     "put",
   );
   window.MAP?.ghost(S, k, at, no);
@@ -11181,8 +11130,7 @@ const facts = (k, p) => {
   }
   const now = F.reduce((a, [, f]) => a * f, base);
   return (
-    `<p>${does}</p>${base || rest.length ? `<table class="acc fx"><tbody>${base ? `<tr><th>${F.length ? "To begin with" : "Each one"}</th><td>${num(base)}</td></tr>${F.map(([n, f]) => `<tr><th>${n}</th><td class="${f < 1 ? "bad" : "good"}">${pc(f)}</td></tr>`).join("")}${F.length ? `<tr class="sum"><th>Now, ${unit}</th><td>${num(now)}</td></tr>` : `<tr class="sum"><th class="dim">${cap9(unit)}</th><td></td></tr>`}` : ""}${rest.map(([a, b]) => `<tr><th>${a}</th><td class="w">${b}</td></tr>`).join("")}</tbody></table>` : ""}` +
-    vsLine(k)
+    `<p>${does}</p>${base || rest.length ? `<table class="acc fx"><tbody>${base ? `<tr><th>${F.length ? "To begin with" : "Each one"}</th><td>${num(base)}</td></tr>${F.map(([n, f]) => `<tr><th>${n}</th><td class="${f < 1 ? "bad" : "good"}">${pc(f)}</td></tr>`).join("")}${F.length ? `<tr class="sum"><th>Now, ${unit}</th><td>${num(now)}</td></tr>` : `<tr class="sum"><th class="dim">${cap9(unit)}</th><td></td></tr>`}` : ""}${rest.map(([a, b]) => `<tr><th>${a}</th><td class="w">${b}</td></tr>`).join("")}</tbody></table>` : ""}`
   );
 };
 const thing = (p) => {
@@ -11355,91 +11303,7 @@ const what9 = (p) =>
     : p.t;
 
 /* ui/09-promises.js */
-/* what a thing is worth when the worst comes. Only for what they have reason to think about */
-const FEAR = { flood: () => S.wet0 > 0, drought: () => S.dry0 > 0, plague: () => S.marks.length > 0 },
-  FNAME = { flood: "In a great flood", drought: "In a great drought", plague: "In a great sickness" },
-  fears = () => Object.keys(FEAR).filter((f) => (S.fate.said > 1 ? S.fate.k === f : FEAR[f]()));
-const vsOf = (f, go, name) => needs(S, count(S), f).find((q) => q.go === go && (!name || q.n === name));
-const p1 = (v) => `+${v * 100 < 9.95 ? (v * 100).toFixed(1).replace(/\.0$/, "") : Math.round(v * 100)}%`;
-const per9 = (e, m) => (e >= m * 0.99 ? `${p1(m)} ready, and one is enough` : `${p1(e)} ready each, ${p1(m)} at most`);
-const vsB = (k) =>
-  fears().flatMap((f) => {
-    const each = (go) => {
-        const q = vsOf(f, go);
-        return q ? [[FNAME[f], per9(q.w / q.want, q.w)]] : [];
-      },
-      all = (go, t, name) => {
-        const q = vsOf(f, go, name);
-        return q ? [[FNAME[f], `${t}, ${p1(q.w)} ready`]] : [];
-      };
-    if (k === "levee" || k === "cist" || k === "smoke" || k === "hearth") return each(k);
-    if (k === "far") {
-      const q = vsOf(f, "far");
-      return q ? [[FNAME[f], per9((q.w * 40) / q.want, q.w)]] : [];
-    }
-    if (k === "gran") return f === "drought" ? all("gran", "ten months in store") : [];
-    if (k === "farm") return f === "drought" ? all("build2", "all of them beside water") : [];
-    if (BUILD[k]?.well) return f === "plague" ? all("w1", "one close to three in four") : [];
-    if (k === "bath") return f === "plague" ? [[FNAME[f], `a clean city, ${p1(0.15)} ready`]] : [];
-    if (k === "stilt" && f === "flood")
-      return [
-        [FNAME[f], `nobody in huts, ${p1(0.1)} ready`],
-        ["", `homes back from the water, ${p1(0.08)} ready`],
-      ];
-    if (BUILD[k]?.home && f === "plague") return all("barr", "nobody in shacks");
-    return [];
-  });
-const vsS = {
-    earth: ["flood", "drought"],
-    core: ["flood", "drought"],
-    bank: ["flood"],
-    legs: ["flood"],
-    pipe: ["plague"],
-    lined: ["plague"],
-  },
-  vsW = (k) =>
-    fears()
-      .filter((f) => (vsS[k] || []).includes(f))
-      .map(
-        (f) =>
-          `${FNAME[f]}, up to ${p1(k === "pipe" || k === "lined" ? 0.15 : f === "flood" ? 0.12 : 0.13)} ready${k === "pipe" || k === "lined" ? ", if it leaves the city clean" : ""}`,
-      )
-      .map((t) => `<span class="good" style="display:block">${t}</span>`)
-      .join("");
-const vsBig = (z) =>
-  fears().flatMap((f) => {
-    const q = vsOf(f, "big" + z);
-    return q ? [[FNAME[f], `${p1(q.w)} ready`]] : [];
-  });
-const vsLine = (k) =>
-  vsB(k)
-    .map(([n, t]) => `<p class="good" style="margin:0">${n ? `${n}: ` : "And "}${t}.</p>`)
-    .join("");
-const feel9 = (p) => {
-  const k = takes9(S, p);
-  return k > 0.8
-    ? ["Hardly anybody would live through it", 1]
-    : k > 0.5
-      ? ["Most of them would die", 1]
-      : k > 0.35
-        ? ["Too many would die to call it a town", 1]
-        : k > 0.15
-          ? ["Most of them would live", 0]
-          : ["Nearly all of them would live", 0];
-};
-// what anybody could see by walking about. What it means is for them to work out
-const lapsed = () =>
-  [
-    S.slip && S.slipY ? `Nobody has kept it up since year ${S.slipY}.` : "",
-    S.stay ? "There is always somebody in the sick beds." : "",
-    ...[0, 1, 2].map((z) =>
-      S.shsh[z] > 0.25 && S.shk[z] > 8 ? `${fmt(S.shk[z])} in the ${LEVELS[z]} have nothing better than ${OWN[z]}.` : "",
-    ),
-  ]
-    .filter(Boolean)
-    .map((t) => `<p class="bad" style="margin:4px 0 0">${t}</p>`)
-    .join("");
-const coming = () => sign(S.fate.said > 1 ? S.fate.k : S.sg?.say?.k || "drought");
+const coming = () => sign(S.fate.on ? S.fate.k : S.sg?.say?.k || "drought");
 const promised = () =>
   veil(
     `<h2>What you promised</h2>${
@@ -11816,7 +11680,7 @@ const known = () => {
           )
           .join("")}</ul>`
       : '<p class="dim">Nothing yet. They have only just got here.</p>'
-  }${F.said > 1 && !F.done ? `<button type="button" class="opt" data-coming><b>${FATE[F.k].n}</b><span class="bad">${F.on ? "It is here." : when9(S)} ${readyIn(S, c)}</span></button>` : ""}<h3 style="font-size:21px;margin-top:10px">What they can see from the gate</h3><div class="see9 three">${SIGNS.map((q) => `<button type="button" data-sign="${q}">${SIGN(q, lev9(S, q))}<span>${VIEW9[q].n}</span></button>`).join("")}</div><h3 style="font-size:21px;margin-top:10px">This place</h3>${ground()}${deeds()}`;
+  }<h3 style="font-size:21px;margin-top:10px">What they can see from the gate</h3><div class="see9 three">${SIGNS.map((q) => `<button type="button" data-sign="${q}">${SIGN(q, lev9(S, q))}<span>${VIEW9[q].n}</span></button>`).join("")}</div><h3 style="font-size:21px;margin-top:10px">This place</h3>${ground()}${deeds()}`;
 };
 const comers = (a) => {
   const c = count(S),
@@ -11936,7 +11800,7 @@ const end = () => {
               "",
             )}${S.done.map((d) => `<li><span>${WAY[d.k].n}</span><span class="dim">Year ${d.y}</span></li>`).join("")}</ul><p>They sawed ${fmt(S.led.reduce((a, q) => a + q.t[0], 0))} loads of lumber and made ${fmt(S.led.reduce((a, q) => a + q.i[0], 0))} of iron. ${Math.round(100 * S.wood)}% of the woods are still standing.</p>`
         : ""
-    }${S.sg ? `<h3 style="font-size:21px;margin-top:12px">What they could see from the gate</h3>${SIGNS.map((k) => `<p style="margin:8px 0 0${k === S.fate.k ? ";color:var(--red)" : ""}">${VIEW9[k].n}</p>${notch9(k)}`).join("")}` : ""}<h3 style="font-size:21px;margin-top:12px">How they died</h3><ul class="rows">${D.map((d) => `<li style="display:block"><div style="display:flex;justify-content:space-between"><span>${d[0]}</span><span>${fmt(d[1])}, ${Math.round((100 * d[1]) / all)}%</span></div><div style="height:7px;margin-top:4px;width:${(100 * d[1]) / mx}%;background:var(--ink)"></div></li>`).join("")}</ul>${big.length ? `<h3 style="font-size:21px;margin-top:16px">What came for everybody</h3><ul class="rows">${big.map((o) => `<li style="display:block"><div style="display:flex;justify-content:space-between"><span>Year ${Math.floor(o.y)}, ${HARD[o.k].n}</span><span>${fmt(o.dead)} dead</span></div><p class="dim" style="margin:0;font-size:15px">${Math.round(o.ill * 100)}% caught it, ${Math.round((100 * o.dead) / Math.max(1, o.sick))}% of those died${o.apart > 0.6 ? ", and the sick had somewhere to go" : ""}</p></li>`).join("")}</ul>` : ""}<h3 style="font-size:21px;margin-top:16px">What it was</h3><ul class="rows">${Object.keys(
+    }${S.sg ? `<h3 style="font-size:21px;margin-top:12px">What they could see from the gate</h3>${SIGNS.map((k) => `<p style="margin:8px 0 0${k === S.fate.k ? ";color:var(--red)" : ""}">${VIEW9[k].n}</p>${notch9(k)}`).join("")}` : ""}${S.over === "husk" && S.fate.short ? `<p style="margin-top:12px">What they wish they had seen to first: ${S.fate.short.toLowerCase()}.</p>` : ""}<h3 style="font-size:21px;margin-top:12px">How they died</h3><ul class="rows">${D.map((d) => `<li style="display:block"><div style="display:flex;justify-content:space-between"><span>${d[0]}</span><span>${fmt(d[1])}, ${Math.round((100 * d[1]) / all)}%</span></div><div style="height:7px;margin-top:4px;width:${(100 * d[1]) / mx}%;background:var(--ink)"></div></li>`).join("")}</ul>${big.length ? `<h3 style="font-size:21px;margin-top:16px">What came for everybody</h3><ul class="rows">${big.map((o) => `<li style="display:block"><div style="display:flex;justify-content:space-between"><span>Year ${Math.floor(o.y)}, ${HARD[o.k].n}</span><span>${fmt(o.dead)} dead</span></div><p class="dim" style="margin:0;font-size:15px">${Math.round(o.ill * 100)}% caught it, ${Math.round((100 * o.dead) / Math.max(1, o.sick))}% of those died${o.apart > 0.6 ? ", and the sick had somewhere to go" : ""}</p></li>`).join("")}</ul>` : ""}<h3 style="font-size:21px;margin-top:16px">What it was</h3><ul class="rows">${Object.keys(
       HARD,
     )
       .filter((k) => S.hardT[k])
@@ -11982,17 +11846,17 @@ function bar(c) {
   {
     const b = $("#dis"),
       F = S.fate,
-      it = F.said > 1 && !F.done,
+      it = F.on && !F.done,
       say = S.sg?.say,
       k0 = it ? F.k : say && S.t - say.t < TICKS * 1.5 ? say.k : "",
       // once it has been looked at it goes, until there is something new to see
       k = k0 && S.sg?.read !== sign9(k0) ? k0 : "";
-    // only when there is something to remark on, until they know
+    // only when there is something to remark on
     b.hidden = !k;
     if (k) {
-      const t = it ? `${FATE[k].n}. ${F.on ? "It is here." : when9(S)}` : say.x,
+      const t = it ? `${FATE[k].n}. It is here.` : say.x,
         g = k + lev9(S, k) + t;
-      b.className = it && (F.on || F.y - year(S) < 4) ? "bad" : "";
+      b.className = it ? "bad" : "";
       if (b.dataset.g !== g) {
         b.dataset.g = g;
         b.innerHTML = `${SIGN(k, lev9(S, k))}<span>${t}</span>`;
@@ -12463,32 +12327,16 @@ pct(gd(S, k)),
       "Once it is, it wants a little iron every year, or it rusts and does less",
       "The first time you start one, the other two levels hold it against you and against them",
     ],
-    [
-      "Build a lumber yard and an iron store in that level first",
-      "Start the one that helps with whatever they say is coming",
-    ],
+    ["Build a lumber yard and an iron store in that level first"],
     () => [0, 1, 2].map((z) => [PROJ[z].n, S.pj[z].v >= 1 ? "finished" : S.pj[z].v ? pct(S.pj[z].v) : "not started"]),
   ],
   great: [
-    "What is coming",
-    () => S.fate.said > 1 || year(S) > 15,
-    "Every canyon has one thing on its way: a great flood, a great drought or a great sickness. It takes a long time to get here, and it does come.",
-    [
-      "From the gate you can see the lake, the marks on the rock and the lamps up the valley. All three come and go in ordinary years",
-      "One of them slowly stops going all the way back. Sometimes another looks as if it has, for ten or twenty years, and then it does",
-      "About fifteen years before it comes, somebody works it out and says so. That much is always true",
-      "Half ready is not ready. Below about three quarters, hardly any town lives through it, and the great sickness wants more than that",
-    ],
-    [
-      "Look at the notches for each of them. It is the short years that tell you, not the long ones",
-      "Buildings, schemes, major builds and trade all say what they would be worth when the worst comes",
-      "Major builds take nine years, and nobody can start one before year 50. Waiting to be told leaves time for one",
-      "Once they know what it is, everybody turns out, and whatever is built only for that costs half",
-    ],
-    () =>
-      S.fate.said > 1
-        ? [[FATE[S.fate.k].n, S.fate.on ? "here" : "coming"]]
-        : SIGNS.map((k) => [VIEW9[k].n, ["as it should be", "a little out", "a long way out", "as bad as anybody remembers", "past anything"][lev9(S, k)]]),
+    "What they can see",
+    () => year(S) > 15,
+    "From the gate you can see the lake, the marks on the rock, and the lamps up the valley.",
+    ["All three come and go", "Somebody cuts a notch for each of them, every year"],
+    [],
+    () => SIGNS.map((k) => [VIEW9[k].n, ["as it should be", "a little out", "a long way out", "as bad as anybody remembers", "past anything"][lev9(S, k)]]),
   ],
   goods: [
     "Timber, lumber and iron",
@@ -12802,7 +12650,7 @@ function gather() {
   if (S.fed) n += learnt("ways", "feast");
   for (const k in S.hab) n += learnt("hab", k);
   if (S.t > 0 && S.first == null) for (const k in HOW) if (!kn("land", k) && HOW[k][1]()) n += learnt("land", k);
-  if (S.fate.said > 1) n += learnt("great", S.fate.k, S.fate.on || S.fate.done ? 2 : 1);
+  if (S.fate.on || S.fate.done) n += learnt("great", S.fate.k, 2);
   if (n) keepK();
 }
 const past9 = () => {
@@ -12986,7 +12834,6 @@ function begin(fresh) {
 }
 // at 12x the years go by too fast to read, so more of them stop the clock
 const GOES = {
-  coming: ["See what it would take", () => coming()],
   way9: ["See what there is to decide", () => ways()],
   word: ["See what you promised", () => promised()],
   deals: ["Look at the deals", () => dealings()],
@@ -13312,7 +13159,7 @@ requestAnimationFrame((t) => {
 
 /* ui/20-version.js */
 /* the page fetches a newer one by itself, if there is one and nobody has started playing yet */
-const VERSION = "af390f5";
+const VERSION = "ec3153f";
 fetch("version.txt?" + Date.now(), { cache: "no-store" })
   .then((r) => (r.ok ? r.text() : VERSION))
   .then((t) => {
@@ -13321,5 +13168,5 @@ fetch("version.txt?" + Date.now(), { cache: "no-store" })
   })
   .catch(() => {});
 </script>
-<script type="module" src="engine.js?v=af390f5"></script>
+<script type="module" src="engine.js?v=ec3153f"></script>
 </body></html>

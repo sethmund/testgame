@@ -62,7 +62,6 @@ function begin(fresh) {
 }
 // at 12x the years go by too fast to read, so more of them stop the clock
 const GOES = {
-  coming: ["See what it would take", () => coming()],
   way9: ["See what there is to decide", () => ways()],
   word: ["See what you promised", () => promised()],
   deals: ["Look at the deals", () => dealings()],

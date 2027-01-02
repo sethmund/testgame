@@ -300,32 +300,16 @@ pct(gd(S, k)),
       "Once it is, it wants a little iron every year, or it rusts and does less",
       "The first time you start one, the other two levels hold it against you and against them",
     ],
-    [
-      "Build a lumber yard and an iron store in that level first",
-      "Start the one that helps with whatever they say is coming",
-    ],
+    ["Build a lumber yard and an iron store in that level first"],
     () => [0, 1, 2].map((z) => [PROJ[z].n, S.pj[z].v >= 1 ? "finished" : S.pj[z].v ? pct(S.pj[z].v) : "not started"]),
   ],
   great: [
-    "What is coming",
-    () => S.fate.said > 1 || year(S) > 15,
-    "Every canyon has one thing on its way: a great flood, a great drought or a great sickness. It takes a long time to get here, and it does come.",
-    [
-      "From the gate you can see the lake, the marks on the rock and the lamps up the valley. All three come and go in ordinary years",
-      "One of them slowly stops going all the way back. Sometimes another looks as if it has, for ten or twenty years, and then it does",
-      "About fifteen years before it comes, somebody works it out and says so. That much is always true",
-      "Half ready is not ready. Below about three quarters, hardly any town lives through it, and the great sickness wants more than that",
-    ],
-    [
-      "Look at the notches for each of them. It is the short years that tell you, not the long ones",
-      "Buildings, schemes, major builds and trade all say what they would be worth when the worst comes",
-      "Major builds take nine years, and nobody can start one before year 50. Waiting to be told leaves time for one",
-      "Once they know what it is, everybody turns out, and whatever is built only for that costs half",
-    ],
-    () =>
-      S.fate.said > 1
-        ? [[FATE[S.fate.k].n, S.fate.on ? "here" : "coming"]]
-        : SIGNS.map((k) => [VIEW9[k].n, ["as it should be", "a little out", "a long way out", "as bad as anybody remembers", "past anything"][lev9(S, k)]]),
+    "What they can see",
+    () => year(S) > 15,
+    "From the gate you can see the lake, the marks on the rock, and the lamps up the valley.",
+    ["All three come and go", "Somebody cuts a notch for each of them, every year"],
+    [],
+    () => SIGNS.map((k) => [VIEW9[k].n, ["as it should be", "a little out", "a long way out", "as bad as anybody remembers", "past anything"][lev9(S, k)]]),
   ],
   goods: [
     "Timber, lumber and iron",

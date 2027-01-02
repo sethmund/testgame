@@ -194,6 +194,7 @@ if (typeof module !== "undefined")
     need9,
     FATE,
     SIGNS,
+    lev9,
     HARD,
     GROUND,
     LUCK,

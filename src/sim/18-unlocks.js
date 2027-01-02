@@ -5,14 +5,14 @@ const THINGS = { saw: 1, cabin: 1, barr: 1, farm: 1, camp: 1, gran: 1, mine: 1, 
     w0: (S) => S.B.cabin > 0,
     w1: (S) => S.B.barr > 0,
     w2: (S) => S.B.stilt > 0,
-    far: (S) => !!S.shun || cued(S, "far"),
+    far: (S) => !!S.shun || seen9(S, "far"),
     bath: (S, c) => S.filth > 0.3 && c.z[1] > 70,
     mkt: (S, c) => c.z[1] > 100,
     hall: (S, c) => c.n > 160 && S.B.mkt > 0,
-    cist: (S) => S.dry0 > 0 || cued(S, "cist"),
-    hearth: (S) => S.told.cold != null || cued(S, "hearth"),
-    levee: (S) => S.wet0 > 0 || cued(S, "levee"),
-    smoke: (S, c) => (c.n > 60 && (S.told.rot != null || Math.max(...S.hunger) > 0.06)) || cued(S, "smoke"),
+    cist: (S) => S.dry0 > 0 || seen9(S, "cist"),
+    hearth: (S) => S.told.cold != null || seen9(S, "hearth"),
+    levee: (S) => S.wet0 > 0 || seen9(S, "levee"),
+    smoke: (S, c) => (c.n > 60 && (S.told.rot != null || Math.max(...S.hunger) > 0.06)) || seen9(S, "smoke"),
     grave: (S) => S.pol.dead === 0,
     ...Object.fromEntries(
       [0, 1, 2].flatMap((z) => [
@@ -42,18 +42,18 @@ const THINGS = { saw: 1, cabin: 1, barr: 1, farm: 1, camp: 1, gran: 1, mine: 1, 
   THINGSIN = [0, 1, 2].map((z) =>
     Object.keys(BUILD).filter((k) => BUILD[k].z === z && !/^(yard|store|yd|st\d)/.test(k)),
   ),
-  cued = (S, k) =>
-    S.fate.said > 1 &&
-    !S.fate.done &&
-    (FATE[S.fate.k].kind === k || { plague: ["bath"], flood: ["hearth"], drought: ["smoke"] }[S.fate.k].includes(k));
+  // what each of the three signs puts in people's heads once it has gone far enough, whether or not it means anything
+  MINDS = { plague: ["far", "bath"], flood: ["levee", "hearth"], drought: ["cist", "smoke"] },
+  seen9 = (S, k) => Object.keys(MINDS).some((f) => MINDS[f].includes(k) && lev9(S, f) > 1),
+  // they start carrying without being asked
+  cued = (S, k) => S.fate.said > 1 && !S.fate.done && MINDS[S.fate.k].includes(k);
 /* what happened that made somebody think of it */
 const because = (S, k) => {
   const L = `The ${LEVELS[BUILD[k].z]}`,
-    n = BUILD[k].n.toLowerCase(),
-    F = S.fate,
-    for9 = F.said > 1 && !F.done && cued(S, k);
-  if (for9)
-    return `${{ far: "The one town that lived had somewhere to put the sick. The Midlands can build a sanatorium now", bath: "The one town that lived was clean. The Midlands can build bathhouses now", levee: "They have seen how high the line on the rock is. The Lowlands can build river walls now", hearth: "When the river comes, people will run uphill, wet. The Highlands can build long hearths now", cist: "Four dry years is more than the lake can do. The Highlands can build cisterns now", smoke: "Grain will not grow in it, and smoked fish does not have to. The Lowlands can build smokehouses now" }[k]}.`;
+    n = BUILD[k].n.toLowerCase();
+  // nobody was frozen, flooded or ill yet. Somebody just thought of it
+  if (!(k === "levee" ? S.wet0 : k === "cist" ? S.dry0 : k === "hearth" ? S.told.cold != null : k === "far" ? S.shun : 1))
+    return `${L} have been talking, and they can build ${/^[aeiou]/.test(n) ? "an " : /s$/.test(n) ? "" : "a "}${n} now.`;
   if (KY.includes(k)) return `${L} are running out of room for lumber. They can build a yard for it now.`;
   if (KS.includes(k)) return `${L} have nowhere left to put iron. They can build a store for it now.`;
   return (

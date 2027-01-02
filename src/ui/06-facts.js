@@ -214,8 +214,7 @@ const facts = (k, p) => {
   }
   const now = F.reduce((a, [, f]) => a * f, base);
   return (
-    `<p>${does}</p>${base || rest.length ? `<table class="acc fx"><tbody>${base ? `<tr><th>${F.length ? "To begin with" : "Each one"}</th><td>${num(base)}</td></tr>${F.map(([n, f]) => `<tr><th>${n}</th><td class="${f < 1 ? "bad" : "good"}">${pc(f)}</td></tr>`).join("")}${F.length ? `<tr class="sum"><th>Now, ${unit}</th><td>${num(now)}</td></tr>` : `<tr class="sum"><th class="dim">${cap9(unit)}</th><td></td></tr>`}` : ""}${rest.map(([a, b]) => `<tr><th>${a}</th><td class="w">${b}</td></tr>`).join("")}</tbody></table>` : ""}` +
-    vsLine(k)
+    `<p>${does}</p>${base || rest.length ? `<table class="acc fx"><tbody>${base ? `<tr><th>${F.length ? "To begin with" : "Each one"}</th><td>${num(base)}</td></tr>${F.map(([n, f]) => `<tr><th>${n}</th><td class="${f < 1 ? "bad" : "good"}">${pc(f)}</td></tr>`).join("")}${F.length ? `<tr class="sum"><th>Now, ${unit}</th><td>${num(now)}</td></tr>` : `<tr class="sum"><th class="dim">${cap9(unit)}</th><td></td></tr>`}` : ""}${rest.map(([a, b]) => `<tr><th>${a}</th><td class="w">${b}</td></tr>`).join("")}</tbody></table>` : ""}`
   );
 };
 const thing = (p) => {

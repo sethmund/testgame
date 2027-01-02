@@ -123,7 +123,7 @@ function gather() {
   if (S.fed) n += learnt("ways", "feast");
   for (const k in S.hab) n += learnt("hab", k);
   if (S.t > 0 && S.first == null) for (const k in HOW) if (!kn("land", k) && HOW[k][1]()) n += learnt("land", k);
-  if (S.fate.said > 1) n += learnt("great", S.fate.k, S.fate.on || S.fate.done ? 2 : 1);
+  if (S.fate.on || S.fate.done) n += learnt("great", S.fate.k, 2);
   if (n) keepK();
 }
 const past9 = () => {
