@@ -2203,21 +2203,6 @@ async function start() {
     return m;
   });
 
-  /* ---- the river moving: short strokes of white ---- */
-  const FLOW = 90,
-    flow = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0xeaf5f7 }),
-      FLOW,
-    );
-  const drops = Array.from({ length: FLOW }, () => ({
-    x: between(372, W - 4),
-    o: between(-0.36, 0.36),
-    s: between(5, 10),
-    l: between(7, 17),
-  }));
-  scene.add(flow);
-
   const SIZE = {
     barrack: [19, 9],
     block: [9.6, 8.4],
@@ -3248,7 +3233,7 @@ async function start() {
       new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.28, depthWrite: false }),
       N,
     );
-  for (const m of [limbs, balls, shades, flow, puffs, puffo]) m.frustumCulled = false;
+  for (const m of [limbs, balls, shades, puffs, puffo]) m.frustumCulled = false;
   scene.add(shades, limbs, balls);
   const M = new THREE.Matrix4(),
     Q = new THREE.Quaternion(),
@@ -3490,33 +3475,7 @@ async function start() {
     shades.count = people.length;
     limbs.count = li;
     balls.count = bi;
-    rills.forEach((d, i) => {
-      d.t = ((((d.t + (d.s * dt * calm()) / d.L) % 0.96) + 0.96) % 0.96) + 0.02;
-      const C = map.creeks[d.c],
-        f = d.t * (C.length - 1),
-        k = Math.floor(f),
-        a = C[k],
-        b = C[Math.min(C.length - 1, k + 1)],
-        u = f - k,
-        x = a[0] + (b[0] - a[0]) * u,
-        y = a[1] + (b[1] - a[1]) * u;
-      Q.setFromAxisAngle(UPV, -Math.atan2(b[1] - a[1], b[0] - a[0]));
-      rillM.setMatrixAt(i, M.compose(mid.set(x, ground(x, y) + 0.5, y), Q, sc.set(d.l, 1, 0.5)));
-    });
-    rillM.instanceMatrix.needsUpdate = true;
-    drops.forEach((d, i) => {
-      d.x += d.s * dt * calm();
-      if (d.x > W - 4) d.x = 372;
-      const r = river(d.x),
-        y = r.y + d.o * r.w,
-        near = d.x < 374;
-      Q.setFromAxisAngle(UPV, -r.a);
-      flow.setMatrixAt(
-        i,
-        M.compose(mid.set(d.x, ground(d.x, y) + 0.5, y), Q, sc.set(near ? 0.01 : d.l, 1, near ? 0.01 : 0.75)),
-      );
-    });
-    for (const m of [limbs, balls, shades, flow]) m.instanceMatrix.needsUpdate = true;
+    for (const m of [limbs, balls, shades]) m.instanceMatrix.needsUpdate = true;
   }
 
   /* ---- where to look from ---- */
@@ -4766,20 +4725,6 @@ async function start() {
     dirty = 3;
   };
   // strokes on the streams
-  const rills = [];
-  map.creeks.forEach((C, c) => {
-    let L = 0;
-    for (let k = 1; k < C.length; k++) L += Math.hypot(C[k][0] - C[k - 1][0], C[k][1] - C[k - 1][1]);
-    for (let i = 0; i < Math.round(L / 34); i++)
-      rills.push({ c, L, t: rnd(), s: 3 + rnd() * 2.5, l: 2.6 + rnd() * 2.6 });
-  });
-  const rillM = new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0xeaf5f7 }),
-    rills.length,
-  );
-  rillM.frustumCulled = false;
-  scene.add(rillM);
   let doors = {};
   const doorsNow = (S) => {
     doors = { road: [roadIn] };
