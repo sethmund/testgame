@@ -13159,7 +13159,7 @@ requestAnimationFrame((t) => {
 
 /* ui/20-version.js */
 /* the page fetches a newer one by itself, if there is one and nobody has started playing yet */
-const VERSION = "ec3153f";
+const VERSION = "1695601";
 fetch("version.txt?" + Date.now(), { cache: "no-store" })
   .then((r) => (r.ok ? r.text() : VERSION))
   .then((t) => {
@@ -13168,5 +13168,5 @@ fetch("version.txt?" + Date.now(), { cache: "no-store" })
   })
   .catch(() => {});
 </script>
-<script type="module" src="engine.js?v=ec3153f"></script>
+<script type="module" src="engine.js?v=1695601"></script>
 </body></html>
